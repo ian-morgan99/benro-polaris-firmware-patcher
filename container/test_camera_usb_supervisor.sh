@@ -160,6 +160,14 @@ test ! -e "$RESTART_LOG"
 # disable the #121 startup grace window to preserve the original semantics.
 rm -rf "$TMP/run/openpolaris-camera-usb-supervisor.lock"
 : > "$TMP/change.out"   # fresh log: never match a previous test's output
+# $RESTART_LOG is shared by every test in this suite. Every other restart-count
+# assertion resets it in its own setup; this one relied on the preceding
+# "stable identity" test leaving it absent, so it passed only by test order.
+# Remove it here so the count below is this test's alone and cannot be inflated
+# by anything that ran earlier. rm -f rather than `: >` because several later
+# tests assert `test ! -e "$RESTART_LOG"` to prove no restart happened, and
+# truncating would create the file and break them.
+rm -f "$RESTART_LOG"
 OPENPOLARIS_RUN_DIR=$TMP/run OPENPOLARIS_USB_SYSFS=$TMP/sys \
 OPENPOLARIS_PROC_ROOT=$TMP/proc \
 OPENPOLARIS_RESTART_GPHOTO=$TMP/restart OPENPOLARIS_USB_POLL_SECS=0.1 \
