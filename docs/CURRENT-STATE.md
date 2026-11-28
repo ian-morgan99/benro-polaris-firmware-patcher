@@ -213,12 +213,19 @@ carrying the poll number for ordinary polls, only `camera_returned`/`camera_abse
 
 Second, an instrumentation gotcha: `pgrep -fc camera_usb_supervisor.sh` also matches the **test script**,
 because its name contains that string — subtract one, or a healthy run looks like a leaked supervisor.
-Relatedly, several supervisors in this suite are launched with `MAX_POLLS=0` and therefore never exit on
-their own, sharing one `$RESTART_LOG`. The two that run before the churn assertion (~315 post-grace, ~366
-grace-reconnect) are killed on their success *and* every failure path, so they cannot contaminate it —
-verified by instrumenting the assertion. Supervisors launched after it (~596 onward) were not audited; they
-cannot affect that assertion, but the shared-log pattern is worth checking if a later count assertion ever
-flakes.
+
+**Audit of the shared `$RESTART_LOG`, completed (e02abcb).** Every one of the 26 `sh "$SUPERVISOR"` launches
+in the suite was checked: all background supervisors launched with `MAX_POLLS=0` — which never exit on their
+own — have a `kill`, and the ones without a kill are foreground and bounded by `MAX_POLLS`, so none leak.
+Seven restart-count assertions were then checked for resetting `$RESTART_LOG` in their own setup. Six do.
+The seventh — the change test at ~182 — did not: it passed only because the preceding "stable identity"
+test happens to leave the file absent, so its count was borrowed from test order rather than owned by the
+test. Fixed with `rm -f "$RESTART_LOG"` in that test's setup, and **proven load-bearing** rather than
+assumed: injecting a stray restart line into `$RESTART_LOG` makes the suite abort at `test 2 -eq 1` without
+the reset and pass with it. `rm -f`, not `: >`, because five later tests assert `test ! -e "$RESTART_LOG"`
+to prove no restart happened, and truncating would create the file and break them — which is also why this
+suite mixes `rm -rf` with `: >` in its setup blocks instead of truncating uniformly. Suite green 3/3 after
+the change; CI green on the push.
 
 The failure mode is an **extra** restart (4 where 3 was expected), not a missing one, and none of the
 above produced one on this host. The CI runner that failed had a concurrent ARM build, which this host
