@@ -204,6 +204,20 @@ Verified: suite passes standalone and 5/5 under 24 CPU spinners (load average ~4
 prerelease gate GREEN, 20 passed / 0 failed / 2 skipped; registry hash check still passes (23 rows);
 pytest unchanged at 1059 passed / 13 skipped; CI green on the push.
 
+**Read that load figure as relative, not absolute.** The ~46 above was measured on this host while it was
+*already* carrying roughly 31 load average from processes unrelated to this project — a long-running
+`strata` job at ~239% CPU and ten VS Code Insiders integrated terminals at ~90% each, all predating the
+session. The 24 spinners were added on top of an already-saturated 32-core machine rather than being the
+cause of that load; two further runs I made during the phantom-flake investigation reached ~57 and ~68 by
+the same method (those runs were written up in `3e85cd3` and its prose was withdrawn in `ee26959`, so the
+figures are no longer quoted anywhere in this file — they are recorded here only as context for how much
+pressure the suite actually saw). Two consequences worth carrying forward: the timing-sensitive tests are
+effectively being exercised under chronic real-world contention, which is the harsher case and good news
+for the fixes; but any future "reproduced under load" claim must state the baseline it was measured
+against, because "load 46" on this machine means something quite different from "load 46" on an idle one.
+That is the same class of error as the claims corrected above — a number reported without the context that
+makes it meaningful.
+
 **Two facts worth keeping from the phantom investigation.** The churn test at line ~447 (`grep -c restart`
 must equal 3) is driven by a chain of `sleep 1.2` / `sleep 0.8` against poll-count thresholds, so it has the
 same latent coupling as the three tests above. It is currently passing and there is no recorded failure for
