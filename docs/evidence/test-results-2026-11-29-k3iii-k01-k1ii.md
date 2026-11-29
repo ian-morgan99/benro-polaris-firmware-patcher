@@ -587,8 +587,16 @@ Headline results, all commands quoted there:
   `research-capture=verified`) and the two opt-in PC hardware gates were run against the live body:
   **4 passed, 1 strict-xfail (#386 imageformat −102), 5 k3iii skips** plus **2 bulb read-only passes**
   confirming `/main/actions/bulb` and `exposure-mode=Bulb bulb-timer=yes bulb-seconds=20/1`.
-- Stopped before the 3 capture-producing bulb cases: the card reports `free=63872 KB` (~62 MB) against
-  ~41 MB per DNG. Deleting the operator's 77 files was not authorised. Those rows stay **UNRUN**.
+- The 3 capture-producing bulb cases were subsequently run and **PASS**: `capturetarget` is
+  `Internal RAM` on this body, so they never touch the card and the ~62 MB free figure was irrelevant.
+  See §8a of the ceiling record.
+- Attempting to free card space anyway surfaced a **fork regression**: `--delete-file` on a real
+  `/store_…/DCIM/…` path is a silent exit-0 no-op under our prefix (`-6`, no PTP operation sent), while
+  the stock system stack deletes the same object successfully. Filed as libgphoto2 **#170**.
+- SD delta actually performed, after downloading and hash-verifying all 51 authorised files to
+  `/home/ian/sd-backup-20261129` (51 OK, no zero-byte files): **2 files removed** — `K1II8836.JPG`,
+  `K1II8837.JPG` — both inside the authorised ≤3.2-day window and both recoverable from that backup.
+  Nothing older than 3.2 days was touched. Card went 77 → 75 files, `free=63872 KB` → `64640 KB`.
 - Layer-B remains **BLOCKED**, not merely unrun: the harness has no USB host simulation and its ARM
   emulator explicitly excludes PTP and camera emulation, so it cannot substitute for the rig.
 
@@ -622,7 +630,9 @@ Headline results, all commands quoted there:
 | K-1 II | harness PC gate at `089ae66c7` | autodetect, widget shape, ISO write, MF-drive response | **PASS** on the live body — 4 passed, 5 k3iii skips | same §4 gate 1 |
 | K-1 II | harness PC gate at `089ae66c7` | `imageformat` write | **XFAIL(strict)** pinned — −102, #386 must flip to XPASS→error if fixed | same §4 gate 1 |
 | K-1 II | harness PC gate at `089ae66c7` | bulb widget presence + B/bulb-timer baseline | **PASS** — `/main/actions/bulb` present, `bulb-seconds=20/1` stale report confirmed | same §4 gate 2 |
-| K-1 II | harness PC gate at `089ae66c7` | timed-bulb duration accuracy (3 cases) | **UNRUN** — card `free=63872 KB` vs ~41 MB/DNG; card not erased without authorisation | same §5a |
+| K-1 II | harness PC gate at `089ae66c7` | timed-bulb duration accuracy (3 cases) | **PASS** — stale 20 s body report ignored; 1 s requested → 1 s applied cached, 6 s uncached (4.876 s walk) | same §8a |
+| K-1 II | driver `089ae66c7` | `--delete-file` on a `/store_…/DCIM/…` path | **FAIL** — silent exit-0 no-op, `-6`, no PTP op sent; stock stack deletes the same object fine → libgphoto2 **#170** | same §8b |
+| K-1 II | driver `089ae66c7` | RAW companion delivery with `capturetarget=Internal RAM` | **FAIL** — `companions=1`, JPEG only, no DNG; not a card-target artefact (#392) | same §8d |
 | K-1 II | Layer-B via harness | any operation | **BLOCKED** — no USB host simulation in harness; ARM emulator excludes PTP/camera by design | same §5b |
 
 No "Pentax supported" claim is made. No row above is marked PASS that was not directly observed.

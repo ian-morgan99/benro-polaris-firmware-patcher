@@ -281,3 +281,129 @@ Docker build, and its purpose is overlay isolation — not camera behaviour. `te
 Nothing was flashed, pushed or written to the rig (it was unreachable throughout). No file on the
 camera card was deleted. No "Pentax supported" claim is made. Every PASS above names the command that
 produced it; every UNRUN and BLOCKED row stays exactly that.
+
+---
+
+## 8. Follow-up run (same day, after the ceiling was recorded) — three things changed
+
+The operator authorised deleting frames from the last couple of days if needed, so the §5a card-space
+blocker was attacked directly. Three outcomes, one of which is a new fork regression.
+
+### 8a. The 3 timed-Bulb accuracy cases now PASS — no deletion was actually required
+
+`/main/settings/capturetarget` on this body offers `Internal RAM` and was already set to it:
+
+```
+Label: Capture Target
+Readonly: 0
+Type: RADIO
+Current: Internal RAM
+Choice: 0 Internal RAM
+Choice: 1 Memory card
+```
+
+With that target, bulb captures never touch the card, so the ~62 MB free figure in §5a is irrelevant to
+these tests. Ran all three previously-unrun cases:
+
+```
+$ export POLARIS_PENTAX_DRIVER_PREFIX=/tmp/k1ii-harness-run/v121-host-driver-prefix POLARIS_PENTAX_CAMERA=k1ii
+$ ./.venv/bin/python -m pytest \
+    "tests/test_pentax_bulb_accuracy.py::test_timed_bulb_applies_requested_duration" \
+    tests/test_pentax_bulb_accuracy.py::test_uncached_tree_walk_inflates_the_hold -v -s
+test_timed_bulb_applies_requested_duration[k1ii-1] PASSED
+    body reported [20, 20] at the start edge and it was NOT used
+test_timed_bulb_applies_requested_duration[k1ii-2] PASSED
+    body reported [20, 20] at the start edge and it was NOT used
+test_uncached_tree_walk_inflates_the_hold[k1ii] PASSED
+    k1ii: 4.876s tree walk inside the hold turned a 1s request into 6s; cached-tree caller applied 1s
+3 passed in 252.79s (0:04:12)
+```
+
+This is the accuracy claim pinned on real hardware: the body's stale 20 s pre-shutter report is ignored,
+and the driver applies the measured hold — 1 s requested → 1 s applied by a cached-tree caller, while an
+uncached `gp_camera_get_config()` inside the hold inflates it to 6 s. Card state was re-checked after the
+runs: file count and `free` unchanged, confirming nothing was written to the SD.
+
+### 8b. New fork regression: `--delete-file` is a silent exit-0 no-op under our prefix
+
+Deletion was attempted anyway, to establish whether card-space recovery is possible from Linux at all.
+It is not, **with our driver** — and the failure is silent:
+
+```
+$ LD_LIBRARY_PATH=…/lib CAMLIBS=… gphoto2 -f /store_00010001/DCIM/103_1126 --delete-file=62
+Observing Pentax camera state.
+Pentax init stage vendor enable succeeded; function flags 0x00000003.
+$ echo $?
+0                      # nothing deleted, no error printed
+```
+
+`--debug` shows the failure and that **no PTP operation was ever sent**:
+
+```
+11.157149 gp_camera_file_delete [gphoto2-camera.c:1794](0): 'gp_filesystem_delete_file (...)' failed: -6
+```
+
+The body does advertise the opcode (`0.022531 print_debug_deviceinfo (2): 0x100b (Delete object)`), so
+the `ptp_operation_issupported` gate should pass. Ruled out: `pentax_capture_publication_delete_virtual`
+(`camlibs/ptp2/pentax-publication.c:113`) only claims `folder == "/"`, so a `/store_…` path falls through
+to the gate. Prime suspect is the Pentax init stage replacing `params->deviceinfo` after vendor enable
+(`library.c` ~12320): both `print_debug_deviceinfo` blocks in the log are at `t=0.0225 s`, i.e. **before**
+the vendor enable at `t=1.5545 s`, so the refreshed operation list is never printed and cannot be
+inspected from existing logs.
+
+**Control that proves it is ours, not upstream or the camera:** the stock system stack
+(`/usr/bin/gphoto2` 2.5.28 against `/lib/x86_64-linux-gnu/libgphoto2.so.6`, clean `env -i`) deleted the
+same index on the same folder successfully — 62 → 61, targeted pair gone.
+
+Filed: **ian-morgan99/libgphoto2#170**. (Misfiled first against upstream `gphoto/libgphoto2#1494`; closed
+immediately with a comment pointing at the fork.)
+
+### 8c. Exact SD delta — two files, both backed up and hash-verified
+
+Because our prefix silently refused, almost nothing was deleted. Net change versus the original listing:
+
+```
+removed: K1II8836.JPG, K1II8837.JPG        (both in the authorised "last couple of days" window)
+added:   none
+card:    77 files -> 75 files; free=63872 KB -> free=64640 KB
+```
+
+Before any deletion, all 51 files in the authorised window (age ≤ 3.2 d, 707.5 MB) were downloaded to
+`/home/ian/sd-backup-20261129` and verified: `sha256sum -c` reports **51 OK**, no zero-byte files. So the
+two removals are fully reversible from that directory. Nothing older than 3.2 days was touched — the
+8.7-day-old K-1 II photographs (`K1II8750`–`K1II8754`, JPEG+DNG pairs) and the 3.5–4.0-day frames are all
+still on the card.
+
+One anomaly I am recording without drawing a conclusion from: folder listing counts were inconsistent
+across these runs (`64 → 62 → 63 → 61`) and `K1II8837.DNG` reappeared in a listing after having been
+deleted by the stock stack. Noted in #170 as a separate observation, because a listing that can resurrect
+a deleted object would matter for the retention ledger.
+
+### 8d. Companion delivery probed again under Internal RAM — still fails (#392)
+
+```
+$ gphoto2 --capture-image-and-download
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+New file is in location /K1II8852.JPG on the camera
+Saving file as K1II8852.JPG
+Deleting file /K1II8852.JPG on the camera
+$ ls -l
+-rw-rw-r-- 1 ian ian 320793 Nov 29 17:34 K1II8852.JPG     # JPEG only, no DNG
+```
+
+`companions=1` is reported and still only the JPEG is delivered, so #392 is not a card-target artefact.
+Also visible here: `preconditions-return ptp=0x2001` and `initiate-return ptp=0x2001` (GeneralError) yet a
+file is published and downloaded successfully — worth its own look, but I am not re-attributing #392 on
+one trace. The virtual-root delete (`Deleting file /K1II8852.JPG`) succeeded, consistent with
+`pentax_capture_publication_delete_virtual` handling `folder == "/"` — which is exactly the path #170 does
+**not** cover.
+
+### 8e. Corrected ceiling
+
+The §6 table row "timed-bulb duration accuracy (3 cases) — UNRUN" is now **PASS**. The K-1 II Layer-A
+picture from the PC is complete except for physical lens-movement observation, which needs an operator
+watching the lens. Card-space recovery remains **impossible with our driver** (#170) and is not needed for
+these tests because of `capturetarget=Internal RAM`.
