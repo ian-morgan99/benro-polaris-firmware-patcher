@@ -19,6 +19,35 @@ cp b-af/libgphoto2_port/libusb1/usb1.so /tmp/ioaf/0.12.2/
 `-Dcamlibs=ptp2` is a **reduced, diagnostic-only** build per `docs/LIBGPHOTO2-UPGRADE-PROCESS.md`.
 It must not be shipped as production firmware.
 
+## Use production flags or your results are wrong
+
+The first build here used only `-Dcamlibs=ptp2`. That silently omitted two flags the real release uses
+(`scripts/build-host-driver-prefix.sh:47,50`):
+
+```bash
+-Dcamlibs=ptp2,directory
+-Dpentax_research_capture=true
+```
+
+`pentax_research_capture` defaults to **false** (`meson_options.txt:38`) and gates the Pentax preview and
+capture paths behind `#ifndef LIBGPHOTO2_ENABLE_PENTAX_RESEARCH_CAPTURE → return GP_ERROR_NOT_SUPPORTED`
+(`camlibs/ptp2/library.c:3821`). So a probe built without it reports **`-6 (Unsupported operation)`** for
+preview in 0.00 s — which reads exactly like "this body cannot do live view" and is a pure build artifact.
+
+Measured on the same K-1 II, same commit `089ae66c7`:
+
+| Build | Preview result |
+|---|---|
+| `-Dcamlibs=ptp2` only | `ret=-6 Unsupported operation`, 0.00 s, 0 bytes |
+| `-Dcamlibs=ptp2,directory -Dpentax_research_capture=true` | **`ret=0`, 3.47 s, 27,972 bytes**, valid JPEG 720x480 baseline |
+
+**Always build with the production flags before concluding anything about preview or capture.** The
+release script already asserts this (`FAIL: ptp2.so has no Pentax capture path. pentax_research_capture
+did not take.`) — mirror that check locally rather than trusting a bare `meson setup`.
+
+AF and property-write paths are **not** inside that ifdef, so AF/shutter/ISO/aperture results are
+unaffected — but they were re-verified on the production-flag build anyway rather than reasoned about.
+
 ## Compile and run a probe
 
 ```bash

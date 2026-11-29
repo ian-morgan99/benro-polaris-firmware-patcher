@@ -275,6 +275,48 @@ or states, so the write is acknowledged and then ignored. This cannot be settled
 needs one run with the dial in a known mode (M / Av / Tv / P), plus a raw dump of `0xd00f` before and after.
 **No code change is justified yet**; per the standing rule, no driver edit was made.
 
+### Preview PASS and config-read latency measured — plus a build-flag trap that produced a false failure
+
+**The trap first.** My initial diagnostic build used only `-Dcamlibs=ptp2`. The real release build
+(`scripts/build-host-driver-prefix.sh:47,50`) uses `-Dcamlibs=ptp2,directory` **and**
+`-Dpentax_research_capture=true`, and that option defaults to **false** (`meson_options.txt:38`). Pentax
+preview/capture is gated behind it (`camlibs/ptp2/library.c:3821`: `#ifndef … → return
+GP_ERROR_NOT_SUPPORTED`). So my first preview attempt returned `-6 (Unsupported operation)` in 0.00 s —
+indistinguishable from "this body cannot do live view" if you don't check the build flags. Rebuilt with
+production flags on the same commit and the same camera:
+
+| Build | Preview |
+|---|---|
+| `-Dcamlibs=ptp2` only | `ret=-6 Unsupported operation`, 0.00 s, 0 bytes — **build artifact** |
+| `-Dcamlibs=ptp2,directory -Dpentax_research_capture=true` | **`ret=0`, 3.47 s, 27,972 bytes**, valid JPEG 720×480 baseline |
+
+Preview therefore **PASSES at Layer-A on the K-1 II**. The frame streams to the host and writes nothing
+to the camera card.
+
+**Config-read latency** (three consecutive full `get_config` calls — what pgphoto does per settings
+request, relevant to #369/#253):
+
+```text
+INIT: ret=0 elapsed=1.56s
+GET_CONFIG #1: ret=0 elapsed=4.95s
+GET_CONFIG #2: ret=0 elapsed=4.48s
+GET_CONFIG #3: ret=0 elapsed=4.62s
+```
+
+~4.5–5.0 s per full config tree read, stable across repeats, on a **directly attached** K-1 II with no
+Polaris/Stage-2 in the path. This is the driver+body floor before any rig-side overhead. It is consistent
+with #253's "controls painfully slow" report and bounds what Stage-2 batching (#369) could recover: even a
+perfect batch cannot go below one full-tree read per request unless the tree is cached.
+
+**Re-verified on the production-flag build** (not just reasoned about): AF trigger still `ret=0`
+ACCEPTED; shutter still `-1` with the same "acknowledged but body still reports 00:30" message; ISO and
+aperture still apply and restore. So none of those results were flag artifacts.
+
+**Capture deliberately not run.** The card reports **62 MB free**; a K-1 II RAW+JPEG pair is ~42 MB
+(existing `K1II8837.DNG` is 41,498 KB + 334 KB JPEG). A two-shot capture test would plausibly fail on
+storage and be misread as a firmware/publishing regression. Needs the card cleared first — that is an
+operator action on user data, so it was not done unilaterally.
+
 ### Build recipe for reproducing this (no system packages installed)
 
 ```bash
