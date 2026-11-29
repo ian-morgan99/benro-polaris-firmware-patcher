@@ -140,6 +140,41 @@ I tried to get real Layer-A coverage without touching the system install (env-sc
 
 Conclusion: stock 2.5.28 cannot load a 2.5.34 camlib (ABI/version mismatch), and there is no locally built CLI at the right commit. **Real Layer-A testing needs a native build of `089ae66c7` including the `gphoto2` binary.** That is a build task, not a hardware blocker, and it is the cheapest path to genuine K-1 II Layer-A coverage while the rig camera situation is unresolved.
 
+### Layer-A with OUR driver — achieved via a direct-API probe (not the CLI)
+
+The CLI route was a dead end, so I linked a small read-only program against our built library instead. Nothing written outside `/tmp`; no repo files touched; no writes to the camera.
+
+**Two build/launch gotchas that cost time and are worth recording:**
+- `gcc ... | head` reported "BUILD OK" while gcc had actually exited 1 — the pipe masked the status. Always check `echo $?` from gcc directly.
+- `CAMLIBS`/`IOLIBS` are **module directories**, not version-dir parents, in this build: with `CAMLIBS=/tmp/clv` the loader tried `/tmp/clv/2.so` (truncating `2.5.34` at the first dot). Correct form is `CAMLIBS=/tmp/clv/2.5.34`, `IOLIBS=/tmp/iov/0.12.2`. Confirmed by `strace`, not guesswork.
+
+**Result — K-1 II, our driver, read-only:**
+
+```text
+INIT OK. model=Pentax K-1 Mark II (PTP mode)
+RESULT: total_widgets=55 pentax_named=22
+```
+
+Widgets seen include `actions/{manualfocusdrivenear, manualfocusdrivefar, oldfocusdrivenear, oldfocusdrivefar, manualfocusdrive, opcode}` and `settings/{datetime, capturetarget, autofocus}`.
+
+| Driver | Detection | Widgets | Pentax-named |
+|---|---|---|---|
+| stock gphoto2 2.5.28 | "USB PTP Class Camera" | **13** | **0** |
+| our build (`b-native`, commit `9877ed72`) | **"Pentax K-1 Mark II (PTP mode)"** | **55** | **22** |
+
+This is the first time in this session that our own patched driver has been executed against a physical Pentax body, and it is a clean PASS for **detection + full config read on the K-1 II at Layer-A**.
+
+### What this does NOT prove — read before quoting
+
+- **The build is `9877ed72`, and `089ae66c7` is not an ancestor of it.** So this run does **not** validate the v119 AF fix. It exercises the pre-fix code path.
+- The AF widget exposed here is **`settings/autofocus`**; there is **no `actions/autofocusdrive`** widget in this build's tree. `strings` on the built `ptp2.so` does contain `autofocusdrive` twice, so the name exists in the binary but is not surfaced as a widget on this body at this commit. That is exactly the boundary the v119 fix concerns, and it **cannot be assessed from this build** — it needs a native build at `089ae66c7`.
+- 55 widgets here vs ~95 in #388's dump is **not** a regression signal: #388 was the K-3 III on a different driver commit. Different body, different widget set.
+- No write, capture, AF trigger, shutter or preview test was run. Config **read** only. Every behavioural row remains UNRUN.
+
+### Remaining gap for Layer-A
+
+To validate the AF fix on PC I need a native build at `089ae66c7` (library + this probe relinked). The probe source is `/tmp/layerA2.c`; it is ~45 lines, read-only, and took one compile once the API signatures were taken from `gphoto2/gphoto2-camera.h` rather than assumed.
+
 **A self-inflicted error I caught and fixed.** After the `export LD_LIBRARY_PATH/CAMLIBS/IOLIBS` experiment, those variables stayed set in the persistent shell, so a later plain `gphoto2 --summary` returned "Could not detect any camera" and briefly looked like the camera had vanished. It hadn't — `lsusb` still showed `25fb:0183`. `unset`-ing the three variables restored detection immediately. Anyone re-running these probes in a session that previously set `CAMLIBS`/`IOLIBS` must clear them first, or they will get a false "camera gone" result.
 
 No capture, AF, shutter or settings test was run on the K-1 II. Those rows remain **UNRUN**, not passed.
@@ -163,7 +198,8 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 | K-3 III | Layer-A / Layer-B | detection, config, AF, preview, capture, publication, reconnect | **BLOCKED** (no enumeration) | — |
 | K-1 II | USB | Detect on PC | **PASS** — `25fb:0183` | this file §3 |
 | K-1 II | stock 2.5.28 (control) | detection, summary, config | **PASS** but only 13 generic widgets, 0 Pentax | this file §5 |
-| K-1 II | our driver `089ae66c7` | any operation | **UNRUN** — no CLI at that commit on PC | this file §5 |
+| K-1 II | our driver `9877ed72` (pre-AF-fix) | detection + config **read** | **PASS** — 55 widgets, 22 Pentax-named, model resolved | this file §5 (direct-API probe) |
+| K-1 II | our driver at `089ae66c7` | AF widget path / any write | **UNRUN** — no build at that commit exists locally | this file §5 "Remaining gap" |
 | K-01 | USB | Detect on PC or rig | **FAIL** — absent from both buses | this file §3 |
 | K-01 | transport | sg / bsg availability | **sg impossible** (driver not in rig kernel); bsg possible but unproven | #379 comment 2026-11-29 |
 | Rig | install | v121 firmware + kit | **PASS** — identity verified, port 8090 serving | this file §1 |
