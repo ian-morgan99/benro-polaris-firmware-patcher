@@ -557,3 +557,29 @@ was broken. Worth stating explicitly because "no log lines" is otherwise ambiguo
 Caveat kept honest: the positive case used a synthesised SSID matching the expected pattern, not a capture
 from the rig itself. If the rig's SSID differs from `Polaris*` and its BSSID is not under `48:E7:DA`, this
 test would not reveal that. The pattern came from earlier sessions where the rig was observed on this host.
+
+### 8i. Driver pin verified as a superset of the v94 baseline at end of session
+
+Every Layer-A result in this record was produced by the driver prefix at `089ae66c7`. Before closing,
+that pin was checked against the build-time supersets gate rather than assumed:
+
+```
+$ LIB=/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2
+$ bash scripts/pin-divergence-check.sh "$LIB" "$(git -C $LIB rev-parse HEAD)" \
+      43dccb81b92b6b25f44957a4684f534393562028
+repo:      .../LibGphoto2/libgphoto2
+candidate: 089ae66c7 2026-11-27 ptp2: expose Pentax autofocusdrive on old-focus bod
+baseline:  43dccb81b 2026-11-02 fix(pentax): gate focus peaking on active live view
+ancestry:  OK -- baseline is an ancestor of candidate (clean superset)
+patch-equiv: 0 already present, 0 genuinely missing
+RESULT: PASS -- candidate carries the baseline
+PIN_CHECK_EXIT=0
+```
+
+`43dccb81b` is the v94 pin hard-coded at `scripts/build-astro.sh:77` as the supersets gate baseline. So the
+driver used for the Bulb accuracy passes, the widget-shape rows and the companion probe carries everything
+the v94 baseline carried — none of this session's results were produced on a regressed driver tree.
+
+Note on how this was run: `pin-divergence-check.sh` is normally invoked from `build-astro.sh:346` with the
+candidate's own `$ACTUAL_PIN`/`$PREVIOUS_PIN`. Running it standalone required the real pins, which were
+taken from the live clone (`git rev-parse HEAD`) and the recorded baseline constant — not invented.
