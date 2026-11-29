@@ -569,6 +569,29 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 - **SD corruption on the rig** — observed (1310 FAT-fs errors), not investigated, no issue filed.
 - **Layer-B (Polaris lane) tests on all three bodies** — UNRUN. Nothing in this session exercised pgphoto/Stage-2 against a real camera.
 
+### 6b. ARM-enhanced harness from the PC — ceiling reached (run chronologically *after* §7)
+
+Placed here because it is additional coverage, not a deferral. It was performed after the §7 wake
+attempt failed, using the K-1 II that is attached to this PC rather than the rig. Full record:
+[`k1ii-arm-harness-ceiling-20261129/FINDINGS.md`](k1ii-arm-harness-ceiling-20261129/FINDINGS.md).
+Headline results, all commands quoted there:
+
+- ARM suites went **214 passed / 19 skipped → 237 passed / 0 skipped** once `POLARIS_FIRMWARE_ROOT`
+  and `POLARIS_V114_STAGE2` were pointed at their hash-matched artifacts. The harness **refused** the
+  installed v121 binary for the lifecycle fixtures (`fcce947f…` vs recorded `8973d948…`) — those
+  regions are v90-bound, so a green lifecycle run does not describe v121.
+- The release ARM gate ran against the exact installed v121 bytes: sha matches `install-manifest.json`,
+  entry `0x15ed8`, **265 relocations resolved / 0 unresolved**, 100,000 instructions, **0 stub calls**
+  — load and relocation only, no camera boundary reached.
+- A driver prefix was built at the AF-fix commit (`pin=089ae66c7`, `ptp2=c43b8b296380e723`,
+  `research-capture=verified`) and the two opt-in PC hardware gates were run against the live body:
+  **4 passed, 1 strict-xfail (#386 imageformat −102), 5 k3iii skips** plus **2 bulb read-only passes**
+  confirming `/main/actions/bulb` and `exposure-mode=Bulb bulb-timer=yes bulb-seconds=20/1`.
+- Stopped before the 3 capture-producing bulb cases: the card reports `free=63872 KB` (~62 MB) against
+  ~41 MB per DNG. Deleting the operator's 77 files was not authorised. Those rows stay **UNRUN**.
+- Layer-B remains **BLOCKED**, not merely unrun: the harness has no USB host simulation and its ARM
+  emulator explicitly excludes PTP and camera emulation, so it cannot substitute for the rig.
+
 ### Result matrix (current, honest state)
 
 | Body | Layer | Operation | Result | Evidence |
@@ -593,5 +616,117 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 | K-01 | USB | Detect on PC or rig | **FAIL** — absent from both buses | this file §3 |
 | K-01 | transport | sg / bsg availability | **sg impossible** (driver not in rig kernel); bsg possible but unproven | #379 comment 2026-11-29 |
 | Rig | install | v121 firmware + kit | **PASS** — identity verified, port 8090 serving | this file §1 |
+| Rig | wake | Bluetooth ping to `48:E7:DA:D4:B5:72` | **FAIL** — no BlueZ Device object, no LE advertisement, classic inquiry finds nothing; rig AP absent so SoC is asleep/unpowered | this file §7 |
+| K-1 II | ARM emulation (harness) | loader/relocation on installed v121 bytes | **PASS** — sha matches manifest, 265 relocs / 0 unresolved, 0 stub calls; load only, not qualification | `k1ii-arm-harness-ceiling-20261129/FINDINGS.md` §3 |
+| K-1 II | ARM emulation (harness) | lifecycle + v114 shutter admission suites | **PASS** — 237 passed / 0 skipped, but lifecycle fixtures are hash-bound to **v90** bytes | same §2 |
+| K-1 II | harness PC gate at `089ae66c7` | autodetect, widget shape, ISO write, MF-drive response | **PASS** on the live body — 4 passed, 5 k3iii skips | same §4 gate 1 |
+| K-1 II | harness PC gate at `089ae66c7` | `imageformat` write | **XFAIL(strict)** pinned — −102, #386 must flip to XPASS→error if fixed | same §4 gate 1 |
+| K-1 II | harness PC gate at `089ae66c7` | bulb widget presence + B/bulb-timer baseline | **PASS** — `/main/actions/bulb` present, `bulb-seconds=20/1` stale report confirmed | same §4 gate 2 |
+| K-1 II | harness PC gate at `089ae66c7` | timed-bulb duration accuracy (3 cases) | **UNRUN** — card `free=63872 KB` vs ~41 MB/DNG; card not erased without authorisation | same §5a |
+| K-1 II | Layer-B via harness | any operation | **BLOCKED** — no USB host simulation in harness; ARM emulator excludes PTP/camera by design | same §5b |
 
 No "Pentax supported" claim is made. No row above is marked PASS that was not directly observed.
+
+---
+
+## 7. BT ping to wake the rig — attempted, FAILED, and why it cannot work in this state
+
+Requested at 2026-11-29 ~14:26Z so the K-3 III test on hub port `1-1.2` could resume. Ran the
+documented recovery path rather than a bare `bluetoothctl connect`.
+
+### First: `192.168.0.1` is not the rig right now
+
+The rig was assumed reachable at `root@192.168.0.1` from §1. It is not:
+
+| Probe | Result |
+|---|---|
+| `ping 192.168.0.1` | **replies**, ttl=63, ~3.8 ms |
+| `ssh root@192.168.0.1:22` | **Connection refused** |
+| TCP sweep `22 2222 8090 812 80 443 9090` | only **80** and **443** open; 22/8090/9090 closed |
+| `curl -i http://192.168.0.1/` | `HTTP/1.0 302 Redirect`, `Server: GoAhead-Webs`, `Location: /login.html`, `Set-Cookie: preSession=` — a TP-Link admin console, not the Polaris WebUI |
+| `ip neigh show 192.168.0.1` | **no ARP entry** — it is off-link, reached via the default gateway |
+
+This is exactly the trap AGENTS.md warns about ("`192.168.0.1` is shared with the home cable
+router"). The replies are the router, and every rig-specific port is closed on it. The workstation
+is on the home LAN at `192.168.68.89/22` via `enp11s0`; `wlp8s0` is stuck on `tplink`
+(`connecting (need authentication)`).
+
+### Rig presence checks — all negative
+
+| Check | Command | Result |
+|---|---|---|
+| AP broadcast | `nmcli -t -f BSSID,SSID,SIGNAL dev wifi list --rescan yes \| tr -d '\\' \| grep -iE "polaris\|48:E7:DA"` | **absent** — no `polaris_*`, no `48:E7:DA` |
+| Rig on home LAN | `nmap -sn 192.168.68.0/22` + `ip neigh` | **not present** — MAC `48:E7:DA:D4:B5:73` appears in no ARP/neighbour entry |
+| Preflight verdict | `./scripts/polaris-preflight.sh` | `VERDICT=ASLEEP no AP broadcast; the SoC is asleep or unpowered` (BLE absence deliberately not used as evidence) |
+
+### The BT ping itself
+
+`./scripts/restore-rig-bluez-entry.sh` (the documented recovery for the destroyed BlueZ entry):
+
+```
+[restore] no Device object for 48:E7:DA:D4:B5:72 — BlueZ will refuse to connect. Recreating.
+[restore] classic discovery, 40 s (transport=public)
+[restore] LE scan, 30 s
+[NEW] Device 18:48:CA:5F:4C:91 PENTAX_5F4C91
+[NEW] Device 60:D2:CD:16:6D:31 60-D2-CD-16-6D-31
+[restore] discovery did not find it.
+[restore] FAILED: still no Device object. Nothing to connect to.
+```
+
+The host radio is working — it discovered `PENTAX_5F4C91` (a Pentax body's BLE, unrelated to the
+rig) and one other advertiser within 30 s. So this is **not** a deaf-radio false negative; the rig
+answered nothing on either transport.
+
+The bare wake pulse, verbatim, plus BlueZ state:
+
+```
+$ bluetoothctl connect 48:E7:DA:D4:B5:72
+Device 48:E7:DA:D4:B5:72 not available
+
+$ busctl tree org.bluez | grep -c dev_
+0
+
+$ bluetoothctl show | grep -E "Name|Powered"
+        Name: beast
+        Powered: yes
+```
+
+`Powered: yes` and a working radio, with **0** `dev_` objects — the exact state recorded on
+2026-11-27 in `docs/CURRENT-STATE.md`. It has not self-healed in the two days since.
+
+### Why the BT ping cannot wake it, stated plainly
+
+Three independent blockers, all already documented in `docs/CURRENT-STATE.md` ("Active blocker —
+BLE wake is impossible"), now re-confirmed live:
+
+1. **The rig never advertises LE.** Firmware defect: `SP_BlueSetAdvertiseState: advertise on` →
+   `Failed to register advertising object` on every boot. Nothing for a BLE client to find.
+2. **The BlueZ Device object is gone** (deleted by `bluetoothctl remove` on 2026-10-27) and BlueZ
+   refuses to connect to an address it has no object for — `Device ... not available`. Discovery is
+   the only way to recreate it, and discovery is blocked by (1).
+3. **Chicken-and-egg.** The recovery script's own header says it "requires the rig powered on: BLE
+   cannot wake a hard-off SoC". With no AP broadcast, the SoC is asleep or unpowered, so even the
+   BR/EDR fallback (`PSCAN ISCAN`) has nothing listening. Classic inquiry found nothing for the
+   same reason.
+
+`--file` (path 3, hand-writing `/var/lib/bluetooth/<adapter>/dev_48_E7_DA_D4_B5_72/info`) was **not**
+run: `sudo -n true` reports *"a password is required"*, and per the script it is a last resort that
+still needs the rig awake to be useful — it restores an object to connect *to*, it does not power
+the device on.
+
+### What actually unblocks the K-3 III test
+
+The wake path is not the blocker to solve in software tonight — physical state is:
+
+1. **Power the rig on** (press/hold its power button, or confirm its battery isn't flat). Watch for
+   `nmcli ... dev wifi list | tr -d '\' | grep polaris` to return `polaris_d13e86`.
+2. Once awake, SSH returns on the rig's own address and the K-3 III test on hub port `1-1.2` can run
+   — that port is the known-good route (`rig-identity-and-k3iii-port-20261127/FINDINGS.md` §2: both
+   bodies always enumerated on Bus 001 behind the `1a40:0101` hub; Bus 002 / direct USB-C has never
+   enumerated anything in this project's entire evidence history).
+3. Wake from Linux stays **blocked-on-firmware** regardless. A phone that still holds the bond can
+   connect over BR/EDR and that connection is what pulls the SoC up; re-pairing from a phone also
+   recreates the BlueZ object on this host only if the rig later advertises.
+
+Nothing was flashed, pushed or written to the rig in this section. No `power/control` change was
+made (none was possible — the rig is unreachable). K-3 III rows in §6 remain **BLOCKED**, not passed.
