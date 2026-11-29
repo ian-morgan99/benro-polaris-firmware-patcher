@@ -374,10 +374,28 @@ two removals are fully reversible from that directory. Nothing older than 3.2 da
 8.7-day-old K-1 II photographs (`K1II8750`–`K1II8754`, JPEG+DNG pairs) and the 3.5–4.0-day frames are all
 still on the card.
 
-One anomaly I am recording without drawing a conclusion from: folder listing counts were inconsistent
-across these runs (`64 → 62 → 63 → 61`) and `K1II8837.DNG` reappeared in a listing after having been
-deleted by the stock stack. Noted in #170 as a separate observation, because a listing that can resurrect
-a deleted object would matter for the retention ledger.
+**Retracted — my own error, not a driver behaviour.** I initially recorded that folder listing counts
+were inconsistent (`64 → 62 → 63 → 61`) and that `K1II8837.DNG` "reappeared after being deleted". Both
+were caused by *me* interleaving two different driver stacks between listings: some listings followed a
+delete attempt under our prefix (which silently did nothing — the very bug #170 describes) so counts
+stayed high, others followed a delete that succeeded via the stock stack so counts dropped. The
+"reappearance" was a listing taken before the object had actually been removed at all.
+
+Re-tested cleanly with no mutations in between, five consecutive listings of the same folder under the
+stock stack:
+
+```
+run 1: 62 files   run 2: 62   run 3: 62   run 4: 62   run 5: 62
+$ md5sum /tmp/lst-?.txt        # all five identical
+1e1d18dc3432bb00f2c92e5036db5dac  /tmp/lst-1.txt ... /tmp/lst-5.txt
+$ diff /tmp/lst-1.txt /tmp/lst-5.txt && echo identical
+identical
+```
+
+Byte-identical name sets across five reads. Listing is stable, nothing here implicates the retention
+ledger, and the claim was retracted on #170 as well. The lesson worth keeping: when two driver stacks are
+in play in one session, every listing must state which one produced it — mixing them silently produced a
+false anomaly.
 
 ### 8d. Companion delivery probed again under Internal RAM — still fails (#392)
 
