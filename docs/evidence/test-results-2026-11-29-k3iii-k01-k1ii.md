@@ -102,9 +102,70 @@ Both watchers are staged so the moment a swap happens we capture attach events r
 
 ---
 
-## 5. Deferred / not done
+## 5. K-1 II Layer-A on the PC — control measurement only, NOT a validation of our build
 
-- **K-3 III F1–F7 re-qualification on v121** — blocked, no camera visible. This is the test that would confirm or refute the v115 gate bisect in `docs/K3III-REGRESSION-BISECT-v92-v115.md`.
-- **K-01 and K-1 II tests on PC** — not started; K-01 currently not visible on the PC either.
+**Critical caveat.** The PC's `gphoto2` is **stock 2.5.28**, not our patched `089ae66c7`. Everything below is therefore a *control* measurement showing what an unpatched driver sees. It is **not** evidence about our build, and must not be quoted as Layer-A validation of v119/v121 behaviour.
+
+### What stock 2.5.28 sees
+
+| Probe | Result |
+|---|---|
+| `--auto-detect` | `USB PTP Class Camera  usb:001,010` — generic PTP, **not** identified as Pentax |
+| `--summary` | Manufacturer `RICOH IMAGING COMPANY, LTD.`, Model `PENTAX K-1 Mark II`, fw `2.51`, serial `7371227`, vendor ext ID `0xd` |
+| Capture formats | **empty** |
+| Device capabilities | `No Image Capture, No Open Capture, No vendor specific capture` |
+| Storage | `store_00010001` SD1, DCIM, Read-Write, 59,608 MB total, **62 MB free** |
+| `--list-config` | **13 entries**, all generic (`/main/actions/opcode`, `/main/settings/datetime`, `/main/status/*`, `/main/other/{5001,5011,d406,d407}`) |
+| Pentax-named widgets | **0** |
+
+The vendor-extension description renders as mojibake (`瀀攀渀琀愀砀...`). Decoding it by recovering the high byte of each CJK codepoint yields **`pentax.jp: 1.0;`** — the camera *is* advertising the Pentax extension, and stock 2.5.28 ignores it (renders it as garbage rather than matching on it).
+
+**This is the strongest evidence yet that our patched driver is load-bearing.** Stock sees 13 generic widgets and zero Pentax controls; our driver publishes ~95 (per #388's widget dump). Any "the camera works" claim made with system `gphoto2` is measuring a different driver entirely.
+
+Also worth noting: **62 MB free on the camera's card**. Ordinary capture tests write RAW+JPEG; that is tight and may itself cause failures unrelated to firmware.
+
+### Attempt to run our patched driver on the PC — FAILED, blocked
+
+I tried to get real Layer-A coverage without touching the system install (env-scoped `LD_LIBRARY_PATH`/`CAMLIBS`/`IOLIBS`, nothing written outside `/tmp`):
+
+| Step | Result |
+|---|---|
+| Native build tree `b-native/` | Has `camlibs/ptp2/ptp2.so` and `libgphoto2.so.6.4.0` (version 2.5.34) |
+| Built `ptp2.so` contains our AF marker? | Yes — `strings` finds `autofocusdrive` twice |
+| Build commit | `9877ed72bcfd`, built 2026-11-27 10:10. **`089ae66c7` is NOT an ancestor** of it, so this build predates the AF fix and cannot validate it either. |
+| gphoto2 CLI binary in that tree | **Absent** — only libraries were built |
+| Stock CLI + our camlib via `CAMLIBS=/tmp/cl/2.5.34` | Detection returns an empty table |
+| Debug output | `Could not load '/tmp/io/0': 'file not found'` — the loader truncates the version directory at the first dot, so it cannot resolve `0.12.2`/`2.5.34` layout |
+| Flat dir retry (`CAMLIBS=/tmp/cl`, `IOLIBS=/tmp/io`) | Still empty; explicit `--camera "USB PTP Class Camera" --port usb:001,010 --list-config` returns **0** Pentax entries |
+
+Conclusion: stock 2.5.28 cannot load a 2.5.34 camlib (ABI/version mismatch), and there is no locally built CLI at the right commit. **Real Layer-A testing needs a native build of `089ae66c7` including the `gphoto2` binary.** That is a build task, not a hardware blocker, and it is the cheapest path to genuine K-1 II Layer-A coverage while the rig camera situation is unresolved.
+
+**A self-inflicted error I caught and fixed.** After the `export LD_LIBRARY_PATH/CAMLIBS/IOLIBS` experiment, those variables stayed set in the persistent shell, so a later plain `gphoto2 --summary` returned "Could not detect any camera" and briefly looked like the camera had vanished. It hadn't — `lsusb` still showed `25fb:0183`. `unset`-ing the three variables restored detection immediately. Anyone re-running these probes in a session that previously set `CAMLIBS`/`IOLIBS` must clear them first, or they will get a false "camera gone" result.
+
+No capture, AF, shutter or settings test was run on the K-1 II. Those rows remain **UNRUN**, not passed.
+
+---
+
+## 6. Deferred / not done
+
+- **K-3 III F1–F7 re-qualification on v121** — blocked, no camera visible. This is the test that would confirm or refute the v115 gate bisect in `docs/K3III-REGRESSION-BISECT-v92-v115.md`. **Note:** that bisect's gate attribution has since been withdrawn (see Findings 6–7 there) — #388 was a direct-PC sweep where the Stage-2 gate was not loaded.
+- **K-01 tests on PC** — not started; K-01 not visible on either host. Its SCSI/bsg question is recorded on #379 with corrected root cause, and no code was written (no reproducer).
+- **K-1 II AF / shutter / preview / capture on PC** — UNRUN. Only the stock-driver control measurement above was performed. Real Layer-A needs a native `gphoto2` CLI built at `089ae66c7`; the existing `b-native/` tree is at `9877ed72` (predates the AF fix) and has no CLI binary.
 - **Installer phase 6/7 ordering fix** — diagnosed, not fixed, no issue filed.
-- **SD corruption** — observed, not investigated further, no issue filed.
+- **SD corruption on the rig** — observed (1310 FAT-fs errors), not investigated, no issue filed.
+- **Layer-B (Polaris lane) tests on all three bodies** — UNRUN. Nothing in this session exercised pgphoto/Stage-2 against a real camera.
+
+### Result matrix (current, honest state)
+
+| Body | Layer | Operation | Result | Evidence |
+|---|---|---|---|---|
+| K-3 III | USB/enumeration | Detect on rig | **FAIL** — absent from bus; known-good route is hub port `1-1.2`, not direct USB-C | this file §2 + `rig-identity-and-k3iii-port-20261127/FINDINGS.md` §2 |
+| K-3 III | Layer-A / Layer-B | detection, config, AF, preview, capture, publication, reconnect | **BLOCKED** (no enumeration) | — |
+| K-1 II | USB | Detect on PC | **PASS** — `25fb:0183` | this file §3 |
+| K-1 II | stock 2.5.28 (control) | detection, summary, config | **PASS** but only 13 generic widgets, 0 Pentax | this file §5 |
+| K-1 II | our driver `089ae66c7` | any operation | **UNRUN** — no CLI at that commit on PC | this file §5 |
+| K-01 | USB | Detect on PC or rig | **FAIL** — absent from both buses | this file §3 |
+| K-01 | transport | sg / bsg availability | **sg impossible** (driver not in rig kernel); bsg possible but unproven | #379 comment 2026-11-29 |
+| Rig | install | v121 firmware + kit | **PASS** — identity verified, port 8090 serving | this file §1 |
+
+No "Pentax supported" claim is made. No row above is marked PASS that was not directly observed.
