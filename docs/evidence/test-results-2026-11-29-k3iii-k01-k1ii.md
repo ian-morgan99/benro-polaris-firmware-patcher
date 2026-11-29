@@ -317,6 +317,46 @@ aperture still apply and restore. So none of those results were flag artifacts.
 storage and be misread as a firmware/publishing regression. Needs the card cleared first — that is an
 operator action on user data, so it was not done unilaterally.
 
+### `imageformat` / `imagequality` writes fail with a THIRD, distinct signature — and this blocks the capture test
+
+Both widgets are present under **`status/`** (not `capturesettings/`), type RADIO:
+
+```text
+status/imageformat:  current='RAW+JPEG' choices=3   ([0] JPEG [1] RAW [2] RAW+JPEG)
+status/imagequality: current='fine'     choices=3   ([0] fine [1] normal [2] basic)
+```
+
+Write attempts (one exact advertised value each, fresh read-back, restore only if applied):
+
+```text
+status/imageformat:  SET 'JPEG'   -> ret=-102 (Corrupted data)   READBACK='RAW+JPEG' NOT APPLIED
+status/imagequality: SET 'normal' -> ret=-102 (Corrupted data)   READBACK='fine'     NOT APPLIED
+```
+
+**Three different write-failure signatures now exist on this one body — they are not one bug:**
+
+| Property | Return | Mechanism (from source) |
+|---|---|---|
+| `capturesettings/shutterspeed` (`0xd00f`) | **-1 Unspecified error** | SetProperty acknowledged (`PTP_RC_OK`), then `_pentax_verify_property_value` sees the old value for 1000 ms → deliberate `GP_ERROR` (`config.c:10143`) |
+| `capturesettings/exposurecompensation` | **-6 Unsupported operation** | not implemented / not supported for this body |
+| `status/imageformat`, `status/imagequality` | **-102 Corrupted data** | `_pentax_wff_read_payload` succeeds, then **`pentax_wff_set_raw_kind(payload, payload_size, value) < 0`** → `GP_ERROR_CORRUPTED_DATA` (`config.c:11559`) |
+
+The `-102` is a **driver-side payload-shape failure**, not a camera rejection: the WritingFileFormat blob
+read from the body could not be parsed/modified at all, so nothing was ever sent. Note `imagequality`
+*reads* fine (via `GetAllConditions` offset 140), so conditions size is adequate — the failure is specific
+to the WFF payload edit path for this model.
+
+**Consequence for capture testing.** The plan was to switch to JPEG-only so a shot fits the card's 62 MB
+free (a RAW+JPEG pair is ~42 MB, two would need ~84 MB). That is now impossible: the format cannot be
+changed. So ordinary capture/publication stays **BLOCKED** on this body until either the card is cleared
+by the operator or the WFF payload path is fixed. No capture was attempted — a guaranteed out-of-space
+failure would have been indistinguishable from a publishing regression.
+
+This matches #386's K-3 III report (`imageformat`/`imagequality` publish as writable but every write
+fails) and extends it to the K-1 II with an identified failing function. No driver edit made: fixing
+`pentax_wff_set_raw_kind` needs the raw WFF payload dumped from this body first, which is a direct
+reproducer I do not yet have.
+
 ### Build recipe for reproducing this (no system packages installed)
 
 ```bash
