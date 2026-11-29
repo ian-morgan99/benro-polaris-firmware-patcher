@@ -457,3 +457,49 @@ burned by.
 Consequence: the ARM lane stays pinned to its historical v114-era region and cannot be advanced to v121
 without the Polaris-side source or symbol map for the capture path. Recorded as a structural limit, not a
 task to schedule.
+
+### 8g. Companion delivery probed at the library level — the RAW member exists but is unfetchable
+
+To settle whether #392 was merely a CLI gap (the `gphoto2` CLI only ever downloads the single
+`CameraFilePath` returned by `gp_camera_capture()`), I built a minimal C caller against the v121 driver
+prefix that asks for companions explicitly:
+
+```c
+gp_camera_capture(camera, GP_CAPTURE_IMAGE, &fp, context);   /* folder="/" name="K1II8857.JPG" */
+gp_camera_file_get(camera, fp.folder, fp.name, GP_FILE_TYPE_NORMAL, cf, context);  /* ret=0, saved OK */
+gp_camera_get_extra_capture_files(camera, extra, 8, &count); /* ret=0 count=1 */
+/* extra[0]: folder="/" name="K1II8857.DNG" */
+gp_camera_file_get(camera, "/", "K1II8857.DNG", GP_FILE_TYPE_NORMAL, cf, context); /* ret=-110 */
+```
+
+`-110` is `GP_ERROR_CAMERA_BUSY` (`gphoto2-result.h:90`). So the naming half of the feature works — the
+companion *is* reported — and the failure is in retrieval. That rules out "the CLI never asked" as the
+whole story, and it is the first time this has been measured with a caller that does ask.
+
+The companion is also not purely virtual. Under the **stock** stack the body reports both members of the
+exposure as real PTP objects in their own store:
+
+```
+/store_00010001/DCIM/{100_1102,101_1121,102_1125,103_1126} -> 0 matches
+/store_00030001/DCIM/100_1129                              -> 2 matches   (DNG + JPG)
+```
+
+A RAM capture lands in `store_00030001`, not the SD store, and SD `free=` is unchanged (`64640 KB`), so
+nothing was written to the card. Both entries list at **0 KB** despite the driver logging
+`published extra capture file //K1II8853.DNG (44385306 bytes)`.
+
+Fetching from that real path fails on **both** stacks — `-107 Directory not found` under our prefix, and an
+error under stock — while listing the same path succeeds. Enumerable but not retrievable.
+
+Deliberately *not* claimed: that `-110` and `-107` share one root cause (different call paths, not traced
+to a single site); that stock is otherwise unaffected by our patches (the control only covers this fetch);
+or that the 0 KB size is a bug rather than lazy PTP sizing for RAM objects.
+
+Two things blocked pinning it further in this session: `GP_DEBUG` produced no output from the probe, and
+linking a probe with in-process logging failed (`libgphoto2_port.so.12: error adding symbols: DSO missing
+from command line`). A `GP_LOG_D` inside `pentax_capture_publication_find_for_type()` plus working
+in-process logging would settle in one run whether the lookup misses on folder `/` for slot 0 or the
+payload was never retained. Recorded on #392 rather than guessed at here.
+
+Probe source: `/tmp/k1ii-companion-test/probe392.c`. Nothing was deleted; `capturetarget` remains
+`Internal RAM`; `imageformat` remains `RAW+JPEG` (unchangeable — #386).
