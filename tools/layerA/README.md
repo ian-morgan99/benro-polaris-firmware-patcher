@@ -60,3 +60,20 @@ LD_LIBRARY_PATH=/tmp/lgp-af/b-af/libgphoto2:/tmp/lgp-af/b-af/libgphoto2_port/lib
 `probe-af-trigger.c` is the only one that writes. On a K-1 II at `089ae66c7` it returned `GP_OK` and
 provably created no still (newest DCIM file unchanged, count unchanged). It does **not** confirm the
 lens physically moved.
+
+## `GPContextErrorFunc` signature — a real trap that cost two core dumps
+
+The typedef (`gphoto2/gphoto2-context.h:63`) is:
+
+```c
+typedef void (* GPContextErrorFunc) (GPContext *context, const char *text, void *data);
+```
+
+**Three arguments, no `va_list`.** `gp_context_error()` formats the message with `gpi_vsnprintf`
+*before* calling the callback (`libgphoto2/gphoto2-context.c:238`). Writing a callback as
+`(GPContext*, const char *fmt, va_list, void*)` and calling `vprintf(fmt, va)` is undefined behaviour
+and segfaults inside `__printf_buffer` with `ap=0x0`. Symptom: the probe dumps core right after a
+`[cam-error]` line would have printed — which looks like the *driver* crashed. It did not.
+
+Every probe here now uses the correct three-argument form. Build with `-Wall` and treat any implicit
+declaration as a blocker, not a warning.

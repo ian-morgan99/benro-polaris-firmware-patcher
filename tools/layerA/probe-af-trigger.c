@@ -1,7 +1,11 @@
 #include <gphoto2/gphoto2-camera.h>
 #include <stdio.h>
 #include <stdarg.h>
-static void on_error(GPContext *c,const char*f,va_list v,void*d){(void)c;(void)d;printf("  [cam-error] ");vprintf(f,v);printf("\n");}
+/* GPContextErrorFunc is (GPContext*, const char *text, void *data): three args, NO va_list.
+   gp_context_error() formats the string BEFORE invoking the callback, so a
+   (context,fmt,va_list,data) prototype is undefined behaviour and segfaults. */
+static void on_error(GPContext *c,const char *text,void *d){(void)c;(void)d;printf("  [cam-error] %s
+",text);}
 int main(void){GPContext *c=gp_context_new();gp_context_set_error_func(c,on_error,NULL);
  Camera *cam=NULL;if(gp_camera_new(&cam)<0)return 1;
  int r=gp_camera_init(cam,c);if(r<0){printf("INIT FAILED %d\n",r);return 2;}

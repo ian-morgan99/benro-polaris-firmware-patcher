@@ -215,6 +215,66 @@ VERDICT: AF trigger ACCEPTED by camera
 - **Layer-B is untouched.** pgphoto/Stage-2/Polaris has not exercised this path. The K-1 II's AF through the head remains unqualified, which is precisely the gate the review named.
 - **K-3 III AF regression is still open.** This body is old-focus (`0x9016` family). The K-3 III uses new-focus `0x9017`, and the fix's comment scopes it to "old-focus bodies", so this result says nothing about whether the shared widget path regressed anything on K-3 III. That still needs the camera on hub port `1-1.2`.
 
+### #235 shutter failure reproduced at Layer-A — and the "all Pentax writes fail" theory is disproven
+
+The review asked for one exact advertised value, one request, live read-back and restoration. Done on
+the K-1 II at `089ae66c7`. Note the widget lives at **`capturesettings/shutterspeed`**, not
+`settings/shutterspeed` — my first probe looked in the wrong section and reported "ABSENT".
+
+**Shutter, one exact advertised value:**
+
+```text
+TYPE=RADIO  CURRENT='00:30'  ADVERTISED_CHOICES=56   ([0] 00:30 [1] 00:25 [2] 00:20 ...)
+TARGET (exact advertised)='00:25'
+SET local ret=0 (No error)
+  [cam-error] Pentax write to property 0xd00f was acknowledged but the body still reports 00:30 after 1000 ms (requested 00:25).
+SET_SINGLE_CONFIG ret=-1 (Unspecified error)
+READBACK='00:30' -> NOT APPLIED
+```
+
+**Three more properties, same method:**
+
+| Property | Current | Target set | Return | Read-back | Restored |
+|---|---|---|---|---|---|
+| `capturesettings/shutterspeed` | `00:30` | `00:25` | **-1 Unspecified error** | `00:30` — **not applied** | not needed |
+| `imgsettings/iso` | `200` | `100` | **0 OK** | `100` — **applied** | `200`, ret=0 |
+| `capturesettings/aperture` | `f/1.8` | `f/1.4` | **0 OK** | `f/1.4` — **applied** | `f/1.8`, ret=0 |
+| `capturesettings/exposurecompensation` | `0` | `5` | **-6 Unsupported operation** | `0` — not applied | not needed |
+
+Final state verified unchanged: `shutterspeed=00:30 iso=200 aperture=f/1.8 expcomp=0`, 58 widget lines,
+camera re-inits clean.
+
+**What this changes.** #235's title says shutter "fails at both layers", and #59 recorded the same
+signature for `capturetarget`/`shutterspeed`/`ISO`. **ISO writes work on this body today** — so a
+single "Pentax vendor writes are broken" explanation is wrong. The failure is specific to property
+**`0xd00f`** (shutter) plus a separate `-6` for exposure compensation.
+
+**Mechanism, from the driver source.** `_put_Pentax_DirectShutter` → `_pentax_verify_property_value`
+(`config.c:10143`). The PTP `SetProperty` itself is **acknowledged** — the code reaches the "was
+acknowledged but the body still reports" branch, which is only reachable after `ret == PTP_RC_OK`. So
+the camera accepts the write and then does not apply it; the driver's own read-back over 1000 ms keeps
+seeing `00:30`. The `-1` is `GP_ERROR` returned deliberately at that branch (added for issue #27 so
+callers get requested-vs-actual rather than a bare code). This is not a transport failure and not a
+rejected-value error — it is an acknowledged-but-not-applied write.
+
+**Two candidate explanations, neither yet tested:**
+1. The body only honours `0xd00f` in certain shooting modes (e.g. M/Av/Tv), so the driver's verify
+   window is fine but the mode is wrong. Needs the operator to set a dial — cannot be checked from
+   software here.
+2. `_pentax_propvalue_equal` / `pentax_format_shutter_speed` mis-compares the value, so a write that
+   *did* land is reported as failed. Testable offline: format `00:25`, compare against the raw
+   property bytes.
+
+**Candidate explanation 2 is ruled out.** The gdb frame reported `datatype=8`, and `camlibs/ptp2/ptp.h:2038`
+defines `PTP_DTC_UINT64 = 0x0008`. `_pentax_propvalue_equal` (`config.c:10001`) handles UINT64 with a plain
+`a->u64 == b->u64`, so the comparison is not falling into `default: return 0` and is not mis-rendering. The
+read-back really does carry a different raw value than requested.
+
+That leaves **candidate 1 as the live hypothesis**: the body only honours `0xd00f` in certain shooting modes
+or states, so the write is acknowledged and then ignored. This cannot be settled from software alone — it
+needs one run with the dial in a known mode (M / Av / Tv / P), plus a raw dump of `0xd00f` before and after.
+**No code change is justified yet**; per the standing rule, no driver edit was made.
+
 ### Build recipe for reproducing this (no system packages installed)
 
 ```bash
