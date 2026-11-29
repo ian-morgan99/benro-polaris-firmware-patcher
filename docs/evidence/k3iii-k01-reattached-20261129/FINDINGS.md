@@ -217,17 +217,53 @@ Measured values (all read-only queries; nothing was written):
 | `aperture` | 0 | 5.6 | — |
 | `imageformat` | 0 | JPEG | `JPEG \| RAW \| RAW+JPEG` |
 | `imgsize` | 0 | 16 | `16 \| 12 \| 8 \| 5` |
-| `shootingmode` | 0 | **`Unknown mode 7`** | `GREEN\|P\|SV\|TV\|AV\|TAV\|M\|B\|X` |
+| `shootingmode` | 0 | **`Unknown mode 7`** | `GREEN\|P\|SV\|TV\|AV\|TAV\|M\|B\|X` (choice indices 0-8) |
 | `bulb` | 0 | 2 | — (no choices published) |
 | `zoom` | **1** | 4000/100 | — |
 | `exposurecompensation` | 0 | 0 | — |
 
 ### Two defects visible in that table
 
-**`shootingmode` mislabels its own current value.** It reports `Unknown mode 7` while its published choice
-list maps index 7 to `B` (Bulb). The body is in Bulb, and the camlib knows the mapping well enough to
-publish it — so the readback path uses a different (incomplete) label table than the choices path. Anything
-parsing shooting mode from the current value gets garbage while the choices are correct.
+**`shootingmode` reports `Unknown mode 7`, and choice indices do not correspond to enum values.**
+
+My first reading of this was wrong and I am recording the correction rather than leaving it in place. I wrote
+that the body was in Bulb because choice index 7 is labelled `B`. That inference is invalid: the choices are
+printed in `gp_widget_add_choice` order, which has nothing to do with the underlying enum values.
+
+The actual source (`camlibs/pentax/library.c`, choices added GREEN, P, SV, TV, AV, TAV, M, B, X) versus the
+vendored enum (`camlibs/pentax/pslr.h`):
+
+```
+PSLR_EXPOSURE_MODE_P         = 0
+PSLR_EXPOSURE_MODE_GREEN     = 1
+//  (2 commented out: HYP)
+//  (3 commented out: "maybe 1 is AUTO_PICT")
+PSLR_EXPOSURE_MODE_TV        = 4
+PSLR_EXPOSURE_MODE_AV        = 5
+//  (6 commented out: TV_SHIFT ?)
+//  (7 commented out: AV_SHIFT ?)     <-- the value the body actually reports
+PSLR_EXPOSURE_MODE_M         = 8
+PSLR_EXPOSURE_MODE_B         = 9      <-- Bulb is 9, not 7
+PSLR_EXPOSURE_MODE_AV_OFFAUTO= 10
+PSLR_EXPOSURE_MODE_M_OFFAUTO = 11
+PSLR_EXPOSURE_MODE_B_OFFAUTO = 12
+PSLR_EXPOSURE_MODE_TAV       = 13
+//  (14 absent)
+PSLR_EXPOSURE_MODE_SV        = 15
+PSLR_EXPOSURE_MODE_X         = 16
+```
+
+So `Unknown mode 7` is the driver's `default:` branch firing correctly — enum value 7 is a commented-out gap
+(`AV_SHIFT ?`), and Bulb is 9. The body is **not** necessarily in Bulb; I have no evidence of its actual
+mode from this reading.
+
+The real defects are therefore:
+1. The K-01 reports `exposure_mode = 7`, a value the vendored pslr enum does not define. Either the enum is
+   incomplete for this body, or the camlib is misparsing the status struct. Worth pinning before any K-01
+   shooting-mode work.
+2. Choice indices (0-8) and enum values (0,1,4,5,8,9,13,15,16) are unrelated numbering schemes. Anything that
+   treats a printed `Choice: N` as an enum value will silently pick the wrong mode — e.g. index 7 reads as
+   "B" but enum 7 is undefined, and enum 9 (the real B) never appears as an index at all.
 
 **`bulb` publishes `current=2` with no choices and no type semantics.** This is the same shape as the K-1 II
 bulb widget, so it looks like a shared convention rather than a K-01-specific bug — but nothing in the
