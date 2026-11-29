@@ -118,6 +118,42 @@ CHECK (!pentax_shutter_write_permitted (bulb,
 
 with the rationale recorded beside it: 300 and 600 are admitted when the body *advertises* them (`k3iii` list, asserted permitted at lines 268–271); the 13-entry list is only the fallback for an empty enumeration, where refusing is deliberate. The narrowing is a fix for doomed writes burning ten verification cycles, not a lost capability. I am recording the refutation rather than the hypothesis, because the hypothesis was plausible and would have sent a bisect in the wrong direction.
 
+## Finding 6 — CORRECTION: my gate attribution for F1–F7 was invalid
+
+**What I got wrong.** Above I wrote that #388's F1–F7 "lines up with" the gate appearing in v115, implying the gate caused them. It cannot have. #388's own first line says the sweep was a **direct-PC** sweep (`body fw 2.20, MTP mode, exact pin 0f2f34e00040`), and its item 8 says these must be *"re-qualified on the Polaris lane (wire codes 264/291/292) once v115 is installed, since direct-PC MTP lacks capture"*. A direct-PC sweep runs stock host-side libgphoto2 — **the Stage-2 gate was not in the process at all**. The gate is a patcher-side `LD_PRELOAD` shim on the rig. So F1–F7 cannot be symptoms of it, and "first bad = v115 because the gate shipped in v115" explains none of them.
+
+The version-boundary facts in Finding 3 still stand on their own — the gate genuinely first shipped in v115, and `43147f1` genuinely says "parameters/liveview/bulb dead since .115". But that attribution applies to the **Polaris lane** reports (the K-1 II field report quoted in `43147f1`, which shows `model:pentax k-1 mark ii;state:1;storage:2` and 71 refusals), not to #388's direct-PC findings. I conflated the two lanes.
+
+**What is still true about F1.** The driver-side check survives, re-run against both ranges with a file-based grep after two earlier false negatives:
+
+| range | diff lines | `0x9017` hits | focus-drive symbol hits |
+|---|---|---|---|
+| v94 → v115 (`0f2f34e0`) | 1610 | **0** | 6 |
+| v94 → current (`089ae66c`) | 1707 | **0** | 6 |
+
+The K-3 III's new-focus opcode `0x9017` is untouched across the whole window; the 6 focus-drive changes are all on the old-focus `0x9016` path (the K-1 II F2 fix). So F1 has no driver-side change to blame either.
+
+**Consequence: F1 currently has no identified cause in either lane.** The tracker labels it "regression vs #320", #320 records it working at v104, and neither the driver nor (for a direct-PC sweep) the gate explains the change. The `0x9017 -> 0xa00c` transition needs its own reproducer before any cause is claimed. Do not carry my v115-gate attribution forward.
+
+## Finding 7 — the K-3 III "regression" premise was already closed by prior evidence
+
+`docs/evidence/rig-identity-and-k3iii-port-20261127/FINDINGS.md` §2 settles this, and I had not read it before writing Findings 3 and 6. Across every evidence file ever collected, both bodies are always on **Bus 001 behind the hub**:
+
+```text
+41 Bus 001 Device 003: ID 25fb:0183   <- K-1 II
+35 Bus 001 Device 003: ID 25fb:0189   <- K-3 III
+```
+
+and Bus 002 — the USB-C SuperSpeed port — has **never** enumerated anything but its own root hub:
+
+```text
+127 Bus 002 Device 001: ID 1d6b:0003   <- xHCI virtual device, nothing else
+```
+
+That matches what I measured tonight on v121: `1d6b:0003` reports `MxCh=0`, and hub `1a40:0101` reports `MxCh=4` with zero children. **The known-good route is the hub, port `1-1.2`.** If the camera is in the direct USB-C port it will never enumerate on any firmware version — a second, independent reason why "flash back to prove it's ours" cannot work: the failure predates every candidate and is topological.
+
+My autosuspend test tonight neither confirms nor refutes this. Forcing the hub active with nothing plugged into it correctly produces no children; it only rules out power management as a contributing factor.
+
 ## What this does and does not establish
 
 **Established by evidence:**
@@ -128,7 +164,7 @@ with the rationale recorded beside it: 300 and 600 are admitted when the body *a
 - The project's own fix commit attributes "parameters/liveview/bulb dead since .115" to that gate, and #388 documents K-3 III control deaths from a v115 sweep.
 
 **Not established — and this is the important gap:**
-- Whether #388's F1–F7 are caused by the gate wedge or by something else. #388 was filed against **v115**, which contains the gate *without* the wedge fix (`43147f1`, first shipped in v118). Every item in it therefore needs re-qualification on a build that has the wedge fix before any of them can be called a regression rather than a symptom of the wedge. F9 is already recorded as not a bug, and F8 is a missing feature rather than a lost one — neither belongs in a regression bisect at all.
+- Whether #388's F1–F7 are caused by anything at all. They were measured on a **direct-PC** sweep where the Stage-2 gate was not loaded, so the wedge cannot explain them and my earlier attribution is withdrawn (Finding 6). Every item still needs re-qualification on the Polaris lane on a build with the wedge fix before any of them can be called a regression. F9 is already recorded as not a bug, and F8 is a missing feature rather than a lost one — neither belongs in a regression bisect at all.
 - Whether the gate is *net negative* for the K-3 III. It was added to stop a permanent wedge; v114 had no gate and, per `43147f1`, could wedge permanently. "v92–v94 felt strongest" is consistent with "the gate's refusals are visible as failures, whereas the pre-gate wedge was invisible until it was total."
 
 ## Decisive next experiment
