@@ -528,3 +528,32 @@ payload was never retained. Recorded on #392 rather than guessed at here.
 
 Probe source: `/tmp/k1ii-companion-test/probe392.c`. Nothing was deleted; `capturetarget` remains
 `Internal RAM`; `imageformat` remains `RAW+JPEG` (unchangeable — #386).
+
+### 8h. The rig-wake detector was tested, not just left running
+
+A watcher polling for the rig's AP is worthless if its filter never fires, and a watcher that silently
+never matches is worse than no watcher — it produces confidence with no detection. The rig never appeared
+during this session, so the detector had no natural positive case. I synthesised one against the exact
+pipeline the running watcher uses (`nmcli -t` output -> `tr -d '\'` -> `grep -iE "polaris|48:E7:DA"`):
+
+```
+$ cat /tmp/fake-scan.txt                       # nmcli -t escapes colons in BSSIDs
+Polaris-2.4G:48\:E7\:DA\:11\:22\:33:75
+tplink:3C\:52\:A1\:5C\:CA\:67:60
+
+$ ap=$(tr -d "\\" < /tmp/fake-scan.txt | grep -iE "polaris|48:E7:DA" | head -3)
+$ [ -n "$ap" ] && echo "WOULD LOG: AP_VISIBLE $ap"
+WOULD LOG: AP_VISIBLE Polaris-2.4G:48:E7:DA:11:22:33:75
+
+$ ap2=$(printf 'tplink:3C\\:52\\:A1\\:5C\\:CA\\:67:60\n' | tr -d "\\" | grep -iE "polaris|48:E7:DA")
+$ [ -z "$ap2" ] && echo "correctly silent when rig absent"
+correctly silent when rig absent
+```
+
+Positive case fires, negative control stays silent, so the zero `AP_VISIBLE` lines in
+`/tmp/polaris-wake-watch/ap-watch-2.log` mean the rig genuinely never came up rather than that detection
+was broken. Worth stating explicitly because "no log lines" is otherwise ambiguous evidence.
+
+Caveat kept honest: the positive case used a synthesised SSID matching the expected pattern, not a capture
+from the rig itself. If the rig's SSID differs from `Polaris*` and its BSSID is not under `48:E7:DA`, this
+test would not reveal that. The pattern came from earlier sessions where the rig was observed on this host.
