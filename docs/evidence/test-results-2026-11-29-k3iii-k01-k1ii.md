@@ -564,10 +564,23 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 
 - **K-3 III F1–F7 re-qualification on v121** — blocked, no camera visible. This is the test that would confirm or refute the v115 gate bisect in `docs/K3III-REGRESSION-BISECT-v92-v115.md`. **Note:** that bisect's gate attribution has since been withdrawn (see Findings 6–7 there) — #388 was a direct-PC sweep where the Stage-2 gate was not loaded.
 - **K-01 tests on PC** — not started; K-01 not visible on either host. Its SCSI/bsg question is recorded on #379 with corrected root cause, and no code was written (no reproducer).
-- **K-1 II AF / shutter / preview / capture on PC** — UNRUN. Only the stock-driver control measurement above was performed. Real Layer-A needs a native `gphoto2` CLI built at `089ae66c7`; the existing `b-native/` tree is at `9877ed72` (predates the AF fix) and has no CLI binary.
-- **Installer phase 6/7 ordering fix** — diagnosed, not fixed, no issue filed.
+- **K-1 II AF / shutter / preview / capture on PC** — **superseded, largely done.** The premise of this
+  bullet was wrong: a native CLI is not required. A driver prefix built at `089ae66c7` drives the live
+  body through both opt-in harness gates and the stock `gphoto2` CLI, giving autodetect, widget shape,
+  ISO write, MF-drive response, bulb widget presence, B/bulb-timer baseline, and all three timed-Bulb
+  accuracy cases. See §6b and §8a of the ceiling record. Still UNRUN: physical lens-movement observation
+  (#381) and preview-on-body, which need an operator watching the camera.
+- **Installer phase 6/7 ordering fix** — diagnosed, still not fixed, **now filed as #393** with the exact
+  call sites (`release-fwpkt.sh:53` `set -euo pipefail`, verifier invoked at `:536-537` inside phase 6,
+  kit install unreachable at `:594-598`) and the two-pass evidence from the v117/v119 receipts.
 - **SD corruption on the rig** — observed (1310 FAT-fs errors), not investigated, no issue filed.
-- **Layer-B (Polaris lane) tests on all three bodies** — UNRUN. Nothing in this session exercised pgphoto/Stage-2 against a real camera.
+- **Layer-B (Polaris lane) tests on all three bodies** — UNRUN, and **not reachable from the PC at all**.
+  Nothing in this session exercised pgphoto/Stage-2 against a real camera. The harness cannot substitute:
+  it has no USB host simulation (`docs/emulator/CAPABILITY-MATRIX.md`, `not-started`) and its ARM emulator
+  explicitly excludes PTP and camera emulation. Recorded as BLOCKED rather than merely deferred.
+- **Card-space recovery over PTP** — newly found to be impossible with our driver: `--delete-file` on a
+  real `/store_…/DCIM/…` path is a silent exit-0 no-op (`-6`, no PTP operation sent) while the stock stack
+  deletes the same object successfully. Filed as libgphoto2 **#170**.
 
 ### 6b. ARM-enhanced harness from the PC — ceiling reached (run chronologically *after* §7)
 
