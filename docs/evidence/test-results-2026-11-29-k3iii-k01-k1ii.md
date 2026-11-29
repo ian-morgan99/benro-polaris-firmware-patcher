@@ -102,7 +102,12 @@ Both watchers are staged so the moment a swap happens we capture attach events r
 
 ---
 
-## 5. K-1 II Layer-A on the PC — control measurement only, NOT a validation of our build
+## 5. K-1 II Layer-A on the PC — control measurement, then real validation of our build
+
+> **Superseded framing.** This section was originally written as "control measurement only, NOT a
+> validation of our build", because I believed stock gphoto2 could not load our camlib. That belief was
+> wrong (see "CORRECTION — stock gphoto2 2.5.28 *can* drive our patched camlib" below). The control rows
+> here are still valid; the conclusion that we could not exercise our build from the CLI was not.
 
 **Critical caveat.** The PC's `gphoto2` is **stock 2.5.28**, not our patched `089ae66c7`. Everything below is therefore a *control* measurement showing what an unpatched driver sees. It is **not** evidence about our build, and must not be quoted as Layer-A validation of v119/v121 behaviour.
 
@@ -124,7 +129,11 @@ The vendor-extension description renders as mojibake (`瀀攀渀琀愀砀...`). 
 
 Also worth noting: **62 MB free on the camera's card**. Ordinary capture tests write RAW+JPEG; that is tight and may itself cause failures unrelated to firmware.
 
-### Attempt to run our patched driver on the PC — FAILED, blocked
+### Attempt to run our patched driver on the PC — initially blocked, then unblocked
+
+> **Superseded.** The conclusion below ("stock 2.5.28 cannot load a 2.5.34 camlib") is **false**. It was
+> kept rather than deleted so the reasoning error is visible. The actual blocker was `usb1.so` needing our
+> `libgphoto2.so.6`; setting `LD_LIBRARY_PATH` fixes it. See the CORRECTION section for the working recipe.
 
 I tried to get real Layer-A coverage without touching the system install (env-scoped `LD_LIBRARY_PATH`/`CAMLIBS`/`IOLIBS`, nothing written outside `/tmp`):
 
@@ -415,7 +424,125 @@ failure would have been indistinguishable from a publishing regression.
 This extends #386 (same writable-but-failing behaviour reported on K-3 III) to the K-1 II, with the exact
 failing check and the body's actual payload bytes recorded.
 
-### Build recipe for reproducing this (no system packages installed)
+### CORRECTION — stock gphoto2 2.5.28 *can* drive our patched camlib (my earlier claim was wrong)
+
+I wrote that "stock 2.5.28 cannot load a 2.5.34 camlib (ABI/version mismatch)". That is **false**. The
+system `gphoto2` binary works as a full Layer-A harness against our build:
+
+```bash
+export LD_LIBRARY_PATH=/tmp/lgp-af/b-prod/libgphoto2:/tmp/lgp-af/b-prod/libgphoto2_port/libgphoto2_port
+export CAMLIBS=/tmp/cpr/2.5.34
+export IOLIBS=/tmp/ipr/0.12.2
+gphoto2 --list-all-config     # 51 widget lines, /main/actions/autofocusdrive present
+```
+
+The real blocker was never the camlib — it was the **io library**. Pointing `IOLIBS` at our build without
+also pointing `LD_LIBRARY_PATH` at our `libgphoto2.so.6` gives:
+
+```text
+gphoto2: symbol lookup error: /tmp/ipr/0.12.2/usb1.so: undefined symbol: gp_port_usb_get_sys_device, version LIBGPHOTO2_5_0
+```
+
+Three-way control on the same camera, same command:
+
+| Configuration | Widgets | Notes |
+|---|---|---|
+| System defaults (true stock) | **13** | system camlibs are `2.5.31`, not 2.5.34 |
+| Our `CAMLIBS`/`IOLIBS`, system libgphoto2 | **0** | symbol lookup error in `usb1.so` |
+| Our `CAMLIBS`/`IOLIBS` + our `LD_LIBRARY_PATH` | **51** | full Pentax tree, `autofocusdrive` present |
+
+So the earlier "13 widgets" control was measuring the *system* stack (2.5.31), not an ABI rejection of our
+camlib. The conclusion it supported — that our driver is load-bearing — still holds, and is now stronger:
+the same CLI binary yields 13 widgets on the system stack and 51 on ours.
+
+Note `--list-all-config` prints 51 top-level lines while my linked probe counted 56 nodes; the CLI dump
+flattens nested groups differently. Use the probe for exact node counts, the CLI for operations.
+
+## Ordinary capture at Layer-A — **PASS** via `--capture-image-and-download`; anomaly in bare `--capture-image`
+
+Two invocations against the K-1 II (`25fb:0183`), production-flag build at `089ae66c7`. Chosen over a
+two-shot test deliberately: one RAW+JPEG pair is ~42 MB and the card has 62 MB free, so a single shot fits;
+two would need ~84 MB and would fail on storage.
+
+### PASS — capture and download produced a genuine fresh image
+
+```text
+$ gphoto2 --capture-image-and-download --filename="shot_%n.jpg"
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+New file is in location /K1II8845.JPG on the camera
+Saving file as shot_1.jpg
+Deleting file /K1II8845.JPG on the camera
+```
+
+The retrieved object is a real, newly-captured image — verified by structure and EXIF, not by return code:
+
+```text
+321159 bytes, SOI ffd8 / EOI ffd9 (complete), baseline, precision 8, 1920x1280, components 3
+EXIF manufacturer : RICOH IMAGING COMPANY, LTD.
+EXIF model        : PENTAX K-1 Mark II
+EXIF software     : PENTAX K-1 Mark II Ver. 2.51
+EXIF datetime     : 2026:11:29 06:36:48      <- matches the wall clock at test time
+```
+
+`datetime` matching the moment of the request is what makes this conclusive: it cannot be a pre-existing
+file served from cache. **Capture works end-to-end at Layer-A on the K-1 II.**
+
+The CLI deleted its own captured object afterwards (`Deleting file /K1II8845.JPG`). Card state verified
+unchanged — highest number still `K1II8837`, recursive count still 77, free space byte-identical at
+`65404928`. **No user data was removed**; only the file this test created.
+
+### Anomaly — bare `--capture-image` reports success but leaves nothing enumerable
+
+```text
+$ gphoto2 --capture-image
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+New file is in location /K1II8843.JPG on the camera
+exit=0
+```
+
+`ptp=0x2001` is `PTP_RC_OK` and the CLI printed a filename, but afterwards:
+
+| Check | Before | After |
+|---|---|---|
+| Files in `103_1126` | 64 | **64** |
+| Highest `K1II` number | `K1II8837` | **`K1II8837`** |
+| Rows matching `8843` (recursive, all 3 storages, 77 rows) | — | **0** |
+| SD1 free space | `65404928` | **`65404928`** |
+| `--get-file K1II8843.JPG` | — | **nothing downloaded** |
+
+Re-checked several minutes later; still nothing. A delay is ruled out — shutter is `00:30`, so even a
+30-second exposure plus write time had long finished.
+
+I initially recorded this as a capture **FAIL**. That was wrong: the download variant proves the body does
+capture and does serve the object. The difference is entirely in what happens after `InitiateCapture`.
+
+**Open finding, not yet explained.** With `--capture-image-and-download` the object handle resolves (both
+download and delete succeed); with bare `--capture-image` the same-shaped handle yields nothing queryable
+and consumes no space. Both report `/K1II8843.JPG`-style paths at root `/` rather than a full DCIM path,
+and both numbers run ahead of the card's real counter (`K1II8837`). Worth examining the driver's
+capture-complete path — specifically whether the object is being consumed or released when no download is
+requested. This matters directly for the Polaris lane, where Stage-2 captures and then queries companions
+rather than downloading inline.
+
+### Companion delivery still unproven
+
+`companions=1` appears in both traces, so the driver detects the RAW companion — but only the JPEG was
+retrieved (`shot_1.jpg`, 321 KB; the card's own pairs are ~42 MB DNG + ~344 KB JPG). The DNG never arrived.
+This is consistent with **#392** (v121 names companions but cannot deliver them) and now has a Layer-A
+instance on a body where capture itself demonstrably works, which isolates the delivery gap from any
+capture failure.
+
+### Confounds noted, not ruled out
+
+Shutter is stuck at `00:30` because `0xd00f` writes fail (#235), so these were 30-second exposures. ISO and
+aperture write correctly but do not change exposure duration, so a short-shutter test was not possible. A
+shooting-mode or card-state dependency remains possible for the bare-capture anomaly. Re-test at Layer-B on
+the rig lane, and ideally once #235 is fixed.
+
+## Build recipe for reproducing this (no system packages installed)
 
 ```bash
 git worktree add -f /tmp/lgp-af 089ae66c74f02f8b0305ffd5847ef18f56d880c4
@@ -449,12 +576,19 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 | K-3 III | USB/enumeration | Detect on rig | **FAIL** — absent from bus; known-good route is hub port `1-1.2`, not direct USB-C | this file §2 + `rig-identity-and-k3iii-port-20261127/FINDINGS.md` §2 |
 | K-3 III | Layer-A / Layer-B | detection, config, AF, preview, capture, publication, reconnect | **BLOCKED** (no enumeration) | — |
 | K-1 II | USB | Detect on PC | **PASS** — `25fb:0183` | this file §3 |
-| K-1 II | stock 2.5.28 (control) | detection, summary, config | **PASS** but only 13 generic widgets, 0 Pentax | this file §5 |
+| K-1 II | system stack (gphoto2 2.5.28 + camlibs 2.5.31) | detection, summary, config | **PASS** but only 13 generic widgets, 0 Pentax | this file §5 control table |
 | K-1 II | our driver `9877ed72` (pre-AF-fix) | detection + config **read** | **PASS** — 55 widgets, 22 Pentax-named, model resolved | this file §5 (direct-API probe) |
 | K-1 II | our driver at `089ae66c7` (AF fix) | detection + config **read** | **PASS** — 56 widgets, `actions/autofocusdrive` PRESENT (TOGGLE, "Drive Pentax Autofocus") | this file §5 differential |
 | K-1 II | our driver at `9877ed72` (pre-fix) | same probe | **PASS as control** — 55 widgets, `autofocusdrive` ABSENT | this file §5 differential |
 | K-1 II | our driver at `089ae66c7` (AF fix) | AF **trigger** (write, ret=0, no still created, state restored) | **PASS at Layer-A** — see §5 "AF trigger" | this file §5 |
 | K-1 II | any build | physical lens movement observed | **UNRUN** — needs operator watching the lens; ret=0 proves the PTP transaction, not focus movement | — |
+| K-1 II | our driver at `089ae66c7` (prod flags) | preview / live view | **PASS at Layer-A** — `ret=0`, 3.47 s, 27,972 B, valid JPEG 720x480 | this file "Preview PASS and config-read latency" |
+| K-1 II | our driver at `089ae66c7` (prod flags) | ordinary capture + download | **PASS at Layer-A** — 321,159 B JPEG 1920x1280, EXIF `PENTAX K-1 Mark II`, `datetime` matches test time | this file "Ordinary capture at Layer-A" |
+| K-1 II | our driver at `089ae66c7` (prod flags) | bare `--capture-image` leaves nothing enumerable despite `PTP_RC_OK` + filename | **FAIL/anomaly** — open finding, handle resolves only in the download path | this file "Anomaly — bare --capture-image" |
+| K-1 II | our driver at `089ae66c7` (prod flags) | RAW companion delivery | **FAIL** — trace shows `companions=1`, only JPEG retrieved; DNG never arrives | this file "Companion delivery still unproven", #392 |
+| K-1 II | our driver at `089ae66c7` (prod flags) | config-read latency | **MEASURED** — INIT 1.56 s, full tree 4.95/4.48/4.62 s, directly attached, no rig in path | this file "Preview PASS and config-read latency", #369/#253 |
+| K-1 II | our driver at `089ae66c7` (prod flags) | shutter write `0xd00f` | **FAIL** — `-1`, acknowledged then not applied; ISO/aperture succeed (isolates #235) | this file "#235 shutter failure reproduced", #235 |
+| K-1 II | our driver at `089ae66c7` (prod flags) | `imageformat`/`imagequality` write | **FAIL** — `-102`, driver-side: 6-byte `0xd01b` rejected by hard 10/11-byte gate; no PUT ever sent | this file "Direct reproducer", #386 |
 | K-1 II | Layer-B (pgphoto/Stage-2/Polaris) | AF and all ops | **UNRUN** — camera is on the PC, not the rig | — |
 | K-01 | USB | Detect on PC or rig | **FAIL** — absent from both buses | this file §3 |
 | K-01 | transport | sg / bsg availability | **sg impossible** (driver not in rig kernel); bsg possible but unproven | #379 comment 2026-11-29 |
