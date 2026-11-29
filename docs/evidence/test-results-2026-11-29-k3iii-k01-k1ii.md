@@ -171,9 +171,43 @@ This is the first time in this session that our own patched driver has been exec
 - 55 widgets here vs ~95 in #388's dump is **not** a regression signal: #388 was the K-3 III on a different driver commit. Different body, different widget set.
 - No write, capture, AF trigger, shutter or preview test was run. Config **read** only. Every behavioural row remains UNRUN.
 
-### Remaining gap for Layer-A
+### AF fix validated at Layer-A on a physical K-1 II — clean differential
 
-To validate the AF fix on PC I need a native build at `089ae66c7` (library + this probe relinked). The probe source is `/tmp/layerA2.c`; it is ~45 lines, read-only, and took one compile once the API signatures were taken from `gphoto2/gphoto2-camera.h` rather than assumed.
+Built `089ae66c7` ("ptp2: expose Pentax autofocusdrive on old-focus bodies so AF works (issue #359)") in an **isolated git worktree** at `/tmp/lgp-af`, meson options matching the existing build (`-Dcamlibs=ptp2`, prefix `/tmp/lgp-af-prefix`). `ninja exit=0`, `[234/234] Linking target camlibs/ptp2/ptp2.so`. Nothing in `/home/ian/lgp-v117-src` was modified; the worktree is additive.
+
+Same read-only probe, run against both builds with only `LD_LIBRARY_PATH`/`CAMLIBS`/`IOLIBS` changed:
+
+| Build | Commit | widgets | `actions/autofocusdrive` |
+|---|---|---|---|
+| `b-native` | `9877ed72` (pre-fix) | 55 | **ABSENT** |
+| `b-af` | `089ae66c7` (AF fix) | 56 | **PRESENT — `type=TOGGLE`, label `'Drive Pentax Autofocus'`** |
+
+```text
+=== AF-FIX build (089ae66c7) ===
+RESULT: autofocusdrive PRESENT type=TOGGLE label='Drive Pentax Autofocus'
+=== PRE-FIX build (9877ed72) ===
+RESULT: autofocusdrive ABSENT
+```
+
+That is a one-widget delta attributable exactly to the fix, observed on a physical K-1 II rather than inferred from source. It confirms the **mechanism** of #359's fix: the widget pgphoto looks up by name (`autofocusdrive`, resolved in pgphoto `.rodata` 0x29c7ec for non-Sony bodies) genuinely does not exist before `089ae66c7` and does exist after.
+
+### What this still does NOT prove
+
+- **Triggering it was not tested.** This is a config-tree read only. Whether writing the TOGGLE actually drives autofocus on this body is unverified — that needs one `set_config` request with read-back, which is a write to hardware.
+- **Layer-B is untouched.** pgphoto/Stage-2/Polaris has not exercised this path. The K-1 II's AF through the head remains unqualified, which is precisely the gate the review named.
+- **K-3 III AF regression is still open.** This body is old-focus (`0x9016` family). The K-3 III uses new-focus `0x9017`, and the fix's comment scopes it to "old-focus bodies", so this result says nothing about whether the shared widget path regressed anything on K-3 III. That still needs the camera on hub port `1-1.2`.
+
+### Build recipe for reproducing this (no system packages installed)
+
+```bash
+git worktree add -f /tmp/lgp-af 089ae66c74f02f8b0305ffd5847ef18f56d880c4
+cd /tmp/lgp-af && meson setup b-af --prefix /tmp/lgp-af-prefix -Dcamlibs=ptp2 && ninja -C b-af -j4
+mkdir -p /tmp/claf/2.5.34 /tmp/ioaf/0.12.2
+cp b-af/camlibs/ptp2/ptp2.so /tmp/claf/2.5.34/ && cp b-af/libgphoto2_port/libusb1/usb1.so /tmp/ioaf/0.12.2/
+LD_LIBRARY_PATH=/tmp/lgp-af/b-af/libgphoto2:/tmp/lgp-af/b-af/libgphoto2_port/libgphoto2_port \
+  CAMLIBS=/tmp/claf/2.5.34 IOLIBS=/tmp/ioaf/0.12.2 <probe>
+```
+Note `-Dcamlibs=ptp2` is a **reduced, diagnostic-only** build per `docs/LIBGPHOTO2-UPGRADE-PROCESS.md`; it must not be shipped as production firmware.
 
 **A self-inflicted error I caught and fixed.** After the `export LD_LIBRARY_PATH/CAMLIBS/IOLIBS` experiment, those variables stayed set in the persistent shell, so a later plain `gphoto2 --summary` returned "Could not detect any camera" and briefly looked like the camera had vanished. It hadn't — `lsusb` still showed `25fb:0183`. `unset`-ing the three variables restored detection immediately. Anyone re-running these probes in a session that previously set `CAMLIBS`/`IOLIBS` must clear them first, or they will get a false "camera gone" result.
 
@@ -199,7 +233,10 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 | K-1 II | USB | Detect on PC | **PASS** — `25fb:0183` | this file §3 |
 | K-1 II | stock 2.5.28 (control) | detection, summary, config | **PASS** but only 13 generic widgets, 0 Pentax | this file §5 |
 | K-1 II | our driver `9877ed72` (pre-AF-fix) | detection + config **read** | **PASS** — 55 widgets, 22 Pentax-named, model resolved | this file §5 (direct-API probe) |
-| K-1 II | our driver at `089ae66c7` | AF widget path / any write | **UNRUN** — no build at that commit exists locally | this file §5 "Remaining gap" |
+| K-1 II | our driver at `089ae66c7` (AF fix) | detection + config **read** | **PASS** — 56 widgets, `actions/autofocusdrive` PRESENT (TOGGLE, "Drive Pentax Autofocus") | this file §5 differential |
+| K-1 II | our driver at `9877ed72` (pre-fix) | same probe | **PASS as control** — 55 widgets, `autofocusdrive` ABSENT | this file §5 differential |
+| K-1 II | any build | AF **trigger** (write + read-back + restore) | **UNRUN** — needs a hardware write; not attempted without operator go-ahead | — |
+| K-1 II | Layer-B (pgphoto/Stage-2/Polaris) | AF and all ops | **UNRUN** — camera is on the PC, not the rig | — |
 | K-01 | USB | Detect on PC or rig | **FAIL** — absent from both buses | this file §3 |
 | K-01 | transport | sg / bsg availability | **sg impossible** (driver not in rig kernel); bsg possible but unproven | #379 comment 2026-11-29 |
 | Rig | install | v121 firmware + kit | **PASS** — identity verified, port 8090 serving | this file §1 |
