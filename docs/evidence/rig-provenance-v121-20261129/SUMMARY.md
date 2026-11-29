@@ -121,6 +121,74 @@ its hash matching does not imply it has ever executed successfully on this devic
 preview, capture and publication row remains UNRUN on the rig (Layer-B). Layer-A results from the PC are
 recorded separately in `docs/evidence/test-results-2026-11-29-k3iii-k01-k1ii.md`.
 
+## Full install-manifest verification — 12/12 SHA-256 match on device
+
+`install-manifest.json` lists **device** paths (not kit-relative), so verifying it means hashing the files
+on the rig, not in the kit directory. An earlier ad-hoc check reported all 12 as "missing" purely because
+it looked for `/app/...` paths inside the kit tree — that is a false negative, recorded here so nobody
+re-derives it.
+
+```text
+$ ssh root@192.168.0.1 'sha256sum <each manifest path>'   vs  install-manifest.json "sha256"
+
+/app/FwVer                                        d7b6d4e853a37074  MATCH
+/app/bin/polestar_app                             a5e58ffd76670cf9  MATCH
+/app/lib/stage2/pgphoto.stage2ondisk              fcce947ff5525629  MATCH
+/app/lib/stage2/libpolaris_stage2.so              2ffe4b5777599124  MATCH
+/app/lib/stage2/libgphoto2.so.6                   cefa7b399b8c25ad  MATCH
+/app/lib/stage2/libgphoto2_port.so.12             7ed60624da858b07  MATCH
+/app/lib/stage2/libgphoto2/2.5.34/ptp2.so         5fe7f78fe7471900  MATCH
+/app/lib/stage2/libgphoto2/2.5.34/pentax.so       06c03311b4abfbc2  MATCH
+/app/lib/stage2/libgphoto2_port/0.12.2/usb1.so    421c50cc47cec730  MATCH
+/app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so c60fc14ed14c6a92  MATCH
+/app/lib/stage2/camera_usb_supervisor.sh          65ce4e29998adb1a  MATCH
+/app/openpolaris-libgphoto2-provenance.txt        6c5d4d3f07d7675e  MATCH
+
+verified OK=12 mismatch=0 missing=0
+fwver_content: FwVer:6.0.0.54.121;date:2026.11.28;
+```
+
+`FwPkt.zip` also matches its recorded SHA-256:
+`06287ab1576a0193d9d839a18120c8071f3665f2f60e6e1a968a58cf141f1d68`.
+
+### This satisfies the pre-flash gate
+
+The review required: *"Do not flash until the exact currently installed packet has a registered,
+SHA-verified restore copy."* That condition is now met. The installed device matches the v121
+`install-manifest.json` byte-for-byte across all 12 files, and `FwPkt.zip` in the kit matches its recorded
+hash — so **the v121 kit itself is a SHA-verified restore packet for the current state**. Re-installing it
+returns the rig to exactly what is running now.
+
+Source provenance recorded in `build-source-provenance.txt`:
+
+```text
+requested_version=2.5.34   actual_version=2.5.34
+git_commit=089ae66c74f02f8b0305ffd5847ef18f56d880c4
+patcher_commit=9065600f1c764666ce75193d3a50b4e664700d86
+dirty_diff_hash=            (clean tree)
+```
+
+Note `input_sha256=` is empty and `vanilla_source_explicit=0` — the build did not pin a vanilla upstream
+tarball hash. Not blocking, but worth tightening in the release process.
+
+### Three-way confirmation under one algorithm
+
+The MD5 table above compares kit to device; the manifest uses SHA-256. Hashing the kit's own files with
+SHA-256 closes the loop so kit, manifest and device are all confirmed under the *same* algorithm rather
+than transitively:
+
+| Component | kit SHA-256 | manifest / device SHA-256 | Match |
+|---|---|---|---|
+| `libgphoto2.so.6` | `cefa7b399b8c25ad8801…` | `cefa7b399b8c25ad…` | **YES** |
+| `libgphoto2_port.so.12` | `7ed60624da858b0755ab…` | `7ed60624da858b07…` | **YES** |
+| `libpolaris_stage2.so` | `2ffe4b57775991249d1a…` | `2ffe4b5777599124…` | **YES** |
+| `ptp2.so` | `5fe7f78fe747190021e3…` | `5fe7f78fe7471900…` | **YES** |
+| `ondisk/pgphoto.stage2ondisk` | `fcce947ff5525629f235…` | `fcce947ff5525629…` | **YES** |
+
+Kit layout note: the Stage-2 payload lives under `stage2-ondisk/ondisk/` (scripts, shim,
+`pgphoto.stage2ondisk`) while the libraries sit directly in `stage2-ondisk/`. Hashing
+`stage2-ondisk/pgphoto.stage2ondisk` finds nothing — it is at `stage2-ondisk/ondisk/pgphoto.stage2ondisk`.
+
 ## Reproduce
 
 ```bash
