@@ -425,3 +425,35 @@ The §6 table row "timed-bulb duration accuracy (3 cases) — UNRUN" is now **PA
 picture from the PC is complete except for physical lens-movement observation, which needs an operator
 watching the lens. Card-space recovery remains **impossible with our driver** (#170) and is not needed for
 these tests because of `capturetarget=Internal RAM`.
+
+### 8f. Why a v121 ARM fixture cannot be derived (the ceiling is structural, not lazy)
+
+The obvious next step after §6 was to build an ARM fixture from the *current* candidate instead of the
+v114-era one, so the emulator would at least be exercising v121 bytes. It cannot be done, and the reason
+is worth recording because it bounds what the ARM lane can ever prove here.
+
+The existing fixture is pinned to a symbol that does not exist in a v121 build:
+
+```
+$ B=out/astro-v121-companion-reporting-complete-kit-20261128/stage2-ondisk/ondisk/pgphoto.stage2ondisk
+$ file "$B"
+ELF 32-bit ... (7 801 576 bytes, symbols retained)
+$ readelf -s "$B" | grep -c capture_image_with_Bulb
+0
+$ readelf -s "$B" | awk '$4=="FUNC" && $7!="UND"' | wc -l
+5334
+$ readelf -s "$B" | grep -ic pentax
+6        # all six are libexif mnote_pentax_* tag helpers, not capture code
+```
+
+So the binary is not stripped — `.symtab` is present with 5334 defined functions — but the specific
+capture/Bulb entry point the fixture models is absent. What *is* present is generic libgphoto2 plumbing
+(`camera_shutter_press`, `_put_Nikon_Bulb`, `_put_Canon_EOS_Bulb`, …) plus `bulb.11463` as a local static
+object. There is no Pentax capture function to extract a region from, and inventing an entry address for a
+symbol that does not exist would produce an emulation that "passes" while executing bytes with no
+relationship to the feature under test — exactly the class of false assurance this project has been
+burned by.
+
+Consequence: the ARM lane stays pinned to its historical v114-era region and cannot be advanced to v121
+without the Polaris-side source or symbol map for the capture path. Recorded as a structural limit, not a
+task to schedule.

@@ -563,7 +563,23 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 ## 6. Deferred / not done
 
 - **K-3 III F1–F7 re-qualification on v121** — blocked, no camera visible. This is the test that would confirm or refute the v115 gate bisect in `docs/K3III-REGRESSION-BISECT-v92-v115.md`. **Note:** that bisect's gate attribution has since been withdrawn (see Findings 6–7 there) — #388 was a direct-PC sweep where the Stage-2 gate was not loaded.
-- **K-01 tests on PC** — not started; K-01 not visible on either host. Its SCSI/bsg question is recorded on #379 with corrected root cause, and no code was written (no reproducer).
+- **K-01 tests on PC** — not started; **absence now proven on four buses**, so this is BLOCKED rather
+  than merely unstarted. A full sweep of this host found no K-01 anywhere:
+
+  ```
+  $ lsusb | grep -ic "25fb"          # Pentax vendor
+  1                                  # the K-1 II only
+  $ ls /dev/bsg                      # SCSI generic pass-through
+  10:0:0:0                           # single device
+  $ cat /sys/class/scsi_device/*/device/vendor /sys/class/scsi_device/*/device/model
+  TOSHIBA  ExternalUSB3.0            # that sg0 is the external HDD, not a camera
+  $ udevadm info --export-db | grep -iE "pentax|ricoh|25fb"
+  ... PENTAX_K-1_Mark_II ...         # K-1 II only; no K-01 serial present
+  ```
+
+  There is no SCSI/bsg path to exercise, so the #379 question cannot be probed from this PC at all. Its
+  SCSI/bsg root cause is recorded on #379 with the corrected attribution, and no code was written (no
+  reproducer).
 - **K-1 II AF / shutter / preview / capture on PC** — **superseded, largely done.** The premise of this
   bullet was wrong: a native CLI is not required. A driver prefix built at `089ae66c7` drives the live
   body through both opt-in harness gates and the stock `gphoto2` CLI, giving autodetect, widget shape,
