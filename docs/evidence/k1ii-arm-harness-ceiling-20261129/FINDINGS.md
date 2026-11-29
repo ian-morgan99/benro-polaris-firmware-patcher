@@ -326,6 +326,15 @@ runs: file count and `free` unchanged, confirming nothing was written to the SD.
 
 ### 8b. New fork regression: `--delete-file` is a silent exit-0 no-op under our prefix
 
+> **Corrected later in this same record — see §8j.** Re-testing on the same body with the fork rebuilt
+> from `089ae66c7`, `--delete-file` did *not* return 0: a nonexistent name gave `-108` and a real object
+> gave `-6`. The claim as stated here is not reproducible in that build, and #170 has been retitled to the
+> measured cause. One difference between the two observations is worth flagging rather than glossed over:
+> this run passed an **index** (`--delete-file=62`), while §8j passed **filenames**. Index-vs-name
+> resolution is therefore a plausible reason the two runs diverged, and it is the first thing to vary when
+> #170 is picked up. I could not test that hypothesis — the K-1 II left the bus at session end (§8k) — so
+> it is recorded as untested, not as an answer.
+
 Deletion was attempted anyway, to establish whether card-space recovery is possible from Linux at all.
 It is not, **with our driver** — and the failure is silent:
 
