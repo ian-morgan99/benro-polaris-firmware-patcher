@@ -171,3 +171,68 @@ the card is byte-for-byte back where it was before my probes. Note that deletion
 - **K-01: unblocked in principle, blocked in our build.** Reachable via `/dev/sg1`; needs `usbscsi` built
   into our `libgphoto2_port`.
 - **New highest-priority K-3 III items:** capture ignoring `capturetarget`, and rc=0-with-no-file.
+
+## 6. Follow-up: our fork DOES drive the K-01 — the gap was only in the installed prefix
+
+Section 1 concluded our build could not reach the K-01 because the v121 prefix ships only `disk.so` and
+`usb1.so`. That is true of the **installed prefix**, but misleading: the fork's own build tree already
+contains everything needed. Re-testing against `_build_bulb` directly:
+
+```
+$ ls _build_bulb/camlibs/pentax/            -> pentax.so
+$ ls _build_bulb/libgphoto2_port/usbscsi/   -> usbscsi.so
+$ meson introspect --buildoptions | grep camlibs  -> 'pentax' is in the camlibs list
+
+$ LD_LIBRARY_PATH=_build_bulb/libgphoto2:... IOLIBS=/tmp/k01test/iolibs CAMLIBS=/tmp/k01test/camlibs \
+  gphoto2 --summary
+Camera summary:
+Pentax K DSLR capture driver.
+Using code from pktriggercord by Andras Salamon.
+current iso            : 800
+current shutter speed  : 1/60
+camera max shutter     : 1/4000
+zoom                   : 40.00 mm
+image format           : JPEG
+```
+
+So **#379 is testable with our own driver**, not just stock. The blocker is packaging: `build-astro.sh`'s
+prefix omits `usbscsi.so` and the `pentax` camlib, so a deployed kit cannot reach a K-01 even though the
+build can. That is a small install-list change, not a driver port.
+
+### Control surface our fork exposes on the K-01 (13 widgets)
+
+```
+/main/settings/model                        imageformat    imgsize      imagequality
+/main/settings/iso                          shutterspeed   aperture     zoom
+/main/settings/exposurecompensation         shootingmode   bulb
+/main/settings/apertureatminfocallength     apertureatmaxfocallength
+```
+
+Measured values (all read-only queries; nothing was written):
+
+| control | readonly | current | choices |
+|---|---|---|---|
+| `iso` | 0 | 800 | 100…25600 (indexed) |
+| `shutterspeed` | 0 | 1/60 | — |
+| `aperture` | 0 | 5.6 | — |
+| `imageformat` | 0 | JPEG | `JPEG \| RAW \| RAW+JPEG` |
+| `imgsize` | 0 | 16 | `16 \| 12 \| 8 \| 5` |
+| `shootingmode` | 0 | **`Unknown mode 7`** | `GREEN\|P\|SV\|TV\|AV\|TAV\|M\|B\|X` |
+| `bulb` | 0 | 2 | — (no choices published) |
+| `zoom` | **1** | 4000/100 | — |
+| `exposurecompensation` | 0 | 0 | — |
+
+### Two defects visible in that table
+
+**`shootingmode` mislabels its own current value.** It reports `Unknown mode 7` while its published choice
+list maps index 7 to `B` (Bulb). The body is in Bulb, and the camlib knows the mapping well enough to
+publish it — so the readback path uses a different (incomplete) label table than the choices path. Anything
+parsing shooting mode from the current value gets garbage while the choices are correct.
+
+**`bulb` publishes `current=2` with no choices and no type semantics.** This is the same shape as the K-1 II
+bulb widget, so it looks like a shared convention rather than a K-01-specific bug — but nothing in the
+published metadata says what 2 means, so a harness cannot interpret it without out-of-band knowledge.
+
+Neither was chased; both are recorded as measured. Note also that `zoom` is the only read-only control, and
+it reports a raw fraction (`4000/100`) rather than the `40.00 mm` the summary path prints — the two code
+paths format the same value differently.
