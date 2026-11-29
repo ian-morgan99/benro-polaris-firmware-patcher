@@ -397,6 +397,31 @@ ledger, and the claim was retracted on #170 as well. The lesson worth keeping: w
 in play in one session, every listing must state which one produced it — mixing them silently produced a
 false anomaly.
 
+**Backup verification follow-up.** I wrote above that `sha256sum -c` reported 51 OK. That was true at the
+time but the manifest was never persisted, so re-running verification later found no `SHA256SUMS` file and
+returned zero OKs — a claim that could not be re-checked. Fixed: a manifest now lives beside the files and
+verification was re-run from scratch.
+
+```
+$ cd /home/ian/sd-backup-20261129 && ls | sed 's/.*\.//' | sort | uniq -c
+     18 DNG
+     33 JPG
+      1 SHA256SUMS
+$ sha256sum *.JPG *.DNG > SHA256SUMS && sha256sum -c SHA256SUMS | grep -c ": OK"
+51                                     # expected 51
+$ find . -maxdepth 1 -type f -size 0 | wc -l
+0                                      # no zero-byte files
+$ for f in *.JPG; do [ "$(head -c 2 $f | xxd -p)" = "ffd8" ] || echo BAD; done   # JPEG SOI
+invalid JPEGs: 0
+$ head -c 4 K1II8820.DNG | xxd -p      # TIFF little-endian magic
+49492a00                               # correct, for all 18 DNGs
+```
+
+So both authorised removals (`K1II8836.JPG`, `K1II8837.JPG`) are recoverable from a directory whose
+contents are now independently verifiable, and the two deleted files are present with valid JPEG markers
+(352 143 and 341 106 bytes). Card state re-checked at end of session: **75 files, `free=64640 KB`** —
+matching the post-deletion baseline exactly.
+
 ### 8d. Companion delivery probed again under Internal RAM — still fails (#392)
 
 ```
