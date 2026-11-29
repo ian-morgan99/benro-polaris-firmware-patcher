@@ -648,3 +648,39 @@ Consequences recorded honestly:
 - The card is **not** usable for rig capture work: 106 MB free after reclaiming one 41 MB orphan. The
   deferred item stays open — our driver cannot delete anything at all right now, which is a harder blocker
   than the one I originally described.
+
+### 8k. Session end: rig never appeared, and the K-1 II left the bus during the final sweep
+
+Two facts recorded as observed, not inferred:
+
+```
+$ nmcli -t -f SSID,BSSID,SIGNAL dev wifi list --rescan yes | sort -u
+tplink:3C\:52\:A1\:5C\:CA\:67:60          # only network visible; no Polaris AP at all
+$ grep -c AP_VISIBLE /tmp/polaris-wake-watch/ap-watch-2.log
+0
+$ pgrep -fc 'dev wifi list'
+0                                          # watcher loop finished (340 iterations)
+$ lsusb | grep -c 25fb
+0                                          # K-1 II no longer on the bus
+```
+
+The detector was proven to fire (§8h), so zero `AP_VISIBLE` lines is a true negative: the rig stayed off
+for the whole window. The K-3 III F1–F7 and K-1 II Layer-B AF/capture items therefore remain genuinely
+blocked on hardware, not deferred by choice.
+
+The camera disappearing between the last successful listing (74 files, `free=106240 KB`) and this sweep is
+also worth stating plainly: nothing in this session unplugged or powered down the body, so it was removed
+or switched off externally as the session closed. No work depends on it being present — every result above
+was captured while it was attached, and all three repos are committed and pushed.
+
+Final state at session end:
+
+| repo | HEAD | dirty | unpushed |
+|---|---|---|---|
+| patcher `main` | `79e8a9f` | 0 | 0 |
+| harness `fix/arm-emulator-flask-coupling` | `ef4fc69` | 0 | 0 |
+| libgphoto2 fork `main` | `089ae66c7` | 0 | — |
+
+Card as last measured: 74 files, `free=106240 KB`. Backup `/home/ian/sd-backup-20261129` carries a
+persisted `SHA256SUMS`; all 51 files verify, and every deletion made this session is inside the authorised
+window and recoverable from it.
