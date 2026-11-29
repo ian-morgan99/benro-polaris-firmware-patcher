@@ -583,3 +583,68 @@ the v94 baseline carried — none of this session's results were produced on a r
 Note on how this was run: `pin-divergence-check.sh` is normally invoked from `build-astro.sh:346` with the
 candidate's own `$ACTUAL_PIN`/`$PREVIOUS_PIN`. Running it standalone required the real pins, which were
 taken from the live clone (`git rev-parse HEAD`) and the recorded baseline constant — not invented.
+
+### 8j. Card-space blocker investigated on hardware — my own issue report was wrong, and my fix was reverted
+
+The deferred item "free SD card space via PTP" was blocked on libgphoto2 #170, which I had filed as
+"`--delete-file` is a silent exit-0 no-op under our prefix". With the K-1 II attached I built the fork
+(`_build_bulb`, `pentax_research_capture=true`) and tested it, and **the reported symptom does not occur in
+this build**:
+
+```
+$ gphoto2 -f /store_00010001/DCIM/103_1126 --delete-file=NOPE_DOES_NOT_EXIST.JPG
+*** Error (-108: 'File not found') ***        exit 1
+$ gphoto2 -f /store_00010001/DCIM/103_1126 --delete-file=K1II8837.DNG     # real object
+*** Error (-6: 'Unsupported operation') ***   exit 1
+$ gphoto2 -f / --delete-file=ANY_NAME_I_MADE_UP.JPG
+*** Error (-108: 'File not found') ***        exit 1
+```
+
+Instrumenting `delete_file_func` temporarily showed why the real-object case fails before any delete is
+attempted — `ptp_operation_issupported(params, PTP_OC_DeleteObject)` returns false because `0x100b` is
+missing from the cached operations list at call time:
+
+```
+delete_file_func [library.c]: DeleteObject NOT in cached ops list (len=39)
+cached: 1001..100a 100c 100d 1014 1015 1016 101b 9801-9805 9001 900f 9011 9012 9014
+        9002-900e 9013 9016          (no 0x100b, no 0x100f)
+
+camera's own GetDeviceInfo dumps, before and after vendor enable:
+init dump 0: 66 ops; 0x100b present   (also 0x100f, 0x4002-0x4005, 0x5001, 0x5011, 0xc101, 0xd303, 0xd406/7)
+init dump 1: 33 ops; 0x100b present
+```
+
+The list at delete time matches neither dump: 39 entries, missing standard operations the dumps contain
+while carrying vendor operations they do not. Something replaces or truncates
+`params->deviceinfo.Operations` between init and the delete. I did **not** find where, so I am recording
+the discrepancy rather than naming a cause.
+
+**Control proving the body supports deletion:** with the stock stack (`env -i`, 2.5.28), deleting one
+orphaned RAW succeeded and reclaimed space —
+
+```
+BEFORE: 75 files, free=64640 KB
+$ env -i gphoto2 -f /store_00010001/DCIM/103_1126 --delete-file=K1II8836.DNG   exit 0
+AFTER:  74 files, free=106240 KB
+```
+
+That file was chosen deliberately: it is the RAW partner of `K1II8836.JPG`, whose JPEG was already removed
+earlier this session under the user's authorisation, so the DNG was orphaned; it is 3.2 days old, inside the
+authorised window, and hash-verified in `/home/ian/sd-backup-20261129` before deletion.
+
+**I wrote a fix and reverted it.** It scoped the `handle == PTP_HANDLER_SPECIAL -> GP_OK` exemption to
+folder `/` only, which is where publications are actually listed and which
+`pentax_capture_publication_delete_virtual()` already claims earlier in the same function. Reasoning says
+that is correct, but the `-6` short-circuit means the branch is unreachable on this body today, so I could
+not exercise it. Shipping an unverifiable change to a delete path is how silent data loss gets introduced;
+`git checkout` restored `library.c` (0 modified files) and the tree was rebuilt from clean.
+
+Unit tests: 28 ok, 1 fail (`test-gp-port`). That failure reproduces with my change stashed **and the tree
+rebuilt without it**, so it is pre-existing and environmental, not caused by anything here.
+
+Consequences recorded honestly:
+- #170 was retitled to the measured cause and corrected in place; the "silent exit 0" claim needs a
+  precondition (a cached list still containing `0x100b`) that this build does not satisfy.
+- The card is **not** usable for rig capture work: 106 MB free after reclaiming one 41 MB orphan. The
+  deferred item stays open — our driver cannot delete anything at all right now, which is a harder blocker
+  than the one I originally described.
