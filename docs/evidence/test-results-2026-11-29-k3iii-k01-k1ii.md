@@ -339,23 +339,81 @@ status/imagequality: SET 'normal' -> ret=-102 (Corrupted data)   READBACK='fine'
 |---|---|---|
 | `capturesettings/shutterspeed` (`0xd00f`) | **-1 Unspecified error** | SetProperty acknowledged (`PTP_RC_OK`), then `_pentax_verify_property_value` sees the old value for 1000 ms → deliberate `GP_ERROR` (`config.c:10143`) |
 | `capturesettings/exposurecompensation` | **-6 Unsupported operation** | not implemented / not supported for this body |
-| `status/imageformat`, `status/imagequality` | **-102 Corrupted data** | `_pentax_wff_read_payload` succeeds, then **`pentax_wff_set_raw_kind(payload, payload_size, value) < 0`** → `GP_ERROR_CORRUPTED_DATA` (`config.c:11559`) |
+| `status/imageformat`, `status/imagequality` | **-102 Corrupted data** | `_pentax_wff_read_payload` rejects the body's 6-byte `0xd01b` value on its hard-coded size gate (`config.c:11358`) — **before any write is sent** |
 
-The `-102` is a **driver-side payload-shape failure**, not a camera rejection: the WritingFileFormat blob
-read from the body could not be parsed/modified at all, so nothing was ever sent. Note `imagequality`
-*reads* fine (via `GetAllConditions` offset 140), so conditions size is adequate — the failure is specific
-to the WFF payload edit path for this model.
+The `-102` is a **driver-side payload-shape rejection**, not a camera rejection.
+
+### CORRECTION (same session) — my first attribution was wrong
+
+I first wrote that the `-102` came from `pentax_wff_set_raw_kind` at `config.c:11559`. That line is inside
+**`_put_Pentax_RawFileFormat`** (starts 11537), not `_put_Pentax_ImageFormat` (starts 11457). Function
+boundaries checked; I confused them. The real failing site for **both** `imageformat` and `imagequality`
+is the size gate in `_pentax_wff_read_payload`:
+
+```c
+/* camlibs/ptp2/config.c:11358-11362 */
+if (size < PENTAX_WFF_MIN_PAYLOAD_SIZE ||        /* 10 */
+        size > PENTAX_WFF_MAX_PAYLOAD_SIZE ||    /* 11 */
+        !pentax_wff_payload_is_valid (data, size)) {
+        free (data);
+        return GP_ERROR_CORRUPTED_DATA;
+}
+```
+
+Both putters reach it via `CR (_pentax_wff_read_payload (...))`.
+
+### Direct reproducer — the actual bytes from this body
+
+Captured with `GP_DEBUG=ptp2:10` on the K-1 II (`25fb:0183`), production-flag build at `089ae66c7`. The
+camera's response to `GetDevicePropValue(0xd01b)` is a **6-byte** value:
+
+```text
+[ptp_usb_sendreq] Sending PTP_OC 0x1015 (Get device property value) (0xd01b) request...
+[gp_port_read] Read 22 = 0x16 out of 1024 bytes: (hexdump of 22 bytes)
+0000  16 00 00 00 02 00 15 10-3f 00 00 00 06 00 00 00
+0010  02 50 03 00 01 01      <- container length 6, value = 02 50 03 00 01 01
+
+SET 'JPEG' -> ret=-102 (Corrupted data)
+```
+
+Proven offline by calling the exported `pentax_wff_payload_is_valid` with those exact bytes:
+
+```text
+K-1 II real payload, size=6  : valid=0
+synthetic well-formed size=10: valid=1
+same bytes truncated to 9    : valid=0
+byte0=0x02, size-4 for size 6 = 2 -> framing rule would PASS at size 6
+```
+
+The **only** thing rejecting it is the hard-coded `size != 10 && size != 11` gate. The body's own length
+marker is self-consistent with the driver's framing convention (`payload[0] == size-4` → `0x02 == 6-4`).
+
+**Confirmed no write was ever issued.** Grepping the full transcript: `SetDevicePropValue(0xd01b)` count =
+**0**; the only opcode after the GET is another `Get device property value`. The camera answered the read
+correctly and the driver discarded the answer.
+
+**Why GET works but PUT never can:** `_get_Pentax_ImageFormat` reads live state from `GetAllConditions`,
+not the raw payload; `_get_Pentax_ImageQuality` uses conditions offset 140. Only the PUT path fetches
+`0xd01b` raw and hits the gate. That is exactly the "publishes as writable but every write fails" symptom
+#386 describes.
+
+**Why not just relax the gate.** The K-1 II's 6-byte form is a *different field layout*, not a truncated
+IT2 payload. The putters write `payload[PENTAX_WFF_QUALITY_OFFSET]` (offset **7**) and `payload[8]` for raw
+kind — both **out of bounds** on a 6-byte buffer. The guard is doing its job (comment at 11356: "A short,
+long, or malformed payload cannot be safely rewritten", #54/#55). Loosening it converts a clean `-102` into
+memory corruption. A real fix needs the K-1 II's 6-byte WFF field layout — which byte is JPEG quality, RAW
+kind, format — from the IT2 source or a K-1 II-specific contract, plus a model-gated writer for the short
+form. That definition is not in this repo, so **no patch was made**; this is now a scoped bug with a
+reproducer rather than a guess.
 
 **Consequence for capture testing.** The plan was to switch to JPEG-only so a shot fits the card's 62 MB
-free (a RAW+JPEG pair is ~42 MB, two would need ~84 MB). That is now impossible: the format cannot be
-changed. So ordinary capture/publication stays **BLOCKED** on this body until either the card is cleared
-by the operator or the WFF payload path is fixed. No capture was attempted — a guaranteed out-of-space
+free (a RAW+JPEG pair is ~42 MB, two would need ~84 MB). That is impossible while `imageformat` cannot be
+written. Ordinary capture/publication stays **BLOCKED** on this body until either the card is cleared by
+the operator or the WFF short-form path is fixed. No capture was attempted — a guaranteed out-of-space
 failure would have been indistinguishable from a publishing regression.
 
-This matches #386's K-3 III report (`imageformat`/`imagequality` publish as writable but every write
-fails) and extends it to the K-1 II with an identified failing function. No driver edit made: fixing
-`pentax_wff_set_raw_kind` needs the raw WFF payload dumped from this body first, which is a direct
-reproducer I do not yet have.
+This extends #386 (same writable-but-failing behaviour reported on K-3 III) to the K-1 II, with the exact
+failing check and the body's actual payload bytes recorded.
 
 ### Build recipe for reproducing this (no system packages installed)
 
