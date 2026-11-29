@@ -191,9 +191,27 @@ RESULT: autofocusdrive ABSENT
 
 That is a one-widget delta attributable exactly to the fix, observed on a physical K-1 II rather than inferred from source. It confirms the **mechanism** of #359's fix: the widget pgphoto looks up by name (`autofocusdrive`, resolved in pgphoto `.rodata` 0x29c7ec for non-Sony bodies) genuinely does not exist before `089ae66c7` and does exist after.
 
+### AF trigger at Layer-A — ACCEPTED, and created no still
+
+One write was issued against the connected K-1 II: set `actions/autofocusdrive` TOGGLE to 1 and push it with the **single-widget** setter.
+
+```text
+BEFORE value=0
+SET local ret=0 (No error)
+SET_SINGLE_CONFIG(autofocusdrive) ret=0 (No error)
+VERDICT: AF trigger ACCEPTED by camera
+```
+
+**No image was created.** Newest file in the newest DCIM folder is `K1II8837.DNG`/`.JPG`, timestamp `2026-11-26 20:26:41`; wall clock at test time `2026-11-29 03:41:28`. File count in that folder is **64**, unchanged. No `104_1129` folder exists. So the AF path drove autofocus without producing a still — which is exactly what `_put_Pentax_AutofocusDrive` claims to do (it issues `PTP_OC_PENTAX_InitiateCapture` with `focus_mode=1`, then polls `GetAllConditions` up to 20×100 ms as "bounded proof that AF settles without creating a still-transfer candidate").
+
+### Two probe bugs of mine that produced misleading results first — recorded so nobody re-reads them as driver faults
+
+1. **Core dump.** I called `gp_widget_set_value(w, 1)`. That function takes a *pointer* to the value, so the library dereferenced address `0x1`. Correct form is `int one = 1; gp_widget_set_value(w, &one)`. The crash was my bug, not the driver's.
+2. **`ret=-2 (Bad parameters)`** from `gp_camera_set_config(cam, w, c)`. Also my bug: `gp_camera_set_config` is the **whole-tree** setter (`C_PARAMS (camera && window)` then `camera->functions->set_config(...)`), so handing it a leaf widget is invalid API usage. The correct call for one widget is `gp_camera_set_single_config(cam, "autofocusdrive", w, c)`, which returns **GP_OK**. **The driver never rejected anything** — I initially wrote "AF trigger REJECTED" in scratch output and that was wrong.
+
 ### What this still does NOT prove
 
-- **Triggering it was not tested.** This is a config-tree read only. Whether writing the TOGGLE actually drives autofocus on this body is unverified — that needs one `set_config` request with read-back, which is a write to hardware.
+- **Whether the lens actually moved.** `ret=0` means the driver's put path completed: readiness preflight passed, `af_mode != 0`, `PTP_OC_PENTAX_InitiateCapture` returned `PTP_RC_OK`, and the bounded settle-poll finished. There is no software-visible confirmation of physical focus movement. Confirming that needs an operator watching the lens or a before/after focus comparison.
 - **Layer-B is untouched.** pgphoto/Stage-2/Polaris has not exercised this path. The K-1 II's AF through the head remains unqualified, which is precisely the gate the review named.
 - **K-3 III AF regression is still open.** This body is old-focus (`0x9016` family). The K-3 III uses new-focus `0x9017`, and the fix's comment scopes it to "old-focus bodies", so this result says nothing about whether the shared widget path regressed anything on K-3 III. That still needs the camera on hub port `1-1.2`.
 
@@ -235,7 +253,8 @@ No capture, AF, shutter or settings test was run on the K-1 II. Those rows remai
 | K-1 II | our driver `9877ed72` (pre-AF-fix) | detection + config **read** | **PASS** — 55 widgets, 22 Pentax-named, model resolved | this file §5 (direct-API probe) |
 | K-1 II | our driver at `089ae66c7` (AF fix) | detection + config **read** | **PASS** — 56 widgets, `actions/autofocusdrive` PRESENT (TOGGLE, "Drive Pentax Autofocus") | this file §5 differential |
 | K-1 II | our driver at `9877ed72` (pre-fix) | same probe | **PASS as control** — 55 widgets, `autofocusdrive` ABSENT | this file §5 differential |
-| K-1 II | any build | AF **trigger** (write + read-back + restore) | **UNRUN** — needs a hardware write; not attempted without operator go-ahead | — |
+| K-1 II | our driver at `089ae66c7` (AF fix) | AF **trigger** (write, ret=0, no still created, state restored) | **PASS at Layer-A** — see §5 "AF trigger" | this file §5 |
+| K-1 II | any build | physical lens movement observed | **UNRUN** — needs operator watching the lens; ret=0 proves the PTP transaction, not focus movement | — |
 | K-1 II | Layer-B (pgphoto/Stage-2/Polaris) | AF and all ops | **UNRUN** — camera is on the PC, not the rig | — |
 | K-01 | USB | Detect on PC or rig | **FAIL** — absent from both buses | this file §3 |
 | K-01 | transport | sg / bsg availability | **sg impossible** (driver not in rig kernel); bsg possible but unproven | #379 comment 2026-11-29 |
