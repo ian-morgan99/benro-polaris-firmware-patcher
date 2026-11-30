@@ -93,6 +93,27 @@ to compare against. The digest could only be confirmed against the provenance ro
 the kit receipt should carry `zip_sha256`, or step 0 should name the registry row as an acceptable
 identity source.
 
+## Open observation: one unexplained reboot ~19 min after install
+
+At 20:12 the head reported `up 1 min`, having been verified installed at 19:52. The boot hook log
+confirms a fresh boot (`Mon Nov 30 20:10:43 UTC 2026 polaris-astro boot hook`), so this was a real
+second reboot, not a stale reading.
+
+What was ruled out:
+- Nothing on the workstation was still able to reboot it — no `release-fwpkt.sh`,
+  `install-astro-kit.sh` or `reboot` process was running at that point. The kit script's own reboot
+  happened at ~19:52 and had already been accounted for.
+- The kit's watchers do not call `reboot`: `camera-death-watch.sh` and `wifi-watch.sh` each have zero
+  top-level `reboot` invocations.
+- No panic, watchdog or restart marker was found in `/app/sd/wifi-watch.log`.
+
+It is **not** a boot loop: uptime advanced monotonically across four samples (184 s, 229 s, 275 s,
+320 s) and again to 455 s, with `FwVer:6.0.0.54.122` and HTTP 200 on 8090 throughout. Cause is not
+established; the most likely candidates are the head's own boot-time upgrade watcher re-running after
+the staged tree, or an operator-side action. Recorded as unresolved rather than explained, because a
+post-flash reboot with no identified cause is exactly the kind of thing that gets quietly rationalised
+and then turns out to be real.
+
 ## Not claimed
 
 No camera was attached at any point, so this records **DEVICE_INSTALLED only**. `HARDWARE_QUALIFIED`
