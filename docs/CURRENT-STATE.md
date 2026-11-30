@@ -47,20 +47,28 @@ and `build-astro-candidate.sh:723` runs the shared gate with `--libgphoto2-src "
 [5/7] on RED. Note `build-doctor.sh` has no such check of its own — the protection lives in the gate,
 not the pre-flight.
 
-**The build source is now pushed — this was the reproducibility blocker, and it is closed.**
-`/home/ian/lgp-v117-src` sits on branch `reconcile-359-369`. It previously tracked `origin/main` and
-had no remote counterpart, which meant a candidate built from it recorded
-`libgphoto2_commit=276ef7437` that nobody else could check out. That changed on 2026-11-30:
+**Both repos are now pushed — the reproducibility blocker is closed.** Verified against the live
+remote after pushing, not inferred from local refs:
 
 ```
-$ git -C /home/ian/lgp-v117-src push -u origin reconcile-359-369
- * [new branch]  reconcile-359-369 -> reconcile-359-369
+# patcher (fast-forward; origin/main was cd87094ae, an ancestor of HEAD, so no force)
+$ git push origin main            -> exit 0   cd87094..f3eeb0a  main -> main
+$ git ls-remote origin refs/heads/main
+  f3eeb0aa84dba4c04456dfa3e2eb11f45d0ce5d0   == local HEAD, status reports '## main...origin/main'
 
+# driver (new branch; had zero remote heads, so this CREATES rather than overwrites)
+$ git -C /home/ian/lgp-v117-src push -u origin reconcile-359-369   -> exit 0   * [new branch]
 $ git -C /home/ian/lgp-v117-src ls-remote origin refs/heads/reconcile-359-369
-276ef74378e812237d3cbbaae86088c7387781bc  refs/heads/reconcile-359-369   # matches local HEAD
+  276ef74378e812237d3cbbaae86088c7387781bc   == local HEAD exactly
 ```
 
-The three commits carrying the reconciliation are therefore reproducible from the fork:
+The patcher stack was squashed from 34 commits into 8 substantive groups before pushing; the pre-squash
+tip is kept as tag `pre-squash-backup` (`fe61b94`) so nothing is unrecoverable. The rewrite touched only
+unpushed commits — `origin/main` was an ancestor of HEAD, so no published history was rewritten.
+
+The driver branch previously tracked `origin/main` and had no remote counterpart, which meant a
+candidate built from it recorded `libgphoto2_commit=276ef7437` that nobody else could check out. That
+is now fetchable by anyone. The three commits carrying the reconciliation:
 
 ```
 276ef7437 ptp2: name the capability bit a Pentax setting write was refused on
