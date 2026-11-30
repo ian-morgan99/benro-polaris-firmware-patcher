@@ -1,0 +1,23 @@
+BASELINE	list-config	count=94 rc=0
+WIDGET	capturetarget	type=RADIO readonly=0 current='Internal RAM' rc=0
+WIDGET	autofocus	type=RADIO readonly=0 current='On' rc=0
+WIDGET	bulb	type=TOGGLE readonly=0 current='2' rc=0
+WIDGET	autofocusdrive	type=TOGGLE readonly=0 current='0' rc=0
+WIDGET	manualfocusdrive	type=RANGE readonly=0 current='0' rc=0
+WIDGET	imageformat	type=RADIO readonly=0 current='RAW' rc=0
+WIDGET	imagequality	type=RADIO readonly=0 current='fine' rc=0
+WIDGET	focuspeaking	MISSING (rc=0)
+WIDGET	liveviewzoom	MISSING (rc=0)
+F1	autofocusdrive	type=TOGGLE readonly=0
+MF	baseline	current='0'
+MF	set=0	rc=0 clean
+MF	set=1	rc=0 clean
+MF	set=-1	rc=0 clean
+MF	set=65535	rc=1 *** Error *** 
+MF	restore	rc=0 now='0'
+focuspeaking	presence	MISSING from config tree (rc=0)
+liveviewzoom	presence	MISSING from config tree (rc=0)
+imageformat	surface	current='RAW' choices=0 JPEG|1 RAW|2 RAW+JPEG| readonly=0
+imagequality	surface	current='fine' choices=0 fine|1 normal|2 basic| readonly=0
+F7	capturetarget	current='Internal RAM' choices=0 Internal RAM|1 Memory card|
+F9	capture-image	rc=0 /IMGP4118.DNG

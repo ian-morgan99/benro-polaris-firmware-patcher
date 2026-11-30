@@ -1,0 +1,430 @@
+0.000054 main                        (2): ALWAYS INCLUDE THE FOLLOWING LINES WHEN SENDING DEBUG MESSAGES TO THE MAILING LIST:
+0.000085 main                        (2): gphoto2 2.5.28
+0.000088 main                        (2): gphoto2 has been compiled with the following options:
+0.000089 main                        (2):  + gcc (C compiler used)
+0.000090 main                        (2):  + popt (mandatory, for handling command-line parameters)
+0.000091 main                        (2):  + exif (for displaying EXIF information)
+0.000091 main                        (2):  + cdk (for accessing configuration options)
+0.000092 main                        (2):  + aa (for displaying live previews)
+0.000093 main                        (2):  + jpeg (for displaying live previews in JPEG format)
+0.000094 main                        (2):  + readline (for easy navigation in the shell)
+0.000096 main                        (2): libgphoto2 2.5.34
+0.000097 main                        (2): libgphoto2 has been compiled with the following options:
+0.000098 main                        (2):  + standard camlib set (ptp2 directory)
+0.000098 main                        (2):  + gcc (C compiler used)
+0.000099 main                        (2):  + ltdl (for portable loading of camlibs)
+0.000100 main                        (2):  + EXIF (for special handling of EXIF files)
+0.000102 main                        (2): libgphoto2_port 2.5.34
+0.000103 main                        (2): libgphoto2_port has been compiled with the following options:
+0.000103 main                        (2):  + iolibs: libusb1 disk
+0.000104 main                        (2):  + gcc (C compiler used)
+0.000105 main                        (2):  + ltdl (for portable loading of iolibs)
+0.000106 main                        (2):  + EXIF (for vusb)
+0.000107 main                        (2):  + USB (libusb1, for USB cameras)
+0.000107 main                        (2):  + no serial (for serial cameras)
+0.000108 main                        (2):  + no resmgr (serial port access and locking)
+0.000109 main                        (2):  + no ttylock (serial port locking)
+0.000110 main                        (2):  + no lockdev (serial port locking)
+0.000111 main                        (2): CAMLIBS = '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2/2.5.34'
+0.000111 main                        (2): IOLIBS = '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2'
+0.000112 main                        (2): invoked with following arguments:
+0.000113 main                        (2):   --camera
+0.000113 main                        (2):   Pentax K-3 Mark III (MTP mode)
+0.000114 main                        (2):   --port
+0.000114 main                        (2):   usb:001,005
+0.000115 main                        (2):   --debug
+0.000115 main                        (2):   --debug-logfile=/tmp/k3iii-cap2.txt
+0.000116 main                        (2):   --capture-image
+0.000120 main                        (2): Processing 'model' option ('Pentax K-3 Mark III (MTP mode)')...
+0.000124 gp_port_init_localedir      (2): localedir has been set to /tmp/k1ii-harness-run/v121-host-driver-prefix/share/locale (compile-time default)
+0.000127 gp_init_localedir           (2): localedir has been set to /tmp/k1ii-harness-run/v121-host-driver-prefix/share/locale (compile-time default)
+0.000135 unlocked_gp_abilities_list_load_dir(2): Using ltdl to load camera libraries from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2/2.5.34'...
+0.000163 foreach_func                (2): Found '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2/2.5.34/directory'.
+0.000166 foreach_func                (2): Found '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2/2.5.34/ptp2'.
+0.000168 unlocked_gp_abilities_list_load_dir(2): Found 2 camera drivers.
+0.003365 gp_camera_set_abilities     (2): Setting abilities ('Pentax K-3 Mark III (MTP mode)')...
+0.003402 gp_settings_path            (2): Creating gphoto config directory ('/home/ian/.config/gphoto')
+0.003425 load_settings               (2): Loading settings from file '/home/ian/.config/gphoto/settings'.
+0.003439 gp_setting_set              (2): Setting key 'model' to value 'Pentax K-3 Mark III (MTP mode)' (gphoto2)
+0.003441 gp_settings_path            (2): Creating gphoto config directory ('/home/ian/.config/gphoto')
+0.003442 save_settings               (2): Saving 3 setting(s) to file "/home/ian/.config/gphoto/settings"
+0.003524 main                        (2): Processing 'port' option ('usb:001,005')...
+0.003528 gp_port_init_localedir      (2): ignoring late call (localedir value NULL)
+0.003531 gp_port_info_list_load      (2): Using ltdl to load io-drivers from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2'...
+0.003558 foreach_func                (2): Called for filename '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/disk'.
+0.003624 gp_port_library_list        (2): found fstab fstype ext4
+0.003629 gp_port_library_list        (2): found fstab fstype vfat
+0.003631 gp_port_library_list        (2): found fstab fstype swap
+0.003633 gp_port_library_list        (2): found fstab fstype ntfs3
+0.003698 gp_port_library_list        (2): found mtab fstype sysfs
+0.003700 gp_port_library_list        (2): found mtab fstype proc
+0.003701 gp_port_library_list        (2): found mtab fstype devtmpfs
+0.003705 gp_port_library_list        (2): found mtab fstype devpts
+0.003706 gp_port_library_list        (2): found mtab fstype tmpfs
+0.003709 gp_port_library_list        (2): found mtab fstype ext4
+0.003711 gp_port_library_list        (2): found mtab fstype securityfs
+0.003711 gp_port_library_list        (2): found mtab fstype tmpfs
+0.003715 gp_port_library_list        (2): found mtab fstype tmpfs
+0.003718 gp_port_library_list        (2): found mtab fstype cgroup2
+0.003719 gp_port_library_list        (2): found mtab fstype pstore
+0.003724 gp_port_library_list        (2): found mtab fstype efivarfs
+0.003731 gp_port_library_list        (2): found mtab fstype bpf
+0.003752 gp_port_library_list        (2): found mtab fstype autofs
+0.003752 gp_port_library_list        (2): found mtab fstype mqueue
+0.003753 gp_port_library_list        (2): found mtab fstype tracefs
+0.003756 gp_port_library_list        (2): found mtab fstype hugetlbfs
+0.003760 gp_port_library_list        (2): found mtab fstype debugfs
+0.003762 gp_port_library_list        (2): found mtab fstype fusectl
+0.003763 gp_port_library_list        (2): found mtab fstype configfs
+0.003767 gp_port_library_list        (2): found mtab fstype autofs
+0.003768 gp_port_library_list        (2): found mtab fstype squashfs
+0.003770 gp_port_library_list        (2): found mtab fstype squashfs
+0.003773 gp_port_library_list        (2): found mtab fstype squashfs
+0.003775 gp_port_library_list        (2): found mtab fstype squashfs
+0.003777 gp_port_library_list        (2): found mtab fstype squashfs
+0.003790 gp_port_library_list        (2): found mtab fstype squashfs
+0.003792 gp_port_library_list        (2): found mtab fstype squashfs
+0.003794 gp_port_library_list        (2): found mtab fstype squashfs
+0.003796 gp_port_library_list        (2): found mtab fstype squashfs
+0.003798 gp_port_library_list        (2): found mtab fstype squashfs
+0.003801 gp_port_library_list        (2): found mtab fstype squashfs
+0.003803 gp_port_library_list        (2): found mtab fstype squashfs
+0.003805 gp_port_library_list        (2): found mtab fstype squashfs
+0.003807 gp_port_library_list        (2): found mtab fstype squashfs
+0.003808 gp_port_library_list        (2): found mtab fstype squashfs
+0.003811 gp_port_library_list        (2): found mtab fstype squashfs
+0.003824 gp_port_library_list        (2): found mtab fstype squashfs
+0.003826 gp_port_library_list        (2): found mtab fstype squashfs
+0.003828 gp_port_library_list        (2): found mtab fstype squashfs
+0.003830 gp_port_library_list        (2): found mtab fstype squashfs
+0.003832 gp_port_library_list        (2): found mtab fstype squashfs
+0.003834 gp_port_library_list        (2): found mtab fstype squashfs
+0.003836 gp_port_library_list        (2): found mtab fstype squashfs
+0.003842 gp_port_library_list        (2): found mtab fstype squashfs
+0.003844 gp_port_library_list        (2): found mtab fstype squashfs
+0.003846 gp_port_library_list        (2): found mtab fstype squashfs
+0.003848 gp_port_library_list        (2): found mtab fstype squashfs
+0.003860 gp_port_library_list        (2): found mtab fstype squashfs
+0.003862 gp_port_library_list        (2): found mtab fstype squashfs
+0.003864 gp_port_library_list        (2): found mtab fstype squashfs
+0.003866 gp_port_library_list        (2): found mtab fstype squashfs
+0.003868 gp_port_library_list        (2): found mtab fstype squashfs
+0.003870 gp_port_library_list        (2): found mtab fstype squashfs
+0.003872 gp_port_library_list        (2): found mtab fstype squashfs
+0.003874 gp_port_library_list        (2): found mtab fstype squashfs
+0.003876 gp_port_library_list        (2): found mtab fstype squashfs
+0.003879 gp_port_library_list        (2): found mtab fstype squashfs
+0.003891 gp_port_library_list        (2): found mtab fstype squashfs
+0.003894 gp_port_library_list        (2): found mtab fstype squashfs
+0.003896 gp_port_library_list        (2): found mtab fstype squashfs
+0.003898 gp_port_library_list        (2): found mtab fstype squashfs
+0.003900 gp_port_library_list        (2): found mtab fstype squashfs
+0.003902 gp_port_library_list        (2): found mtab fstype squashfs
+0.003904 gp_port_library_list        (2): found mtab fstype squashfs
+0.003907 gp_port_library_list        (2): found mtab fstype squashfs
+0.003909 gp_port_library_list        (2): found mtab fstype squashfs
+0.003911 gp_port_library_list        (2): found mtab fstype squashfs
+0.003914 gp_port_library_list        (2): found mtab fstype squashfs
+0.003927 gp_port_library_list        (2): found mtab fstype squashfs
+0.003929 gp_port_library_list        (2): found mtab fstype squashfs
+0.003931 gp_port_library_list        (2): found mtab fstype squashfs
+0.003933 gp_port_library_list        (2): found mtab fstype squashfs
+0.003935 gp_port_library_list        (2): found mtab fstype squashfs
+0.003937 gp_port_library_list        (2): found mtab fstype squashfs
+0.003939 gp_port_library_list        (2): found mtab fstype squashfs
+0.003941 gp_port_library_list        (2): found mtab fstype squashfs
+0.003943 gp_port_library_list        (2): found mtab fstype squashfs
+0.003945 gp_port_library_list        (2): found mtab fstype squashfs
+0.003947 gp_port_library_list        (2): found mtab fstype squashfs
+0.003966 gp_port_library_list        (2): found mtab fstype squashfs
+0.003968 gp_port_library_list        (2): found mtab fstype squashfs
+0.003970 gp_port_library_list        (2): found mtab fstype vfat
+0.003971 gp_port_library_list        (2): found mtab fstype binfmt_misc
+0.003978 gp_port_library_list        (2): found mtab fstype tmpfs
+0.003981 gp_port_library_list        (2): found mtab fstype fuse.portal
+0.003982 gp_port_library_list        (2): found mtab fstype tmpfs
+0.003992 gp_port_library_list        (2): found mtab fstype overlay
+0.004005 gp_port_library_list        (2): found mtab fstype overlay
+0.004007 gp_port_library_list        (2): found mtab fstype nsfs
+0.004009 gp_port_library_list        (2): found mtab fstype tmpfs
+0.004012 gp_port_library_list        (2): found mtab fstype fuse.portal
+0.004013 gp_port_library_list        (2): found mtab fstype fuse.gvfsd-fuse
+0.004014 gp_port_library_list        (2): found mtab fstype nsfs
+0.004016 gp_port_library_list        (2): found mtab fstype squashfs
+0.004018 gp_port_library_list        (2): found mtab fstype nsfs
+0.004020 gp_port_library_list        (2): found mtab fstype squashfs
+0.004028 gp_port_library_list        (2): found mtab fstype squashfs
+0.004030 gp_port_library_list        (2): found mtab fstype nsfs
+0.004032 gp_port_library_list        (2): found mtab fstype squashfs
+0.004034 gp_port_library_list        (2): found mtab fstype nsfs
+0.004036 gp_port_library_list        (2): found mtab fstype ntfs3
+0.004040 gp_port_library_list        (2): found mtab fstype fuse.xrdp-chansrv
+0.004061 foreach_func                (2): Loaded '' ('^disk:') from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/disk'.
+0.004064 foreach_func                (2): Called for filename '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/usb1'.
+0.007164 foreach_func                (2): Loaded '' ('^usb:') from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/usb1'.
+0.007177 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:008,002') from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/usb1'.
+0.007178 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:001,006') from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/usb1'.
+0.007179 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:001,005') from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/usb1'.
+0.007180 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:001,004') from '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2_port/0.12.2/usb1'.
+0.007185 gp_port_info_list_count     (2): Counting entries (6 available)...
+0.007186 gp_port_info_list_count     (2): 4 regular entries available.
+0.007187 gp_port_info_list_lookup_path(2): Looking for path 'usb:001,005' (6 entries available)...
+0.007189 gp_port_info_list_get_info  (2): Getting info of entry 2 (6 available)...
+0.007192 gp_camera_set_port_info     (2): Setting port info for port 'Universal Serial Bus' at 'usb:001,005'...
+0.009821 gp_port_set_timeout         (2): Setting port timeout to 5000 milliseconds.
+0.009831 gp_port_set_settings        (2): Setting settings...
+0.009834 gp_libusb1_update           (2): (old int=0, conf=-1, alt=-1) port usb:001,005, (new int=0, conf=-1, alt=-1) port usb:001,005
+0.009836 gp_libusb1_update           (2): lowlevel libusb1 port not yet opened, no need for libusb changes
+0.009838 gp_setting_set              (2): Setting key 'port' to value 'usb:001,005' (gphoto2)
+0.009844 gp_settings_path            (2): Creating gphoto config directory ('/home/ian/.config/gphoto')
+0.009847 save_settings               (2): Saving 3 setting(s) to file "/home/ian/.config/gphoto/settings"
+0.009965 gp_camera_init              (2): Initializing camera...
+0.009977 gp_libusb1_find_device_lib  (2): Looking for USB device (vendor 0x25fb, product 0x189)... found.
+0.009991 gp_libusb1_find_device_lib  (2): Detected defaults: config 1, interface 0, altsetting 0, inep 81, outep 01, intep 82, class 06, subclass 01
+0.009992 gp_camera_init              (2): Loading '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2/2.5.34/ptp2'...
+0.010478 gp_port_open                (2): Opening USB port...
+0.010482 gp_libusb1_open             (2): ()
+0.010504 gp_libusb1_open             (2): claiming interface 0
+0.010569 camera_init                 (2): maxpacketsize 512
+0.010573 gp_port_set_timeout         (2): Setting port timeout to 8000 milliseconds.
+0.010582 ptp                         (2): PTP: Opening session
+0.010590 ptp_usb_sendreq             (2): Sending PTP_OC 0x1002 (Open session) (0x1) request...
+0.010591 gp_port_write               (3): Writing 16 = 0x10 bytes to port...
+0.011020 gp_port_write               (3): Wrote   16 = 0x10 bytes to port: (hexdump of 16 bytes)
+0000  10 00 00 00 01 00 02 10-00 00 00 00 01 00 00 00  ................
+
+0.011022 ptp_usb_getresp             (2): Reading PTP_OC 0x1002 (Open session) response...
+0.011024 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.016698 gp_port_read                (3): Read    12 = 0xc out of 1024 bytes from port: (hexdump of 12 bytes)
+0000  0c 00 00 00 03 00 01 20-00 00 00 00              ....... ....    
+
+0.016716 gp_port_set_timeout         (2): Setting port timeout to 20000 milliseconds.
+0.016730 ptp_usb_sendreq             (2): Sending PTP_OC 0x1001 (Get device info) request...
+0.016731 gp_port_write               (3): Writing 12 = 0xc bytes to port...
+0.016956 gp_port_write               (3): Wrote   12 = 0xc bytes to port: (hexdump of 12 bytes)
+0000  0c 00 00 00 01 00 01 10-01 00 00 00              ............    
+
+0.016968 ptp_usb_getdata             (2): Reading PTP_OC 0x1001 (Get device info) data...
+0.016969 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.020817 gp_port_read                (3): Read    315 = 0x13b out of 1024 bytes from port: (hexdump of 315 bytes)
+0000  3b 01 00 00 02 00 01 10-01 00 00 00 64 00 06 00  ;...........d...
+0010  00 00 6e 00 24 6d 00 69-00 63 00 72 00 6f 00 73  ..n.$m.i.c.r.o.s
+0020  00 6f 00 66 00 74 00 2e-00 63 00 6f 00 6d 00 2f  .o.f.t...c.o.m./
+0030  00 44 00 65 00 76 00 69-00 63 00 65 00 53 00 65  .D.e.v.i.c.e.S.e
+0040  00 72 00 76 00 69 00 63-00 65 00 73 00 3a 00 20  .r.v.i.c.e.s.:. 
+0050  00 31 00 2e 00 30 00 3b-00 20 00 00 00 00 00 10  .1...0.;. ......
+0060  00 00 00 01 10 02 10 03-10 04 10 05 10 06 10 07  ................
+0070  10 08 10 09 10 0a 10 0b-10 0f 10 14 10 15 10 16  ................
+0080  10 1b 10 05 00 00 00 02-40 03 40 04 40 05 40 0c  ........@.@.@.@.
+0090  40 05 00 00 00 01 50 11-50 06 d4 07 d4 03 d3 05  @.....P.P.......
+00a0  00 00 00 01 30 0d 30 00-38 01 38 0d 38 06 00 00  ....0.0.8.8.8...
+00b0  00 00 30 01 30 0d 30 00-38 01 38 0d 38 1c 52 00  ..0.0.0.8.8.8.R.
+00c0  49 00 43 00 4f 00 48 00-20 00 49 00 4d 00 41 00  I.C.O.H. .I.M.A.
+00d0  47 00 49 00 4e 00 47 00-20 00 43 00 4f 00 4d 00  G.I.N.G. .C.O.M.
+00e0  50 00 41 00 4e 00 59 00-2c 00 20 00 4c 00 54 00  P.A.N.Y.,. .L.T.
+00f0  44 00 2e 00 00 00 14 50-00 45 00 4e 00 54 00 41  D......P.E.N.T.A
+0100  00 58 00 20 00 4b 00 2d-00 33 00 20 00 4d 00 61  .X. .K.-.3. .M.a
+0110  00 72 00 6b 00 20 00 49-00 49 00 49 00 00 00 05  .r.k. .I.I.I....
+0120  32 00 2e 00 32 00 30 00-00 00 08 38 00 30 00 39  2...2.0....8.0.9
+0130  00 33 00 30 00 33 00 33-00 00 00                 .3.0.3.3...     
+
+0.020847 ptp_usb_getresp             (2): Reading PTP_OC 0x1001 (Get device info) response...
+0.020848 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.021049 gp_port_read                (3): Read    12 = 0xc out of 1024 bytes from port: (hexdump of 12 bytes)
+0000  0c 00 00 00 03 00 01 20-01 00 00 00              ....... ....    
+
+0.021059 print_debug_deviceinfo      (2): Device info:
+0.021060 print_debug_deviceinfo      (2): Manufacturer: RICOH IMAGING COMPANY, LTD.
+0.021060 print_debug_deviceinfo      (2):   Model: PENTAX K-3 Mark III
+0.021061 print_debug_deviceinfo      (2):   device version: 2.20
+0.021062 print_debug_deviceinfo      (2):   serial number: '8093033'
+0.021062 print_debug_deviceinfo      (2): Vendor extension ID: 0x00000006
+0.021063 print_debug_deviceinfo      (2): Vendor extension version: 110
+0.021064 print_debug_deviceinfo      (2): Vendor extension description: microsoft.com/DeviceServices: 1.0; 
+0.021065 print_debug_deviceinfo      (2): Functional Mode: 0x0000
+0.021065 print_debug_deviceinfo      (2): PTP Standard Version: 100
+0.021066 print_debug_deviceinfo      (2): Supported operations:
+0.021067 print_debug_deviceinfo      (2):   0x1001 (Get device info)
+0.021068 print_debug_deviceinfo      (2):   0x1002 (Open session)
+0.021069 print_debug_deviceinfo      (2):   0x1003 (Close session)
+0.021069 print_debug_deviceinfo      (2):   0x1004 (Get storage IDs)
+0.021070 print_debug_deviceinfo      (2):   0x1005 (Get storage info)
+0.021071 print_debug_deviceinfo      (2):   0x1006 (Get number of objects)
+0.021072 print_debug_deviceinfo      (2):   0x1007 (Get object handles)
+0.021072 print_debug_deviceinfo      (2):   0x1008 (Get object info)
+0.021073 print_debug_deviceinfo      (2):   0x1009 (Get object)
+0.021074 print_debug_deviceinfo      (2):   0x100a (Get thumbnail)
+0.021075 print_debug_deviceinfo      (2):   0x100b (Delete object)
+0.021075 print_debug_deviceinfo      (2):   0x100f (Format storage)
+0.021076 print_debug_deviceinfo      (2):   0x1014 (Get device property description)
+0.021077 print_debug_deviceinfo      (2):   0x1015 (Get device property value)
+0.021078 print_debug_deviceinfo      (2):   0x1016 (Set device property value)
+0.021078 print_debug_deviceinfo      (2):   0x101b (Get partial object)
+0.021090 print_debug_deviceinfo      (2): Events Supported:
+0.021094 print_debug_deviceinfo      (2):   0x4002 (ObjectAdded)
+0.021095 print_debug_deviceinfo      (2):   0x4003 (ObjectRemoved)
+0.021096 print_debug_deviceinfo      (2):   0x4004 (StoreAdded)
+0.021096 print_debug_deviceinfo      (2):   0x4005 (StoreRemoved)
+0.021097 print_debug_deviceinfo      (2):   0x400c (StorageInfoChanged)
+0.021098 print_debug_deviceinfo      (2): Device Properties Supported:
+0.021105 print_debug_deviceinfo      (2):   0x5001 (Battery Level)
+0.021106 print_debug_deviceinfo      (2):   0x5011 (Date & Time)
+0.021107 print_debug_deviceinfo      (2):   0xd406 (Session Initiator Info)
+0.021108 print_debug_deviceinfo      (2):   0xd407 (Perceived Device Type)
+0.021109 print_debug_deviceinfo      (2):   0xd303 (Unknown DPC code)
+0.021115 print_debug_deviceinfo      (2): Device info:
+0.021115 print_debug_deviceinfo      (2): Manufacturer: RICOH IMAGING COMPANY, LTD.
+0.021116 print_debug_deviceinfo      (2):   Model: PENTAX K-3 Mark III
+0.021116 print_debug_deviceinfo      (2):   device version: 2.20
+0.021117 print_debug_deviceinfo      (2):   serial number: '8093033'
+0.021117 print_debug_deviceinfo      (2): Vendor extension ID: 0x00000006
+0.021118 print_debug_deviceinfo      (2): Vendor extension version: 110
+0.021118 print_debug_deviceinfo      (2): Vendor extension description: microsoft.com/DeviceServices: 1.0; 
+0.021119 print_debug_deviceinfo      (2): Functional Mode: 0x0000
+0.021119 print_debug_deviceinfo      (2): PTP Standard Version: 100
+0.021120 print_debug_deviceinfo      (2): Supported operations:
+0.021121 print_debug_deviceinfo      (2):   0x1001 (Get device info)
+0.021121 print_debug_deviceinfo      (2):   0x1002 (Open session)
+0.021122 print_debug_deviceinfo      (2):   0x1003 (Close session)
+0.021123 print_debug_deviceinfo      (2):   0x1004 (Get storage IDs)
+0.021124 print_debug_deviceinfo      (2):   0x1005 (Get storage info)
+0.021124 print_debug_deviceinfo      (2):   0x1006 (Get number of objects)
+0.021125 print_debug_deviceinfo      (2):   0x1007 (Get object handles)
+0.021126 print_debug_deviceinfo      (2):   0x1008 (Get object info)
+0.021127 print_debug_deviceinfo      (2):   0x1009 (Get object)
+0.021127 print_debug_deviceinfo      (2):   0x100a (Get thumbnail)
+0.021128 print_debug_deviceinfo      (2):   0x100b (Delete object)
+0.021129 print_debug_deviceinfo      (2):   0x100f (Format storage)
+0.021130 print_debug_deviceinfo      (2):   0x1014 (Get device property description)
+0.021130 print_debug_deviceinfo      (2):   0x1015 (Get device property value)
+0.021131 print_debug_deviceinfo      (2):   0x1016 (Set device property value)
+0.021132 print_debug_deviceinfo      (2):   0x101b (Get partial object)
+0.021132 print_debug_deviceinfo      (2): Events Supported:
+0.021133 print_debug_deviceinfo      (2):   0x4002 (ObjectAdded)
+0.021134 print_debug_deviceinfo      (2):   0x4003 (ObjectRemoved)
+0.021134 print_debug_deviceinfo      (2):   0x4004 (StoreAdded)
+0.021135 print_debug_deviceinfo      (2):   0x4005 (StoreRemoved)
+0.021135 print_debug_deviceinfo      (2):   0x400c (StorageInfoChanged)
+0.021136 print_debug_deviceinfo      (2): Device Properties Supported:
+0.021136 print_debug_deviceinfo      (2):   0x5001 (Battery Level)
+0.021137 print_debug_deviceinfo      (2):   0x5011 (Date & Time)
+0.021138 print_debug_deviceinfo      (2):   0xd406 (Session Initiator Info)
+0.021139 print_debug_deviceinfo      (2):   0xd407 (Perceived Device Type)
+0.021139 print_debug_deviceinfo      (2):   0xd303 (Unknown DPC code)
+0.021143 pentax_reconcile_reused_session(2): Observing Pentax camera state at session initialization
+0.021147 gp_context_status           (2): Observing Pentax camera state.
+0.021152 ptp_usb_sendreq             (2): Sending PTP_OC 0x1015 (Get device property value) (0xd035) request...
+0.021153 gp_port_write               (3): Writing 16 = 0x10 bytes to port...
+0.021285 gp_port_write               (3): Wrote   16 = 0x10 bytes to port: (hexdump of 16 bytes)
+0000  10 00 00 00 01 00 15 10-02 00 00 00 35 d0 00 00  ............5...
+
+0.021297 ptp_usb_getdata             (2): Reading PTP_OC 0x1015 (Get device property value) data...
+0.021298 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.025462 gp_port_read                (3): Read    12 = 0xc out of 1024 bytes from port: (hexdump of 12 bytes)
+0000  0c 00 00 00 03 00 17 20-02 00 00 00              ....... ....    
+
+0.025487 ptp_usb_getresp             (2): Reading PTP_OC 0x1015 (Get device property value) response...
+0.025488 ptp_usb_getpacket           (2): Returning previously buffered response packet.
+0.025495 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x1015 receiving resp failed: PTP Unknown Vendor Code (0x2017)
+0.025497 pentax_reconcile_reused_session [library.c:11813](0): reconciliation: could not read d035
+0.025500 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown PTP_OC) request...
+0.025501 gp_port_write               (3): Writing 12 = 0xc bytes to port...
+0.025700 gp_port_write               (3): Wrote   12 = 0xc bytes to port: (hexdump of 12 bytes)
+0000  0c 00 00 00 01 00 0f 90-03 00 00 00              ............    
+
+0.025703 ptp_usb_getdata             (2): Reading PTP_OC 0x900f (Unknown PTP_OC) data...
+0.025704 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.029570 gp_port_read                (3): Read    12 = 0xc out of 1024 bytes from port: (hexdump of 12 bytes)
+0000  0c 00 00 00 03 00 17 20-03 00 00 00              ....... ....    
+
+0.029578 ptp_usb_getresp             (2): Reading PTP_OC 0x900f (Unknown PTP_OC) response...
+0.029578 ptp_usb_getpacket           (2): Returning previously buffered response packet.
+0.029579 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x900f receiving resp failed: PTP Unknown Vendor Code (0x2017)
+0.029580 pentax_reconcile_reused_session [library.c:11844](0): reconciliation: GetAllConditions unreadable; marking session recovery-required
+0.029583 ptp_usb_sendreq             (2): Sending PTP_OC 0x9001 (Unknown PTP_OC) request...
+0.029584 gp_port_write               (3): Writing 32 = 0x20 bytes to port...
+0.029813 gp_port_write               (3): Wrote   32 = 0x20 bytes to port: (hexdump of 32 bytes)
+0000  20 00 00 00 01 00 01 90-04 00 00 00 0d 00 00 00   ...............
+0010  54 32 01 00 01 00 00 00-01 00 00 00 00 00 00 00  T2..............
+
+0.029816 ptp_usb_getresp             (2): Reading PTP_OC 0x9001 (Unknown PTP_OC) response...
+0.029816 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.036136 gp_port_read                (3): Read    20 = 0x14 out of 1024 bytes from port: (hexdump of 20 bytes)
+0000  14 00 00 00 03 00 02 20-04 00 00 00 00 00 00 00  ....... ........
+0010  00 00 00 00            -                         ....            
+
+0.036152 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x9001 receiving resp failed: PTP General Error (0x2002)
+0.036154 camera_init [library.c:12346](0): Pentax vendor mode enable failed with 0x2002
+0.036163 gp_context_error            (0): Pentax init stage vendor enable returned 0x2002; vendor capture/preview/config are unavailable for this session.
+0.036176 translate_ptp_result [library.c:144](0): unmapped PTP result code 0x2002 reported as generic error
+0.036179 gp_port_close               (2): Closing port...
+0.037241 _close_async_interrupts     (2): canceling USB IRQ transfers
+0.041496 gp_context_error            (0): An error occurred in the io-library ('Unspecified error'): No error description available
+0.041515 gp_camera_init              (2): Initializing camera...
+0.041519 gp_libusb1_find_device_lib  (2): Looking for USB device (vendor 0x25fb, product 0x189)... found.
+0.041541 gp_libusb1_find_device_lib  (2): Detected defaults: config 1, interface 0, altsetting 0, inep 81, outep 01, intep 82, class 06, subclass 01
+0.041543 gp_camera_init              (2): Loading '/tmp/k1ii-harness-run/v121-host-driver-prefix/lib/libgphoto2/2.5.34/ptp2'...
+0.041979 gp_port_open                (2): Opening USB port...
+0.041981 gp_libusb1_open             (2): ()
+0.041995 gp_libusb1_open             (2): claiming interface 0
+0.042048 camera_init                 (2): maxpacketsize 512
+0.042052 gp_port_set_timeout         (2): Setting port timeout to 8000 milliseconds.
+0.042061 ptp                         (2): PTP: Opening session
+0.042065 ptp_usb_sendreq             (2): Sending PTP_OC 0x1002 (Open session) (0x1) request...
+0.042066 gp_port_write               (3): Writing 16 = 0x10 bytes to port...
+0.042134 gp_port_write               (3): Wrote   16 = 0x10 bytes to port: (hexdump of 16 bytes)
+0000  10 00 00 00 01 00 02 10-00 00 00 00 01 00 00 00  ................
+
+0.042136 ptp_usb_getresp             (2): Reading PTP_OC 0x1002 (Open session) response...
+0.042138 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.046274 gp_port_read                (3): Read    16 = 0x10 out of 1024 bytes from port: (hexdump of 16 bytes)
+0000  10 00 00 00 03 00 1e 20-00 00 00 00 01 00 00 00  ....... ........
+
+0.046279 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x1002 receiving resp failed: PTP Session Already Opened (0x201e)
+0.046281 camera_init [library.c:12125](0): 'ptp_opensession (params, sessionid)' failed: PTP Session Already Opened (0x201e)
+0.046283 gp_context_status           (2): The camera reported an already open Pentax session.
+0.046285 pentax_reconcile_reused_session(2): Observing Pentax camera state at session initialization
+0.046286 gp_context_status           (2): Observing Pentax camera state.
+0.046289 ptp_usb_sendreq             (2): Sending PTP_OC 0x1015 (Get device property value) (0xd035) request...
+0.046290 gp_port_write               (3): Writing 16 = 0x10 bytes to port...
+0.046522 gp_port_write               (3): Wrote   16 = 0x10 bytes to port: (hexdump of 16 bytes)
+0000  10 00 00 00 01 00 15 10-01 00 00 00 35 d0 00 00  ............5...
+
+0.046525 ptp_usb_getdata             (2): Reading PTP_OC 0x1015 (Get device property value) data...
+0.046526 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.050853 gp_port_read                (3): Read    12 = 0xc out of 1024 bytes from port: (hexdump of 12 bytes)
+0000  0c 00 00 00 03 00 17 20-01 00 00 00              ....... ....    
+
+0.050859 ptp_usb_getresp             (2): Reading PTP_OC 0x1015 (Get device property value) response...
+0.050860 ptp_usb_getpacket           (2): Returning previously buffered response packet.
+0.050862 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x1015 receiving resp failed: PTP Unknown Vendor Code (0x2017)
+0.050863 pentax_reconcile_reused_session [library.c:11813](0): reconciliation: could not read d035
+0.050866 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown VendorExtensionID) request...
+0.050867 gp_port_write               (3): Writing 12 = 0xc bytes to port...
+0.051060 gp_port_write               (3): Wrote   12 = 0xc bytes to port: (hexdump of 12 bytes)
+0000  0c 00 00 00 01 00 0f 90-02 00 00 00              ............    
+
+0.051061 ptp_usb_getdata             (2): Reading PTP_OC 0x900f (Unknown VendorExtensionID) data...
+0.051062 gp_port_read                (3): Reading 1024 = 0x400 bytes from port...
+0.054874 gp_port_read                (3): Read    12 = 0xc out of 1024 bytes from port: (hexdump of 12 bytes)
+0000  0c 00 00 00 03 00 17 20-02 00 00 00              ....... ....    
+
+0.054878 ptp_usb_getresp             (2): Reading PTP_OC 0x900f (Unknown VendorExtensionID) response...
+0.054879 ptp_usb_getpacket           (2): Returning previously buffered response packet.
+0.054880 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x900f receiving resp failed: PTP Unknown Vendor Code (0x2017)
+0.054880 pentax_reconcile_reused_session [library.c:11844](0): reconciliation: GetAllConditions unreadable; marking session recovery-required
+0.054883 gp_context_error            (0): Pentax state is busy or unknown; refusing session close and USB reset.
+0.054896 gp_port_close               (2): Closing port...
+0.055950 _close_async_interrupts     (2): canceling USB IRQ transfers
+0.060100 gp_context_error            (0): An error occurred in the io-library ('Unknown error'): No error description available
+0.060422 gp_camera_free              (2): Freeing camera...
+0.060436 gp_port_free                (2): Freeing port...
+0.060437 gp_port_close               (2): Closing port...
+0.060516 gp_filesystem_reset         (2): resetting filesystem
+0.060518 gp_filesystem_lru_clear     (2): Clearing fscache LRU list...
+0.060518 gp_filesystem_lru_clear     (2): fscache LRU list already empty
+0.060519 delete_all_folders          (2): Internally deleting all folders from '/'...
+0.060520 lookup_folder               (2): Lookup folder '/'...
+0.060521 lookup_folder               (2): Found! / is 0x6465488eb860
+0.060521 recurse_delete_folder       (2): Recurse delete folder 0x6465488eb860//
+0.060522 delete_all_files            (2): Delete all files in folder 0x6465488eb860//

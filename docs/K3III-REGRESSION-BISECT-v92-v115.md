@@ -150,7 +150,16 @@ and Bus 002 — the USB-C SuperSpeed port — has **never** enumerated anything 
 127 Bus 002 Device 001: ID 1d6b:0003   <- xHCI virtual device, nothing else
 ```
 
-That matches what I measured tonight on v121: `1d6b:0003` reports `MxCh=0`, and hub `1a40:0101` reports `MxCh=4` with zero children. **The known-good route is the hub, port `1-1.2`.** If the camera is in the direct USB-C port it will never enumerate on any firmware version — a second, independent reason why "flash back to prove it's ours" cannot work: the failure predates every candidate and is topological.
+That matches what I measured tonight on v121: `1d6b:0003` reports `MxCh=0`, and hub `1a40:0101` reports `MxCh=4` with zero children. **The known-good route is the hub, port `1-1.2`.**
+
+Wording correction: "it will never enumerate on any firmware version" is stronger than the data.
+What the evidence supports is that **Bus 002 has never enumerated a camera in any session ever
+recorded** (127 observations of `1d6b:0003`, nothing else) and that the K-3 III did not enumerate
+there during this test. That is a topology observation about a port, not a statement that the body
+cannot connect — it has enumerated on Polaris behind `1-1.2` and delivered preview and captures
+(`docs/evidence/o-v9p-capture-isolation-2026-09-16/SUMMARY.md`). The actionable conclusion is
+unchanged: **test through the hub at `1-1.2`, not direct USB-C**, and do not roll firmware back to
+re-test the wrong port.
 
 My autosuspend test tonight neither confirms nor refutes this. Forcing the hub active with nothing plugged into it correctly produces no children; it only rules out power management as a contributing factor.
 

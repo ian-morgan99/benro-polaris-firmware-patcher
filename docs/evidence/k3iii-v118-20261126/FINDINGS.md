@@ -17,7 +17,23 @@ explanation, not a Stage-2 or preview-ownership defect.
 | Port `1-1.2` (where the K-1 II lived) | empty |
 | Protocol `284` / `286` (model, presence) | both return empty |
 | Kernel log since boot | **zero** USB attach/disconnect events beyond the earlier K-1 II pair |
-| All 40 log files on the rig | **no `k-3` string anywhere** — this body has never enumerated here |
+| All 40 log files on the rig | no `k-3` string in the logs collected for **this session** |
+
+**Correction to this table.** The last row originally read "no `k-3` string anywhere — this body has
+never enumerated here". That inference is invalid on two counts and is retracted:
+
+1. It reads absence of a *string in the current rotation* as absence of a *device ever*. Rotated
+   logs only cover a window; they cannot support "never".
+2. The claim is contradicted by evidence already in this repository. A rig-side system log contains
+   the product ID directly — `docs/evidence/benro-connect-crash-20261010/raw/system-log/Clog_000274.log`
+   has `25fb:0189` **15 times** and `k-3` **112 times** — and
+   `docs/evidence/o-v9p-capture-isolation-2026-09-16/SUMMARY.md` records the K-3 III on Polaris as
+   `25fb:0189` delivering preview frames and 10 correlated captures.
+
+What this table does support: **at this time, on this physical path, no Pentax body other than the
+K-1 II was enumerated.** The `lsusb`/sysfs rows are point-in-time observations of the topology that
+was plugged in; they say nothing about the hub path `1-1.2` with a K-3 III attached through it,
+which was not exercised here.
 
 The supervisor's own verdict is consistent and correct:
 
