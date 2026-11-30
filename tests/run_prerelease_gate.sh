@@ -310,6 +310,52 @@ PY_TESTS=(
     tests/test_pentax_scenario_routing.py
     tests/test_pentax_stability_scenarios.py
     tests/test_pentax_stability_trace.py
+    # #359 -- the K-1 II drove AF successfully on the rig for the first time ever
+    # (v121, Manual/B mode, 2026-11-29) and nothing protected it. scripts/
+    # check-af-fix.py existed but was named by one line of prose and executed by
+    # no runner: a guard that never runs protects nothing, the same blindness
+    # that let test_verify_installed_build.py sit unrun while this gate reported
+    # GREEN. Pins the checker against two verbatim config.c extracts (fix commit
+    # and its parent) so it cannot silently stop matching functions -- it once
+    # "passed" while looking for _set_Pentax_AutofocusDrive, which does not exist.
+    # Offline-safe: no camera, no rig, 0.1 s.
+    tests/test_pentax_af_regression.py
+    # The same session: the K-01 and K-3 III were not recognised on the rig but
+    # both were recognised on the PC with the same cable seconds later. Two wrong
+    # conclusions were available from that -- "the rig can't see Pentax" (false:
+    # the supervisor fingerprints every Pentax product ID, asserted here against
+    # a stubbed sysfs) and "the driver doesn't know these bodies" (false for PTP
+    # modes). The real boundary is the USB mode the body enumerates. Offline-safe;
+    # the three fork-source checks SKIP when the libgphoto2 checkout is absent,
+    # never silently pass.
+    tests/test_pentax_recognition_regression.py
+    # v121 is pinned to 089ae66c7, which does NOT contain 9877ed72b -- so every
+    # section-qualified config read on a K-1 II costs 63 transactions / ~8.27 s
+    # instead of 13 / ~2.19 s, ~100 times per boot. The gate checked #359 (which
+    # 089ae66c7 does contain) and reported GREEN on exactly that tree, so a green
+    # gate proved nothing about config-read cost. The checker compiles the four
+    # _confname_* helpers against an 11-row truth table rather than grepping for
+    # their names; five mutations (three behavioural, symbols intact) are asserted
+    # to fail. Offline-safe: needs a compiler, no camera, no rig, ~0.3 s.
+    tests/test_pentax_config_name_regression.py
+    # I wrote that the K-3 III "never enumerated" on the rig and its case was
+    # "below our code". Too strong: the observation was *not enumerated on one path
+    # at one time*, via direct USB-C -- a port that has never enumerated any camera
+    # here. The body HAS enumerated and worked on Polaris (o-v9p: 25fb:0189, preview
+    # frames, 10 captures correlated 264/773, SP_0051.dng, preview restored), and a
+    # rig-side Clog carries the ID independently of any PC. I also inferred "power
+    # delivery" from runtime-PM state; VBUS is unobservable on this kernel. This
+    # suite pins the corrected framing and the evidence it rests on, so the absolute
+    # wording cannot return. Offline-safe: reads docs only, no camera, no rig, 0.03 s.
+    tests/test_k3iii_claim_scope.py
+    # Offline tests for scripts/k3iii-hub-l0-evidence.sh, the harness that records
+    # Layer-0 USB evidence on the hub path. Stubbed ssh means no rig, no network and
+    # no camera are needed. They pin three things that would otherwise produce a
+    # bundle that looks valid but proves nothing: the identity gate refusing the
+    # TP-Link router at 192.168.0.1, refusals staying scoped to "this path at this
+    # time" instead of asserting unsupported/unconnectable, and power being reported
+    # unobservable rather than absent. Mutation-tested against the script itself.
+    tests/test_k3iii_hub_evidence_harness.py
     tests/test_canary_bulb.py
     tests/test_canary_two_shot.py
     tests/test_pentax_bulb_variations.py
@@ -1100,6 +1146,87 @@ check_libgphoto2_capture_contract() {
     fi
 }
 check_libgphoto2_capture_contract
+
+# --- #359: the AF fix must be in the exact tree that built this candidate
+# On 2026-11-29 the K-1 II drove autofocus on the rig for the first time ever, on
+# v121 (pin 089ae66c7). The fix is one removed condition in
+# _get_Pentax_AutofocusDrive: it used to return GP_ERROR_NOT_SUPPORTED unless the
+# model was in the PC-live-view table, which deleted the widget from the tree so
+# pgphoto's _find_widget_by_name failed and AF reported -1 with no diagnostic.
+# That is a single-line deletion in a 15k-line file, and a rebase or pin bump can
+# drop it silently -- provenance would still report a plausible commit and every
+# other check would stay green while AF went back to broken on old-focus bodies.
+#
+# scripts/check-af-fix.py already existed but was run by nothing: named in one
+# line of docs prose and never invoked by any runner. This wires it to the tree
+# that actually compiled the candidate, which is the only place the check means
+# anything. A missing --libgphoto2-src is a SKIP (prerequisite gap); a supplied
+# tree without the fix is a FAIL, because shipping it regresses the one AF result
+# we have on hardware.
+check_libgphoto2_af_fix() {
+    local checker="$ROOT/scripts/check-af-fix.py"
+    if [ -z "$LIBGPHOTO2_SRC" ] || [ ! -d "$LIBGPHOTO2_SRC" ]; then
+        skp "libgphoto2 AF fix #359 (no --libgphoto2-src supplied)"
+        return 0
+    fi
+    if [ ! -f "$checker" ]; then
+        bad "libgphoto2 AF fix #359 (scripts/check-af-fix.py absent)"
+        return 0
+    fi
+    local cfg="$LIBGPHOTO2_SRC/camlibs/ptp2/config.c"
+    if [ ! -f "$cfg" ]; then
+        bad "libgphoto2 AF fix #359 (no camlibs/ptp2/config.c under $LIBGPHOTO2_SRC)"
+        return 0
+    fi
+    local out
+    if out="$(python3 "$checker" "$cfg" 2>&1)"; then
+        ok "libgphoto2 AF fix #359 (autofocusdrive exposed on old-focus bodies)"
+    else
+        bad "libgphoto2 AF fix #359 MISSING from the pinned tree -- AF is broken again on K-1 II/K-1: $(printf '%s' "$out" | head -1)"
+        printf '%s\n' "$out" | sed 's/^/    /' >&2
+    fi
+}
+check_libgphoto2_af_fix
+
+# --- issues #369/#389: section-qualified config names must resolve -------------
+# _get_config()/_set_config() compared the requested name against a bare submenu
+# name, so "/main/imgsettings/iso" -- the form pgphoto's own tooling reports --
+# matched nothing and returned GP_ERROR_BAD_PARAMETERS without sending a single
+# PTP request. The caller then re-reads the whole tree: 63 transactions and
+# ~8.27 s for a property that costs 13 transactions and ~2.19 s by leaf name,
+# ~100 times per boot on the astro build. Measured on a K-1 II (25fb:0183).
+#
+# v121 is pinned to 089ae66c7, which does NOT contain the fix (9877ed72b), so
+# building from the canonical tree today ships the slow path again. The AF check
+# above passes on exactly that tree, which is how this went unnoticed: a green
+# gate proved nothing about config-read cost.
+#
+# The checker compiles the four helpers against a truth table rather than grepping
+# for their names, so an unused helper or a prose mention cannot satisfy it.
+check_libgphoto2_config_name_fix() {
+    local checker="$ROOT/scripts/check-config-name-fix.py"
+    if [ -z "$LIBGPHOTO2_SRC" ] || [ ! -d "$LIBGPHOTO2_SRC" ]; then
+        skp "libgphoto2 config-name fix #369/#389 (no --libgphoto2-src supplied)"
+        return 0
+    fi
+    if [ ! -f "$checker" ]; then
+        bad "libgphoto2 config-name fix #369/#389 (scripts/check-config-name-fix.py absent)"
+        return 0
+    fi
+    local cfg="$LIBGPHOTO2_SRC/camlibs/ptp2/config.c"
+    if [ ! -f "$cfg" ]; then
+        bad "libgphoto2 config-name fix #369/#389 (no camlibs/ptp2/config.c under $LIBGPHOTO2_SRC)"
+        return 0
+    fi
+    local out
+    if out="$(python3 "$checker" "$cfg" 2>&1)"; then
+        ok "libgphoto2 config-name fix #369/#389 ($(printf '%s' "$out" | head -1))"
+    else
+        bad "libgphoto2 config-name fix #369/#389 MISSING from the pinned tree -- every section-qualified read costs ~8.27 s / 63 transactions instead of ~2.19 s / 13: $(printf '%s' "$out" | head -1)"
+        printf '%s\n' "$out" | sed 's/^/    /' >&2
+    fi
+}
+check_libgphoto2_config_name_fix
 
 # --- issue #251: exact-binary cancellation-return diagnostic
 # The dispatcher retargets capture_image_with_Bulb's GP_ERROR_CANCEL branch onto
