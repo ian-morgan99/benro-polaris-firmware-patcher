@@ -1,0 +1,65 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v121-companion-reporting-complete-kit-20261128",
+    "libgphoto2_commit": "089ae66c74f02f8b0305ffd5847ef18f56d880c4",
+    "libgphoto2_ref": "main. This is v121's shipped pin and it already contains the #359 autofocus fix, which shipped in v119. This candidate does NOT introduce #359; it adds two driver commits on top of this pin plus one merge.",
+    "patcher_commit": "9065600f1c764666ce75193d3a50b4e664700d86",
+    "patcher_ref": "main. This is v121's pinned patcher commit. This candidate builds from a later main, so the payload is a superset of v121 rather than a rebuild of it.",
+    "previous_candidate_pins": {
+      "astro-v121-companion-reporting-complete-kit-20261128": "libgphoto2=089ae66c74f02f8b0305ffd5847ef18f56d880c4 patcher=9065600f1c764666ce75193d3a50b4e664700d86"
+    },
+    "why_this_is_a_cut_and_not_another_increment": "v121 is the shipped baseline and its pin predates 9877ed72b, so every section-qualified config read on the astro build costs ~8.27 s / 63 transactions instead of ~2.19 s / 13 transactions, roughly 100 times per boot. That is a measurable runtime regression present in the installed firmware and it cannot be fixed by any patcher-only change, because the code lives in camlibs/ptp2/config.c inside the Stage-2 libgphoto2. A driver pin change is therefore mandatory, which makes this a cut rather than a docs or packaging increment."
+  },
+  "purpose": "Close the section-qualified config-read regression (#369/#389) that is present in the installed v121 firmware, and make Pentax setting refusals attributable in the log. The driver pin moves from 089ae66c74f02f8b0305ffd5847ef18f56d880c4 to 276ef74378e812237d3cbbaae86088c7387781bc, which is origin/main merged with 9877ed72b plus one logging commit. #359 autofocus is NOT part of this change; it already shipped in v119 and is present in the baseline pin.",
+  "changes": [
+    {
+      "component": "libgphoto2",
+      "summary": "camlibs/ptp2/config.c: _confname_matches and its helpers accept section-qualified config names at the single get/set sites, which previously compared names with bare strcmp. A caller passing '/main/imgsettings/iso' therefore failed the comparison, escalated to a full tree walk and re-read every descriptor: measured on a physical K-1 II at 63 transactions / 8.274 s for a property that costs 13 transactions / 2.19 s by leaf name. pgphoto passes section-qualified names, so this path was taken roughly 100 times per boot on the astro build. Verified behaviourally rather than textually: scripts/check-config-name-fix.py exercises _confname_is_path through an 11-row truth table against a brace-matched slice of 9877ed72b, and is mutation-tested so a neutered helper is caught.",
+      "issues": [
+        "369",
+        "389"
+      ]
+    },
+    {
+      "component": "libgphoto2",
+      "summary": "camlibs/ptp2/config.c: adds pentax_change_bit_name() and one GP_LOG_E at the shared choke point where a Pentax setting write is refused, naming the refused capability bit, the exposure mode and the capability flags. Previously these refusals were silent, so a rejected write was indistinguishable from a successful no-op in the log; the fields printed are the same ones the existing shutter refusal already reports. This is diagnostic attribution only and changes no control flow.",
+      "issues": []
+    },
+    {
+      "component": "tests",
+      "summary": "Adds scripts/check-config-name-fix.py, tests/test_pentax_config_name_regression.py and tests/testdata/pentax-config-name/, and wires the checker into tests/run_prerelease_gate.sh so it runs against --libgphoto2-src. Before this, nothing in the gate detected a driver source that lacked 9877ed72b: a release built on v121's pin silently regressed section-qualified reads. The checker exits 1 on the other local driver clone and 0 on the tree this candidate is built from, which is what makes pointing the builder at the wrong clone loud instead of silent; the gate dies at [5/7] on RED.",
+      "issues": [
+        "369",
+        "389"
+      ]
+    },
+    {
+      "component": "tests",
+      "summary": "Fixes two guards that were green on this workstation and red everywhere else, both instances of the same defect class. tests/test_k3iii_claim_scope.py grounded a K-3 III claim in docs/evidence/benro-connect-crash-20261010/raw/system-log/Clog_000274.log, which .gitignore excludes via docs/evidence/**/*.log, so the suite failed on every fresh clone; grounding moved to three tracked files and test_every_evidence_path_is_tracked now rejects any guard that reads untracked or gitignored evidence. tests/test_pentax_config_name_regression.py passed this host's driver path as LIBGPHOTO2_SRC, so on CI the gate took its legitimate SKIP branch before reaching the fail-closed path the assertion was about; the path is now built under tmp_path and test_suite_is_ci_safe_without_a_driver_tree re-runs the suite with no driver tree and requires exit 0.",
+      "issues": []
+    },
+    {
+      "component": "packaging",
+      "summary": "Adds scripts/k3iii-hub-l0-evidence.sh, a fail-closed Layer-0 capture harness for the K-3 III hub path. It refuses to write anything unless the host is genuinely the gimbal and the port and hub topology are as expected (host_not_gimbal / wrong_port_no_hub / hub_present_body_absent), and records wrapper environ and system-camlib shadowing, which previously produced a misleading local pass. It has not been run for real; it requires rig access.",
+      "issues": [
+        "70"
+      ]
+    }
+  ],
+  "known_limits": [
+    "The #369/#389 timing figures are measured on a physical PENTAX K-1 Mark II attached directly to this PC, which is Layer A. They have not been re-measured through the Polaris runtime or Benro Connect, and no flashed build contains this fix until this candidate is installed.",
+    "The refusal-attribution logging in 276ef7437 has never executed on hardware. It compiles and links (ninja [236/236] Linking target camlibs/ptp2/ptp2.so, exit 0) and the merged tree passes check-af-fix.py and the pre-release gate, but no log line from it has been observed on a device.",
+    "K-3 III Layer-0 enumeration on hub path 1-1.2 under this pin is UNTESTED. Every prior K-3 III observation here came through direct USB-C on Bus 002, which has never enumerated a camera on any firmware version, so it proves nothing about the hub path. The body HAS enumerated and captured on Polaris historically; the corrected wording is 'not enumerated on one physical path at one point in time', not 'unconnectable'. Issue #70 remains OPEN and this candidate neither tests nor closes it.",
+    "Does NOT address issue #393 (release-fwpkt.sh verifies the astro kit in phase 6 but installs it in phase 7, so a fresh flash needs two passes). #393 is OPEN and unfixed; a first flash of this candidate is still expected to need two passes.",
+    "Does NOT address issue #362 (RAW+JPEG delivered as a single file), the bulb retrieval hang, -1005 poisoning after a hung bulb capture, or live view frame delivery.",
+    "The MF half of #359 remains open: updateCameraManualFocus reads 'manualfocusdrive', already exposed as GP_WIDGET_RANGE, so it needed no change and none was made.",
+    "Carries forward every v121 limitation unchanged. The physical Benro Connect / Manual / Bulb regression matrix has not run for this candidate, and the v118 Stage-2 gate wedge fix has never executed on a device."
+  ],
+  "validation_focus": [
+    "On the Polaris with the K-3 III attached, after install: time the astro build's boot-time config enumeration and compare against the ~8.27 s / 63 transactions per section-qualified read measured at baseline. This is the primary reason for the cut and it has never been verified on a flashed build.",
+    "Confirm pgphoto's section-qualified reads (for example /main/imgsettings/iso) return in roughly the leaf-name cost, ~2.19 s / 13 transactions, rather than escalating to a full tree walk.",
+    "Drive a Pentax setting that is refused by capability bits and confirm the new GP_LOG_E names the bit, exposure mode and capability flags, so a refusal is distinguishable from a silent no-op.",
+    "K-3 III Layer-0 on hub path 1-1.2 under this pin, body awake in PTP mode: run scripts/k3iii-hub-l0-evidence.sh per issue #70 steps 1-4. Do not substitute the direct USB-C path; it has never enumerated a camera here and would record a hub-shaped failure as a camera-support failure.",
+    "Expect two flash passes on a fresh install because #393 is unfixed. Confirm the second pass completes and the kit verifies, rather than treating the first-pass failure as a regression in this candidate."
+  ]
+}
