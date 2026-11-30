@@ -1,0 +1,92 @@
+# Driver git state snapshot (2026-11-30)
+
+```text
+/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2
+## main...origin/main
+/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2  089ae66c7 [main]
+origin	https://github.com/ian-morgan99/libgphoto2.git (fetch)
+origin	https://github.com/ian-morgan99/libgphoto2.git (push)
+upstream	https://github.com/gphoto/libgphoto2.git (fetch)
+upstream	https://github.com/gphoto/libgphoto2.git (push)
+* main 089ae66c7 [origin/main] ptp2: expose Pentax autofocusdrive on old-focus bodies so AF works (issue #359)
+```
+
+## Second clone (separate, not a worktree)
+```text
+/home/ian/lgp-v117-src
+## reconcile-359-369...origin/main [ahead 3]
+276ef7437 ptp2: name the capability bit a Pentax setting write was refused on
+```
+
+## #369/#389 ancestry (9877ed72b)
+```text
+fatal: Not a valid object name 9877ed72b
+lgp-v117-src: CONTAINS 9877ed72b
+```
+
+## Branch state of the build source -- NOT PUSHED ANYWHERE (found via the snapshot)
+$ git -C /home/ian/lgp-v117-src status -sb | head -1
+## reconcile-359-369...origin/main [ahead 3]
+
+$ git -C /home/ian/lgp-v117-src log --oneline origin/main..HEAD
+276ef7437 ptp2: name the capability bit a Pentax setting write was refused on
+5e98b9d46 Merge 9877ed72b (section-qualified config names, #369/#389) into origin/main
+9877ed72b Accept section-qualified config names in ptp2 single get/set
+
+$ git -C /home/ian/lgp-v117-src merge-base --is-ancestor HEAD origin/main
+NO: HEAD not on origin/main
+
+The branch tracks origin/main, not a same-named remote branch, and `reconcile-359-369` is not
+a remote head. So all three commits -- including the #369/#389 fix and the refusal-attribution
+logging -- exist only on this host. A candidate built from this tree records libgphoto2_commit
+276ef7437 in its provenance, but no remote can reproduce it: nobody else could check out that
+commit, and a disk loss here loses the reconciliation work entirely.
+
+Not pushed: pushing was not authorised this session. This is the prerequisite for any candidate
+build to be reproducible, and should precede or accompany the build itself.
+
+## Confirmation that the branch is genuinely absent on origin (not a network failure)
+The claim above was posted to issue #369, so it was verified against the live remote rather than
+inferred from local refs. `git ls-remote --heads origin` exited 0 with empty stderr and listed nine
+heads:
+
+  089ae66c74f02f8b0305ffd5847ef18f56d880c4  refs/heads/main
+  19862672d03a2ed3fd7f8b40b23ec0fb50364bb4  refs/heads/rescue/stash-0
+  242a2792dd31042b56fc88c11dba3374cf0ad453  refs/heads/rescue/stash-1
+  58ed562debf309718067c21dc0f7dc392b8be414  refs/heads/rescue/stash-2
+  800a3b9ede0b4db5eb1b38536e40d58dec20dcc8  refs/heads/rescue/stash-3
+  94745b4199611bd13d3a3dbf1a8f034eab69fb31  refs/heads/rescue/stash-4
+  a922bda1cc8c330928dba65af5ff433a8421b405  refs/heads/rescue/stash-5
+  c1f0740f0762bd6d44181f8cfb44355a1a68dfbd  refs/heads/rescue/stash-6
+  73b884ad875b2a6b9cfd3a33dbb7706630b2200f  refs/heads/rescue/stash-7
+
+refs/heads/reconcile-359-369: 0 matches. The remote was reached and the branch is absent, so
+276ef7437 really is unreachable from any remote. Note origin/main is at 089ae66c7, which is also
+the v121 shipped pin -- confirming the reconciliation has never been pushed.
+
+## Drift re-check: live state still matches this snapshot (2026-11-30)
+Re-ran the inspection later in the session and diffed it against this file line by line rather
+than eyeballing it:
+
+  { toplevel; status --short --branch; worktree list; remote -v } > /tmp/live-state.txt
+  while read -r line; do grep -qF -- "$line" snapshot.txt || echo "NOT IN SNAPSHOT: $line"; done
+
+Result: MATCH -- every live line is present in the snapshot, no drift since it was recorded.
+Heads unchanged: Documents clone 089ae66c7 (clean), lgp-v117-src 276ef7437 on
+reconcile-359-369 [ahead 3 of origin/main].
+
+Method note worth keeping: comparing live output to the preserved file with grep -qF per line
+catches drift that reading two blocks of text side by side does not. This is the same discipline
+the rest of this session needed -- verify against the artifact, not from memory of it.
+
+## STATUS UPDATE (same day): the driver branch has since been pushed
+The sections above record what ls-remote returned when this snapshot was taken and are kept
+unedited as evidence. The finding they support -- that the build source existed on one host only --
+was real and has now been acted on:
+  git -C /home/ian/lgp-v117-src push -u origin reconcile-359-369   -> exit 0, * [new branch]
+  git -C /home/ian/lgp-v117-src ls-remote origin refs/heads/reconcile-359-369
+    276ef74378e812237d3cbbaae86088c7387781bc   (identical to local HEAD)
+
+origin/main remains 089ae66c7. The branch was pushed as its own head rather than merged, so
+merge-base --is-ancestor HEAD origin/main is still false; merging is a review decision, not a
+build prerequisite. A candidate built from this tree now records a commit anyone can fetch.

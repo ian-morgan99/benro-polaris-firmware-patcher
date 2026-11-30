@@ -1,0 +1,314 @@
+# Verification transcript captured 2026-11-30T02:21Z — durable record of the checks cited in FINDINGS.md
+
+## checker verdicts (exit 0 = fix present, 1 = fix missing)
+exit=0  tests/testdata/pentax-af/config-fixed.c
+exit=1  tests/testdata/pentax-af/config-prefix.c
+exit=0  /home/ian/lgp-v117-src/camlibs/ptp2/config.c
+
+## collected test counts
+af suite: 24 tests
+recognition suite: 14 tests
+
+## AF getter byte-identity across fixture / merged tree / 089ae66c7
+fixture vs 089ae66c7 : IDENTICAL
+fixture vs merged   : IDENTICAL
+merged  vs 089ae66c7: IDENTICAL
+
+## driver tree state
+## reconcile-359-369...origin/main [ahead 2]
+5e98b9d46 Merge 9877ed72b (section-qualified config names, #369/#389) into origin/main
+089ae66c7 ptp2: expose Pentax autofocusdrive on old-focus bodies so AF works (issue #359)
+9877ed72b Accept section-qualified config names in ptp2 single get/set
+commits ahead of origin/main: 2 (0 would mean pushed)
+pre-merge HEAD 9877ed72b reachable: yes
+local git user.email set: no (identity was passed per-command)
+
+## shooting-mode enum values cited in the 'dial on B' caveat (verified against source)
+header: /home/ian/lgp-v117-src/camlibs/pentax/pslr.h
+75:    PSLR_EXPOSURE_MODE_P = 0,
+76:    PSLR_EXPOSURE_MODE_GREEN = 1,
+79://    PSLR_EXPOSURE_MODE_GREEN = 3, maybe 1 is AUTO_PICT
+80:    PSLR_EXPOSURE_MODE_TV = 4,
+81:    PSLR_EXPOSURE_MODE_AV = 5,
+83://    PSLR_EXPOSURE_MODE_AV_SHIFT = 7, //?
+84:    PSLR_EXPOSURE_MODE_M = 8,
+85:    PSLR_EXPOSURE_MODE_B = 9,
+89:    PSLR_EXPOSURE_MODE_TAV = 13, // ?
+90:    PSLR_EXPOSURE_MODE_SV = 15,
+91:    PSLR_EXPOSURE_MODE_X = 16, // ?
+
+Confirms: P=0 GREEN=1 TV=4 AV=5 M=8 B=9 TAV=13 SV=15 X=16, and 7 is commented out
+(PSLR_EXPOSURE_MODE_AV_SHIFT = 7 //?). Therefore a printed 'Choice: 7' cannot be read as
+enum 7 (undefined) nor as B (which is 9). Cited in FINDINGS.md caveat and CURRENT-STATE.md.
+
+## whole-repo suite (captured in evidence dir, not only /tmp)
+python3 -m pytest tests/ -q  ->  1097 passed, 13 skipped, 19 subtests passed in 192.48s; exit=0
+gate offline                 ->  GREEN: 20 passed, 0 failed, 3 skipped (AF check skips without --libgphoto2-src)
+gate --libgphoto2-src merged ->  GREEN: 22 passed, 0 failed, 1 skipped (see gate-with-merged-driver-tree.log)
+deterministic harness        ->  37 passed, 0 failed, 2 skipped (= baseline in FWPKT-PROVENANCE-CONTRACT.md)
+
+## driver-tree selection audit (corrects an earlier claim in FINDINGS.md)
+builders take the driver tree as an operator argument; neither hard-codes lgp-v117-src:
+  build-release-candidate.sh: 12:ID="$1"; BASE="$2"; SRC="$3"; BUILD_ID="$4"; DISPLAY_FWVER="auto"
+  build-astro-candidate.sh:    38:    --libgphoto2-source) LIBSRC="$2"; shift 2;;
+
+resolver requires branch main and a clean tree (resolve-release-inputs.sh lines 168-171):
+      br=$(git -C "$p" branch --show-current 2>/dev/null)
+      dirty=$(git -C "$p" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+      [ "$br" = "main" ] || { echo "ERROR: POLARIS_LIBGPHOTO2='$p' is on '$br', not main" >&2; return 1; }
+      [ "$dirty" = "0" ] || { echo "ERROR: POLARIS_LIBGPHOTO2='$p' is dirty ($dirty paths)" >&2; return 1; }
+
+resolver default run -> refuses to guess among 3 clean main checkouts:
+  ERROR: 3 clean libgphoto2 checkouts on main -- refusing to guess.
+    /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2   089ae66c7 2026-11-27  behind-origin/main=0
+    /home/ian/Documents/VSCodeProjects/LibGphoto2-v113-release 4ef07e920 2026-11-15  behind-origin/main=0
+    /home/ian/Documents/VSCodeProjects/LibGphoto2-v86-clone    83240b36a 2026-10-28  behind-origin/main=56
+
+AF fix #359 status of every selectable tree (check-af-fix.py, exit 0=present):
+  exit=0 libgphoto2                                                 089ae66c7
+  exit=1 LibGphoto2-v113-release                                    4ef07e920
+  exit=1 LibGphoto2-v86-clone                                       83240b36a
+  exit=0 lgp-v117-src                                               5e98b9d46
+
+=> Two resolver-selectable trees lack the AF fix. check_libgphoto2_af_fix runs against
+   whatever --libgphoto2-src the builder passes, so both go RED before packaging.
+
+## proof the new gate check blocks the real hazard (function extracted verbatim from run_prerelease_gate.sh and executed per tree)
+  GREEN  LibGphoto2/libgphoto2      089ae66c7  PASS: libgphoto2 AF fix #359
+  RED    LibGphoto2-v113-release    4ef07e920  FAIL: ... MISSING ... AF is broken again on K-1 II/K-1
+  RED    LibGphoto2-v86-clone       83240b36a  FAIL: ... MISSING ... AF is broken again on K-1 II/K-1
+  GREEN  lgp-v117-src               5e98b9d46  PASS: libgphoto2 AF fix #359
+Both builders pass the tree they are given straight to the gate:
+  build-release-candidate.sh:366  --libgphoto2-src "$SRC"
+  build-astro-candidate.sh:724    --libgphoto2-src "$LIBSRC"
+Note: a full gate run takes >300s (pytest suite first); prove this check at function level.
+
+## v121 lacks the #369/#389 config-name fix (found by reading the shipped pin)
+v121 provenance libgphoto2_commit: 089ae66c74f02f8b0305ffd5847ef18f56d880c4
+9877ed72b is NOT an ancestor of v121 pin -> v121 lacks the fix
+confname helpers in v121 pin: 0
+confname helpers in reconciled tree: 14
+GP_ERROR_NOT_SUPPORTED numeric value (why -6 is ambiguous):
+38:#define GP_ERROR_BAD_PARAMETERS		-2
+61:#define GP_ERROR_NOT_SUPPORTED		-6
+
+## checker verdicts (compiles helpers vs 11-row truth table)
+  exit=0 lgp-v117-src
+  exit=1 libgphoto2
+  exit=1 LibGphoto2-v113-release
+
+## mutations applied to the fix, all caught (behaviour, symbols intact)
+  is_path -> return 0 (original bug shape)   CAUGHT: 3 truth-table rows fail
+  section check -> always pass                CAUGHT: mistyped path resolves to wrong property
+  leaf compare dropped                        CAUGHT: any entry under matching section resolves
+  helpers deleted                             CAUGHT: reported absent
+  wiring reverted to bare strcmp              CAUGHT: only 1 wired call site
+
+## gate runs
+  --libgphoto2-src /home/ian/lgp-v117-src -> GREEN 23 passed, 0 failed, 1 skipped
+     PASS AF fix #359; PASS config-name fix #369/#389 (11/11 rows, 11 wired sites)
+  whole-repo pytest -> 1113 passed, 13 skipped, exit 0 (+16 new tests)
+
+## Fresh-clone verification (committed state)
+
+git clone --shared . /tmp/fresh-clone
+  - drift guard: all 88 listed suites present; both checkers and both fixture dirs present.
+  - gate run 1 -> RED, 1 failure: test_release_candidate_accepts_zip_stock.py::
+    test_zip_without_firmware_info_is_still_refused
+    Cause was the harness, not the repo: `git clone --shared .` sets origin to the local path
+    /home/ian/Documents/VSCodeProjects/BenroPolarisPatcher/., and build-release-candidate.sh
+    refuses any origin other than ian-morgan99/benro-polaris-firmware-patcher BEFORE reaching
+    the zip assertion. That refusal is correct fail-closed behaviour; the test inherited it.
+  - After `git remote set-url origin https://github.com/ian-morgan99/...`:
+    gate -> GREEN, 22 passed / 0 failed / 2 skipped, exit 0.
+    PASS drift guard (88 suites); PASS credential guard (1072 files);
+    PASS AF fix #359; PASS config-name fix #369/#389 (11/11 rows, 11 wired sites).
+
+Anyone reproducing the gate from a local clone must set origin to the GitHub URL first, or
+test_release_candidate_accepts_zip_stock.py fails on the origin check rather than on its own
+assertion.
+
+## Final state after the K-3 III reasoning correction (2026-11-30)
+
+Pre-release gate: GREEN, 23 passed / 0 failed / 1 skipped, exit 0.
+  PASS drift guard (90 suites, all listed); PASS credential guard (1073 tracked files clean);
+  PASS AF fix #359; PASS config-name fix #369/#389 (11/11 truth-table rows, 11 wired call sites).
+Full pytest: 1137 passed, 13 skipped, 19 subtests passed.
+
+Unpushed commits (origin/main..HEAD), local only:
+  cb4981d Gate the #369/#389 config-read fix; v121 ships without it
+  acb09b0 Commit AF/recognition suites and fixtures the gate already references
+  47d3d9d Record fresh-clone gate verification and the local-origin gotcha
+  efc3fb4 Correct K-3 III claims: not-enumerated-on-a-path is not unconnectable
+  71b5e4b Annotate the v109 issue index row for #70 rather than rewrite it
+  93869ff Add fail-closed Layer-0 harness for the K-3 III hub path
+Driver tree /home/ian/lgp-v117-src: clean at 276ef7437, no stale build dirs, so
+build-astro-candidate.sh's dirty-tree check (line 142) and its build-dir check (line 200)
+both pass now. They did not before this session.
+
+Open, blocked on physical access (not analysis):
+  - K-3 III Layer-0 enumeration on hub path 1-1.2 under v121: UNTESTED. Last probe found
+    0 polaris_* APs in range and SSH :22 refused; harness refuses with
+    REFUSE_REASON=host_not_gimbal and writes nothing. Report as "Polaris physical access/wake
+    blocked" -- not a firmware or camera-support failure.
+  - v121 mlog/clog pull: same blocker; both pull-mlog-clog.sh and k3iii-hub-l0-evidence.sh
+    are SSH-only.
+No support issue closed.
+
+## Closure audit (2026-11-30)
+Searched for any issue closed since 2026-11-29 to confirm nothing was closed on my authority:
+  #170 "No pre-flight gate for gimbal presence: bluez cache and the shared 192.168.0.1 both
+        report a sleeping device as present" -- closed 2026-11-29T20:00:50Z by ian-morgan99.
+That is ~8 hours before this session began and was closed by the operator, not by me.
+Issues closed by me in this session: none. #70 remains OPEN with corrected wording.
+
+## Stock FwPkt located and verified (2026-11-30) -- candidate build is no longer blocked
+FWPKT-PROVENANCE-CONTRACT.md records the canonical stock reference as MD5
+90bdad511f556f25a2904ae9d2980102 ("Unmodified Benro May-2025. The baseline every build is
+diffed against."). Three copies on this host match that MD5 byte-for-byte, 68,599,228 bytes:
+  /home/ian/polaris-build-71/firmware/FwPkt.zip
+  /home/ian/polaris-build-72/firmware/FwPkt.zip
+  /home/ian/Downloads/FwPkt.zip
+A fourth, /home/ian/polaris-rescue/FwPkt.zip (e3aa53d0..., 68,408,523 bytes), does NOT match
+and must not be used as --stock-fwpkt.
+
+So build-astro-candidate.sh has every input it needs for a candidate carrying #359 +
+#369/#389 + the refusal-attribution logging:
+  --libgphoto2-source /home/ian/lgp-v117-src   (clean at 276ef7437, ptp2.so rebuilt and verified)
+  --stock-fwpkt       /home/ian/polaris-build-71/firmware/FwPkt.zip
+No build was run: producing a candidate is not part of the current directive, and nothing is
+flashed or installed without explicit approval. Recorded here so the next session does not
+re-search for this input.
+
+## Self-correction: my close-out comment claimed v121 provenance was unrecorded -- it is not
+While posting the five-item close-out bar to issue #70 I wrote that v121 loaded-stack
+provenance was unverified (no provenance file, no /proc/<pid>/maps, no mapped-library hashes).
+That was false and I asserted it without searching. docs/evidence/rig-provenance-v121-20261129/SUMMARY.md
+(204 lines) already records:
+  FwVer 6.0.0.54.121;date:2026.11.28 and the registry binding to libgphoto2=089ae66c7 / patcher=9065600f
+  pid 249 /app/lib/stage2/pgphoto.stage2ondisk, pid 278 camera_usb_supervisor.sh
+  /proc/249/maps   -> only Stage-2 libgphoto2.so.6 + libgphoto2_port.so.12; no system libgphoto2 loaded
+  /proc/249/environ-> LD_PRELOAD=libpolaris_stage2.so, IOLIBS/CAMLIBS both under /app/lib/stage2
+  four kit-vs-rig MD5s match (libgphoto2 e3f295b3, port 230b6fbc, stage2 shim f3d14a35, ptp2.so 84c724e2)
+  /usr/lib/libgphoto2/2.5.34/ptp2.so ABSENT -> nothing can shadow Stage-2
+  verify-candidate-identity.py --require-deployable -> CANDIDATE IDENTITY: PASS (deployable)
+So close-out item 1 (exact build identity) is RECORDED, not partial; item 3 stays PARTIAL because
+v121-era Mlog/Clog have not been pulled. That file states its own limit, which is why the layer table
+is unchanged: "ptp2.so is dlopened only on camera attach, so its hash matching does not imply it has
+ever executed successfully on this device." Matching hashes establish what is loaded, not that it works.
+Correction posted as a follow-up comment on #70 rather than editing the original, so the error stays
+visible. Harness updated to re-record environ and run the shadow check itself (ce3e85c).
+
+Two method notes from that file, both now reflected in the harness:
+  - the process is pgphoto.stage2ondisk, not pgphoto; pgrep -x pgphoto is a false negative.
+  - kit completeness must be checked across the whole kit tree -- three of six mandatory archives
+    live under astro-bundle/COPY-TO-SD-CARD-ROOT/, so a root-level-only check gives false negatives.
+
+Separate gap worth fixing: docs/release-summaries/astro-v121-companion-reporting-complete-kit-20261128.json
+records no component hashes (only baseline/purpose/changes/known_limits/validation_focus), so it cannot
+verify an installed device and forces the kit directory to be retained. Recommend per-file SHA-256 in
+future release summaries.
+
+## Gate re-run after the evidence-preservation commits (2026-11-30)
+Re-ran the full pre-release gate once the new tracked files were committed, because the
+credential guard and drift guard both count tracked files and either could have regressed:
+  exit=0
+  PASS python test-list drift guard (90 suites, all listed)
+  PASS credential guard (CREDENTIAL GUARD: PASS (1088 tracked files clean))
+  PASS libgphoto2 AF fix #359 (autofocusdrive exposed on old-focus bodies)
+  PASS libgphoto2 config-name fix #369/#389 (11/11 truth-table rows pass, 11 wired call sites)
+  === Pre-release gate summary: 23 passed, 0 failed, 1 skipped ===
+  GATE: GREEN -- OFFLINE-QUALIFIED only (no package/device gates ran).
+Tracked files went 1072 -> 1088 across this session (+9 direct-PC raw logs, +6 recovered
+drafts incl. README, +3 suites/checkers). Scratch cleared only after every unique file was
+confirmed tracked in git. Tree clean, nothing pushed. Commit count is deliberately not stated
+here: the line was first written as "13 commits local" and that very commit made it 14, which
+is why counts belong in `git log --oneline origin/main..HEAD | wc -l` rather than prose.
+
+## Checker invocation: my direct call was wrong, the gate's PASS is genuine
+I ran `check-config-name-fix.py --libgphoto2-src /home/ian/lgp-v117-src` and got
+"FAIL: no config.c at --libgphoto2-src", which looked like the gate's PASS was bogus.
+It was not. The checker takes a POSITIONAL path to config.c, not a flag:
+
+  tests/run_prerelease_gate.sh:1216  local cfg="$LIBGPHOTO2_SRC/camlibs/ptp2/config.c"
+  tests/run_prerelease_gate.sh:1222  if out="$(python3 "$checker" "$cfg" 2>&1)"; then
+
+Correct invocation, on the canonical tree:
+  $ python3 scripts/check-config-name-fix.py /home/ian/lgp-v117-src/camlibs/ptp2/config.c
+  config-name fix #369/#389 present and correct (11/11 truth-table rows pass, 11 wired call sites)
+  exit=0
+
+The checker has no --help; `--help` is treated as the path and fails the same way. Fourth
+instance this session of declaring a problem from an assumed interface instead of reading it:
+the gate's PASS was correct all along and my FAIL was a usage error. Verified by reading the
+caller rather than guessing flags.
+
+Guard suites, real filenames (I had invented tests/test_config_name_fix_gate.py, which does
+not exist; the suite is tests/test_pentax_config_name_regression.py):
+  $ python3 -m pytest tests/test_k3iii_claim_scope.py \
+        tests/test_k3iii_hub_evidence_harness.py \
+        tests/test_pentax_config_name_regression.py -q
+  40 passed in 0.40s
+
+## Final gate run after the CURRENT-STATE open-items header (2026-11-30)
+exit=0; GATE: GREEN -- OFFLINE-QUALIFIED only. drift guard 90 suites all listed, credential guard PASS
+(1088 tracked files), AF fix #359 PASS, config-name fix #369/#389 PASS (11/11 truth-table rows,
+11 wired call sites). Summary 23 passed / 0 failed / 1 skipped. This is the state the next
+session inherits: tree clean, nothing pushed, no rig writes, no issues closed by me.
+
+## Gate run after the driver-clone finding (2026-11-30)
+exit=0; GATE: GREEN -- OFFLINE-QUALIFIED only. drift guard 90 suites all listed, credential guard
+PASS (1088 tracked files), AF fix #359 PASS, config-name fix #369/#389 PASS (11/11 truth-table rows,
+11 wired call sites). Summary 23 passed / 0 failed / 1 skipped.
+All three trees clean: patcher, the Documents driver clone at 089ae66c7, and lgp-v117-src at
+276ef7437. Nothing pushed, no rig writes, no issues closed by me.
+
+## Final consolidated verification (2026-11-30)
+patcher HEAD e0f7e50, dirty 0; build source lgp-v117-src dirty 0; Documents driver clone dirty 0.
+Credential guard PASS on 1089 tracked files. K-3 III claim-scope + hub harness + config-name
+regression suites: 40 passed. Scratch clear. Nothing pushed, no rig writes, no issues closed by me.
+Open items carried forward: push reconcile-359-369 (build source exists on one host only),
+K-3 III L0 on hub path 1-1.2 under v121, and the v121 Mlog/Clog pull -- last two need rig access.
+
+## Integrity audit of this session's own edits (2026-11-30)
+Checked whether any prior evidence was destroyed while correcting wording. Method, reusable:
+  git log --since="2026-11-30 04:00" --numstat --format="" -- <file> | awk "{a+=\$1; d+=\$2} END{print a, d}"
+  git log --since="2026-11-30 04:00" -p --format="COMMIT %h %s" -- <file> | grep "^-" | grep -v "^---"
+  then grep each dropped token across docs/ and the issue body to see whether it survives elsewhere.
+
+Result:
+  verification-transcript.txt   +271 -0    purely additive
+  driver-git-state snapshot.txt  +65 -0    purely additive
+  CURRENT-STATE.md              +321 -7    seven lines deleted, all my own wording being replaced
+
+The seven deletions were the paragraph carrying the claim I retracted. Two measurements inside it
+(hub MxCh=4, zero children) did not survive the rewrite. They are NOT lost -- both appear in
+FINDINGS.md and K3III-REGRESSION-BISECT-v92-v115.md (grep counts 1 and 1 in each, verified before
+committing). What was missing was a pointer from the retraction to the observation it corrects, so
+one was added in 0e1c6f1. Claim-scope suite still 14 passed after that edit.
+
+Lesson recorded: correcting an over-strong claim is itself an edit to evidence. Deleting the
+sentence that contained a measurement silently removes the measurement. Audit deletions with
+-p, not just numstat totals, and re-point at the surviving copy.
+
+## Gate re-run at the final commit (2026-11-30)
+exit=0; GATE: GREEN -- OFFLINE-QUALIFIED only. drift guard 90 suites all listed, credential guard
+PASS (1090 tracked files). Summary 23 passed / 0 failed / 1 skipped.
+State inherited by the next session: patcher tree clean with a linear local stack on origin/main
+(captured in pending-push-stack.txt), driver clone and lgp-v117-src both clean, nothing pushed,
+no rig writes, no issues closed by me. Open: push reconcile-359-369 (build source on one host
+only), K-3 III L0 on hub path 1-1.2, v121 Mlog/Clog pull -- last two need rig access.
+
+## Mutation test of the CURRENT-STATE wording guards (2026-11-30)
+Removed the token "Polaris physical access/wake blocked" from docs/CURRENT-STATE.md and re-ran
+tests/test_k3iii_claim_scope.py: 1 failed, 13 passed -- the failing test is exactly
+::test_blocker_is_recorded_as_access_not_capability. Restored with git checkout; tree clean,
+credential guard PASS on 1091 tracked files.
+
+Why this matters: three guards written earlier in this session were vacuous because their stubs let
+a neutered check pass undetected. This one is proven non-vacuous -- deleting the recorded blocker
+wording makes it fail, and only that test.
+
+Measurement caveat: the shell printed "exit-after-mutation=0" because $? was read after a pipe to
+tail, not from pytest. The FAILED line is the real evidence. Same pipeline-exit bug class fixed
+elsewhere in this session; do not trust an exit code captured after a pipe.
