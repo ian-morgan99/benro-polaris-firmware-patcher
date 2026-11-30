@@ -326,3 +326,33 @@ $   ls docs/evidence/benro-connect-crash-20261010/raw/system-log/
 That last line is the point. The directory is genuinely absent in a fresh clone, which is exactly
 the condition that made the original guard fail for anyone but me. It now passes because grounding
 moved to three tracked files. Verified on the published artifact rather than asserted.
+
+## CI was RED on three pushed commits -- caught by Actions, not by me (2026-11-30)
+All three pushes of this stack failed offline-gate on the SAME test:
+  f3eeb0a  run 46399856600  completed failure
+  729bd3b  run 46400346567  completed failure
+  39c79ae  run 46400814616  completed failure
+  FAILED tests/test_pentax_config_name_regression.py::test_gate_function_fails_closed_when_checker_absent
+       AssertionError: gate silently passes when the checker file is absent:
+         SKIP: libgphoto2 config-name fix #369/#389 (no --libgphoto2-src supplied)
+  1 failed, 1118 passed, 35 skipped in 440.46s
+
+My error, stated plainly: I pushed three times and checked CI only after the third push. When
+'gh run list --branch main' returned empty I nearly concluded there was no CI at all -- it returned
+empty because gh resolved the repo to 'upstream' (blaineam) rather than 'origin' (ian-morgan99).
+The API showed 298 runs and three failures. I had reported 729bd3b and 39c79ae as 'in progress'
+and never returned for their conclusions, so a RED main went unremarked.
+
+Root cause: the test passed DRIVER_SRC (default /home/ian/lgp-v117-src) as LIBGPHOTO2_SRC. The
+gate function's first branch is skp + return 0 when that path is not a directory -- correct for a
+missing prerequisite. Here the path exists, so the checker-absent FAIL path was reached and the
+assertion held. On a runner it does not exist, the gate legitimately SKIPped, and 'FAIL:' never
+appeared. Third instance of the same class in this session: a check that encodes this workstation.
+
+Fix 848f9b3: driver source built under tmp_path. Reproduced first with POLARIS_LIBGPHOTO2_SRC=
+/nonexistent (exit 1, line 94) rather than guessing; verified both ways (17 passed with a tree,
+14 passed / 3 skipped without); ran the gate with no arguments -- exactly what offline-gate.yml
+invokes -- GREEN 20/0/4. Added test_suite_is_ci_safe_without_a_driver_tree, which re-runs the file
+under the CI condition and requires exit 0.
+
+Result: offline-gate on 848f9b3 = completed success.
