@@ -312,3 +312,17 @@ wording makes it fail, and only that test.
 Measurement caveat: the shell printed "exit-after-mutation=0" because $? was read after a pipe to
 tail, not from pytest. The FAILED line is the real evidence. Same pipeline-exit bug class fixed
 elsewhere in this session; do not trust an exit code captured after a pipe.
+
+## Acceptance test of the published artifact (2026-11-30)
+Cloned from the real GitHub remote -- not file://, not this worktree -- and ran the suite that was
+broken before this session's fix:
+$   git clone https://github.com/ian-morgan99/benro-polaris-firmware-patcher.git
+      exit 0; HEAD = 729bd3b
+$   python3 -m pytest tests/test_k3iii_claim_scope.py -q
+      exit=0  18 passed
+$   ls docs/evidence/benro-connect-crash-20261010/raw/system-log/
+      No such file or directory   <- correct: .gitignore excludes docs/evidence/**/*.log
+
+That last line is the point. The directory is genuinely absent in a fresh clone, which is exactly
+the condition that made the original guard fail for anyone but me. It now passes because grounding
+moved to three tracked files. Verified on the published artifact rather than asserted.
