@@ -71,6 +71,28 @@ so its proof remains the offline behavioural checker (11/11 truth-table rows, 11
   nothing for ~60 s. Per the documented rule, unreachable is *unknown*, never failed. Both
   recovered by t=90 s. Nothing was re-run blind during that window.
 
+## Deviation recorded: checklist step 0 was not performed before flashing
+
+`docs/FIRMWARE-INSTALL-PROCESS.md` "Checklist for every install" step 0 requires a digest-verified
+restore packet for the *currently installed* release **before** flashing, because `/app` is writable
+UBIFS with no A/B slot and no automatic fallback -- a flash cannot be undone by rebooting. I armed
+the keepalive (step 1) and confirmed the registry row (step 2), but went straight to staging without
+verifying a v121 restore packet first. That is a process fault, recorded here rather than buried.
+
+Rollback **is** available, verified after the fact:
+
+- `out/astro-v121-companion-reporting-complete-kit-20261128/FwPkt.zip`, 68 416 992 bytes
+- MD5 `46a293dce16de0f505ef47b91f8c374a` -- matches the v121 provenance row exactly
+- SHA-256 `06287ab1576a0193…` -- matches the v121 provenance row's recorded prefix
+- Also published upstream at `firmware-packets/6.0.0.54.121--astro-v121-companion-reporting-complete-kit-20261128/FwPkt.zip`,
+  same size, so a second independent copy exists outside gitignored `out/`
+
+One gap worth fixing in the process: v121's `install-receipt.txt` records kit fields only
+(`build_id`, `kit_status`, `verified_at`) and has **no `zip_sha256`**, which is what step 0 asks you
+to compare against. The digest could only be confirmed against the provenance row instead. Either
+the kit receipt should carry `zip_sha256`, or step 0 should name the registry row as an acceptable
+identity source.
+
 ## Not claimed
 
 No camera was attached at any point, so this records **DEVICE_INSTALLED only**. `HARDWARE_QUALIFIED`

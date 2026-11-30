@@ -371,7 +371,22 @@ pushed. Corrected in place, with the mount evidence. My own added line repeating
 also corrected.
 
 **Restore path for the currently installed release — verified, not assumed.** Installed identity is
-`astro-v117-k3iii-late-arrival-20261125` (`FwVer:6.0.0.54.117;date:2026.11.25;`).
+now `astro-v122-config-name-fix-refusal-log-20261130` (`FwVer:6.0.0.54.122;date:2026.11.30;`),
+flashed and kit installed-verified on 2026-11-30 (`docs/evidence/rig-install-v122-20261130/SUMMARY.md`).
+The section below predates that flash and named v117, which was already stale at the time it was
+written — the head was actually running v121 before this install.
+
+To roll back to the release that preceded this one:
+
+- Packet: `out/astro-v121-companion-reporting-complete-kit-20261128/FwPkt.zip` (68 416 992 bytes)
+- MD5 `46a293dce16de0f505ef47b91f8c374a`, SHA-256 `06287ab1576a0193…` — both match the v121 row in
+  `docs/FWPKT-PROVENANCE-CONTRACT.md`
+- Also published at `firmware-packets/6.0.0.54.121--astro-v121-companion-reporting-complete-kit-20261128/FwPkt.zip`
+  in `ian-morgan99/PrivateResearch`, so it does not depend on the gitignored local copy
+- v121's `install-receipt.txt` has no `zip_sha256` field, so step 0 of the install checklist can only
+  be satisfied for it via the registry row. Worth closing.
+
+The older v117 note below is retained for its audit finding, which still stands.
 
 - Packet: `out/astro-v117-k3iii-late-arrival-20261125/FwPkt.zip`
 - SHA-256 on disk: `2629edf1147f2f757d0bd4dace40fe37738b64de1251539697800c40c562feca`
