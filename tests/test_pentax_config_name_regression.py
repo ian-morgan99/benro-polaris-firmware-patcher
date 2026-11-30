@@ -28,6 +28,9 @@ REPO = Path(__file__).resolve().parent.parent
 CHECKER = REPO / "scripts" / "check-config-name-fix.py"
 FIXTURE = REPO / "tests" / "testdata" / "pentax-config-name" / "helpers-fixed.c"
 GATE = REPO / "tests" / "run_prerelease_gate.sh"
+# Host-specific default. Every test that reads it must SKIP when the tree is absent, never FAIL:
+# CI runs the gate with no --libgphoto2-src, so this path does not exist there.
+# test_suite_is_ci_safe_without_a_driver_tree enforces that.
 DRIVER_SRC = Path(os.environ.get("POLARIS_LIBGPHOTO2_SRC", "/home/ian/lgp-v117-src"))
 HELPERS = ["_confname_is_path", "_confname_leaf",
            "_confname_section_matches", "_confname_matches"]
@@ -82,17 +85,51 @@ def test_checker_is_wired_into_the_gate():
         "check_libgphoto2_config_name_fix is defined but never invoked")
 
 
-def test_gate_function_fails_closed_when_checker_absent():
-    """A missing checker must be a FAIL, not a silent pass."""
+def test_gate_function_fails_closed_when_checker_absent(tmp_path):
+    """A missing checker must be a FAIL, not a silent pass.
+
+    LIBGPHOTO2_SRC has to point at a directory that actually exists. The gate's first branch is
+    `skp` when the source is absent -- correct behaviour for a missing prerequisite, but it returns
+    before the checker-absent path is reached. This test originally passed this workstation's driver
+    tree (/home/ian/lgp-v117-src), so it was green here and RED on CI, where that path does not
+    exist: the gate printed SKIP and the assertion on FAIL: never got a chance to hold. Reproduced
+    locally with POLARIS_LIBGPHOTO2_SRC=/nonexistent before fixing.
+
+    A tmp dir keeps the assertion about fail-closed logic independent of the host.
+    """
     gate = GATE.read_text()
     fn = re.search(r"^check_libgphoto2_config_name_fix\(\) \{.*?\n\}$",
                    gate, re.S | re.M).group(0)
-    script = (f'ROOT="/nonexistent"\nLIBGPHOTO2_SRC="{DRIVER_SRC}"\n'
+    fake_src = tmp_path / "driver-tree"
+    fake_src.mkdir()
+    script = (f'ROOT="/nonexistent"\nLIBGPHOTO2_SRC="{fake_src}"\n'
               'ok(){ echo "PASS: $1"; }\nbad(){ echo "FAIL: $1"; }\n'
               'skp(){ echo "SKIP: $1"; }\n' + fn + "\ncheck_libgphoto2_config_name_fix\n")
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
     assert "FAIL:" in r.stdout, (
         "gate silently passes when the checker file is absent: " + r.stdout)
+
+
+def test_suite_is_ci_safe_without_a_driver_tree():
+    """This suite must pass on a runner that has no libgphoto2 checkout.
+
+    CI runs ./tests/run_prerelease_gate.sh with no arguments, so POLARIS_LIBGPHOTO2_SRC is unset and
+    the default /home/ian/lgp-v117-src does not exist there. Driver-dependent tests should SKIP, not
+    FAIL. One test here did exactly that -- green locally, red on CI -- so this re-runs the whole
+    file under the CI condition and requires zero failures.
+
+    Deselects itself to avoid recursing into another subprocess run.
+    """
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", str(Path(__file__)),
+         "-k", "not test_suite_is_ci_safe_without_a_driver_tree",
+         "-q", "--no-header", "-p", "no:cacheprovider"],
+        capture_output=True, text=True,
+        env={**os.environ, "POLARIS_LIBGPHOTO2_SRC": "/nonexistent-driver-tree"},
+    )
+    assert r.returncode == 0, (
+        "suite is not CI-safe without a driver tree (exit "
+        f"{r.returncode}):\n{r.stdout[-2500:]}")
 
 
 def test_checker_fails_closed_on_missing_file():
