@@ -120,3 +120,30 @@ The two clones are NOT duplicates of each other and must not be conflated:
   lgp-v117-src     reconcile-359-369 = 276ef7437  has both      -> checker exits 0
 Pointing --libgphoto2-source at the Documents clone is caught: the shared camera gate runs at [5/7]
 with --libgphoto2-src and dies on RED.
+
+## Pre-commit check of the drafted v122 summary (2026-11-30)
+Confirmed the draft does not disturb any existing guard before it is committed:
+$   grep -rln "release-change-summary" tests/ scripts/
+  tests/test_build_tooling.py, tests/test_build_and_install_env_forwarding.py,
+  scripts/device-identity.py, scripts/build-astro.sh
+  -> all reference SPECIFIC files (v99, v97, v108), none enumerates the set,
+     so adding a v122 file cannot break them.
+
+$   python3 -m pytest tests/test_build_tooling.py \
+        tests/test_build_and_install_env_forwarding.py \
+        tests/test_k3iii_claim_scope.py \
+        tests/test_pentax_config_name_regression.py -q
+  71 passed, 2 skipped in 3.34s
+
+$   python3 -c "import json,...;json.load(open(...))"   (builder line 61 equivalent)
+  exit=0
+$   load_summary() from scripts/create-release-change-manifest.py
+  ACCEPTED: 5 changes, components {libgphoto2, packaging, tests}, issues {369,389,70}
+
+Correction to an earlier command in this session: I ran pytest against
+tests/test_release_version_state.py, which does not exist. I invented the filename rather than
+listing tests/ first -- the same assume-don'\''t-check error that produced the gitignored-evidence
+guard and the host-path test. The real guards were found by grep, then run.
+
+Status: docs/release-change-summary-v122-astro.json is written and validated but deliberately left
+UNTRACKED pending operator approval of its wording, because it ships inside the candidate.
