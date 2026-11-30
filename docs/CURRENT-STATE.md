@@ -1,5 +1,347 @@
 # Current repository state
 
+## Open items entering the next session (2026-11-30)
+
+Two items are blocked on **physical access**, not analysis. Report the blocker as *Polaris
+physical access/wake blocked* — never as a firmware or camera-support failure:
+
+1. **K-3 III Layer-0 enumeration on hub path `1-1.2` under v121 — UNTESTED.** Needs the head
+   reachable with the body on port `1-1.2`, awake, in PTP mode (not MSC). One paste runs steps
+   1–4 of issue #70: `./scripts/k3iii-hub-l0-evidence.sh root@192.168.0.1 docs/evidence/k3iii-hub-l0-$(date -u +%Y%m%d-%H%M%S)`.
+   It fails closed (`host_not_gimbal` / `wrong_port_no_hub` / `hub_present_body_absent`) and writes
+   nothing unless the host is genuinely the gimbal. **Do not test through direct USB-C** — Bus 002
+   has never enumerated a camera here on any firmware version.
+2. **v121 Mlog/Clog pull.** Same blocker; both `pull-mlog-clog.sh` and the harness are SSH-only.
+
+**A candidate carrying #359 + #369/#389 + the refusal-attribution logging is nearly ready — one required
+input is missing.** Checked `build-astro-candidate.sh` against its own argument validation rather than
+assuming, which corrected an earlier claim here that it was "buildable today, awaiting approval only".
+
+| Flag | Status |
+|---|---|
+| `--stock-fwpkt` | READY — `/home/ian/polaris-build-71/firmware/FwPkt.zip`, md5 `90bdad511f556f25a2904ae9d2980102` (also build-72, Downloads). Do **not** use `/home/ian/polaris-rescue/FwPkt.zip` (`e3aa53d0…`, not stock) |
+| `--libgphoto2-source` | READY — `/home/ian/lgp-v117-src`, clean at `276ef7437` |
+| `--libgphoto2-commit` | READY — full SHA `276ef74378e812237d3cbbaae86088c7387781bc`; the script demands a FULL_SHA and permits no default pin |
+| `--display-fwver` | READY — **`6.0.0.54.122`**, from `verify_display_fwver_monotonic.py --next`. Do not hand-pick one: the monotonic guard runs at build time against `docs/RELEASE-VERSION-STATE.md` |
+| `--catalog-package` | READY — `out/gaia-dr3-g10` |
+| `--camera-baseline` | READY — `397320411a1355f06d21233435e144d24efc4207` (the v121 baseline) |
+| `--change-summary` | **MISSING** — mandatory valid JSON; `docs/release-change-summary-*.json` runs v92..v119 with no entry for this cut. Schema and a ready-to-run command are in `build-readiness-v122.md` |
+
+The change summary ships with the candidate, so author it from the recorded findings rather than
+inventing it silently. Nothing is flashed or installed without explicit approval, and #393 means a
+fresh flash needs two passes.
+
+**Two driver clones exist and only one is buildable for this.** They are separate clones, not worktrees
+(`git -C /home/ian/lgp-v117-src rev-parse --git-dir` → its own `.git`):
+
+| Tree | HEAD | `9877ed72b` (#369/#389) | Use |
+|---|---|---|---|
+| `/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2` | `089ae66c7`, clean, level with `origin/main` | **absent** | the v121 shipped pin — reference only |
+| `/home/ian/lgp-v117-src` | `276ef7437`, clean | **present** | the only correct `--libgphoto2-source` |
+
+`276ef7437` does not exist in the Documents clone at all, so the two histories have diverged; do not
+assume a commit found in one is reachable from the other. Pointing the builder at the Documents clone
+**is** caught rather than building silently: `check-config-name-fix.py` exits 1 there (`helper
+_confname_is_path is absent — the #369/#389 fix is not in this tree`) versus 0 on `/home/ian/lgp-v117-src`,
+and `build-astro-candidate.sh:723` runs the shared gate with `--libgphoto2-src "$LIBSRC"` and dies at
+[5/7] on RED. Note `build-doctor.sh` has no such check of its own — the protection lives in the gate,
+not the pre-flight.
+
+**The build source is now pushed — this was the reproducibility blocker, and it is closed.**
+`/home/ian/lgp-v117-src` sits on branch `reconcile-359-369`. It previously tracked `origin/main` and
+had no remote counterpart, which meant a candidate built from it recorded
+`libgphoto2_commit=276ef7437` that nobody else could check out. That changed on 2026-11-30:
+
+```
+$ git -C /home/ian/lgp-v117-src push -u origin reconcile-359-369
+ * [new branch]  reconcile-359-369 -> reconcile-359-369
+
+$ git -C /home/ian/lgp-v117-src ls-remote origin refs/heads/reconcile-359-369
+276ef74378e812237d3cbbaae86088c7387781bc  refs/heads/reconcile-359-369   # matches local HEAD
+```
+
+The three commits carrying the reconciliation are therefore reproducible from the fork:
+
+```
+276ef7437 ptp2: name the capability bit a Pentax setting write was refused on
+5e98b9d46 Merge 9877ed72b (section-qualified config names, #369/#389) into origin/main
+9877ed72b Accept section-qualified config names in ptp2 single get/set
+```
+
+`merge-base --is-ancestor HEAD origin/main` is still false — the branch was pushed as its own head,
+not merged into `main`, so `origin/main` remains at `089ae66c7`. That is intentional: merging it is a
+review decision, not a build prerequisite. What matters for reproducibility is that
+`libgphoto2_commit=276ef7437` is now fetchable by anyone, so a candidate's provenance can be checked
+out rather than being a claim only this host can honour.
+
+`origin` also carries eight `rescue/stash-*` branches (0–7) holding preserved WIP from earlier sessions,
+including `K-3 III PID` edits and a pre-rescue libgphoto rollback; they are not ancestors of `main`.
+
+Nothing in the K-3 III lane is closeable: of issue #70's five close-out requirements for v121, build
+identity is RECORDED, gaps are RECORDED, raw logs are PARTIAL, and physical USB identity plus
+per-operation results are NOT RECORDED.
+
+## 2026-11-30 (later) — **v121 does not contain the #369/#389 config-read fix**: every section-qualified read on the K-1 II costs ~8.27 s instead of ~2.19 s
+
+Found by reading the shipped pin rather than assuming it. `astro-v121-companion-reporting-complete-kit-20261128.json`
+records `"libgphoto2_commit": "089ae66c74f02f8b0305ffd5847ef18f56d880c4"` and states
+"libgphoto2 is unchanged from v119/v120 … there is no driver delta in this release." That is
+accurate as a *delta* statement, but it means **v121 lacks `9877ed72b`** ("Accept section-qualified
+config names in ptp2 single get/set", issues #369/#389), which was never merged into `089ae66c7`:
+
+```
+git merge-base --is-ancestor 9877ed72b 089ae66c7   ->  NO
+git show 089ae66c7:camlibs/ptp2/config.c | grep -c '_confname_matches\|_confname_is_path'  ->  0
+```
+
+**What that costs on the rig.** `_get_config()`/`_set_config()` compare the requested name against a
+bare submenu name, so `/main/imgsettings/iso` — the form pgphoto's own tooling reports — matches
+nothing and returns `GP_ERROR_BAD_PARAMETERS` **without sending a single PTP request**. The caller
+then re-reads the whole tree: **63 transactions / ~8.27 s** for a property that costs **13
+transactions / ~2.19 s** by leaf name, roughly **100 times per boot** on the astro build. This is
+the mechanism behind #389's 7.85 s single-widget config read and the `held_ms=1276..4557` gate holds
+recorded in `docs/K1II-ISSUE-PLAN-20261126.md`, which says plainly: *"Fix the config-read cost and
+the flicker should collapse with it. Do not tune the gate lease/budget to chase the flicker."*
+
+The overnight traces confirm the head really does pass qualified names — `/main/status/pentaxpropd`
+×190, `/main/imgsettings/iso`, `capturesettings/shutterspeed`, `capturesettings/exposurecompensation`
+and friends ×38 each across `docs/evidence/k1ii-overnight-20261126/sanitized/`.
+
+**Why no gate noticed.** The pre-release gate checked the AF fix (#359) — which `089ae66c7` *does*
+contain — so a build from the canonical tree reported GREEN while shipping the slow path. Same class
+of blind spot as `check-af-fix.py` being named by prose and run by nothing.
+
+**Closed by:** `scripts/check-config-name-fix.py`, which extracts the four `_confname_*` helpers
+verbatim, **compiles them against an 11-row truth table**, and additionally requires ≥10 wired call
+sites and no reverted bare `strcmp()` at single get/set sites. It compiles rather than greps because
+a symbol grep is satisfied by a comment or an unused helper. Wired as
+`check_libgphoto2_config_name_fix` in `tests/run_prerelease_gate.sh`; covered by
+`tests/test_pentax_config_name_regression.py`. Verdicts per tree:
+
+| Tree | #359 AF | #369/#389 config-name |
+|---|---|---|
+| `LibGphoto2/libgphoto2` @ `089ae66c7` (canonical, v119–v121) | GREEN | **RED** |
+| `LibGphoto2-v113-release` @ `4ef07e920` | RED | **RED** |
+| `/home/ian/lgp-v117-src` @ `276ef7437` (reconciled + refusal logging) | GREEN | **GREEN** |
+
+Five mutations applied to the fix, all caught — including three that keep the symbols and break the
+*behaviour* (`_confname_is_path` → `return 0`, i.e. the original bug; section check → always pass;
+leaf compare dropped). A candidate carrying both fixes must be built from the reconciled tree.
+
+**Second finding, same root cause class: refusals are unattributable — now fixed.**
+`GP_ERROR_NOT_SUPPORTED` is **-6** (`libgphoto2_port/gphoto2/gphoto2-port-result.h:61`), so the
+recorded `exposurecompensation … -6 Unsupported operation` cannot be told apart from our own refusal
+— and **19 of 28 `_put_Pentax_*` paths return it with zero logging**, including
+`_put_Pentax_DirectEV`, which refuses via `_pentax_exposure_write_preflight` when
+`PENTAX_CONDITION_CAN_CHANGE_XV` is unset. That is precisely why "other value settings failed"
+cannot be attributed per property even after mlog/clog arrive.
+
+A hypothesis that would have explained all three failures at once — `vendor_mode_enabled` false,
+making every Pentax write return -6 — was **tested and rejected**: ISO and aperture writes
+succeeded on this exact body (`docs/evidence/test-results-2026-11-29-k3iii-k01-k1ii.md:457`), which
+requires that flag true. The remaining cause is mode-dependent capability bits, which were silent.
+
+**Fixed in driver commit `276ef7437`** (on `reconcile-359-369`, pushed to the fork on 2026-11-30): adds
+`pentax_change_bit_name()` and one `GP_LOG_E` at the shared choke point, naming the refused bit,
+exposure mode and capability flags — the same fields the existing shutter refusal already prints.
+Behaviour is unchanged; the same `-6` is returned on the same condition. Verified by a diagnostic
+build (`meson -Dcamlibs=ptp2`, `ninja` 236/236, log string present in `ptp2.so`, no new warnings —
+the `config.c:919` `-Wformat` warning is pre-existing and byte-identical at HEAD). The tree was then
+committed because **both builders refuse a dirty driver tree** (`build-astro-candidate.sh:142`,
+`build-release-candidate.sh:192`), so an uncommitted edit would have made the tree unbuildable *and*
+left provenance recording `5e98b9d46` for code that differs from it.
+
+## 2026-11-30 — v121 on the K-1 II: **AF PASSED** (first ever on that body); AF regression suites written and wired; the new gate check then went RED on a real defect
+
+Operator's manual run on the rig, dial on **B (Bulb)** — the operator's own report of the
+physical dial position, *not* a `shootingmode` choice-index reading, which commit `cd87094a`
+established is an invalid inference — v121 (`6.0.0.54.121`, libgphoto2
+`089ae66c7`): **AF worked** — the first successful AF ever recorded on the K-1 II. Shutter
+speed setting failed, other value settings failed, capture failed. Full record:
+`docs/evidence/v121-k1ii-af-pass-and-buildtree-359-20261130/FINDINGS.md`.
+
+**AF is now protected by tests.** `scripts/check-af-fix.py` existed but was executed by
+nothing — named in one line of prose, run by no runner, the same blindness that let
+`test_verify_installed_build.py` sit unrun while this gate reported GREEN. Added:
+
+- `tests/test_pentax_af_regression.py` (24 tests, incl. 9 mutation tests — see below) — pins the
+  checker against two **verbatim** `config.c` extracts
+  (`tests/testdata/pentax-af/config-{fixed,prefix}.c`, taken from `089ae66c7` and its parent).
+  Both states are asserted, not just the good one: the checker once "passed" while looking for
+  `_set_Pentax_AutofocusDrive`, a function that does not exist (the set path is `_put_…`,
+  `CONFIG_PUT_ARGS`). A checker that matches nothing must fail loudly.
+- `tests/test_pentax_recognition_regression.py` (14 tests) — runs the shipped
+  `camera_usb_supervisor.sh` against stubbed sysfs and proves it fingerprints **every** Pentax
+  product ID (`0183`, `0182`, `0189`, `0130`, `0131`; `camera_vendor()` gates on vendor only).
+  Three fork-source checks SKIP when the checkout is absent, never silently pass.
+- Both registered in `PY_TESTS`; `check_libgphoto2_af_fix` added to the gate and runs against
+  `--libgphoto2-src`, which **both builders already pass**, so it guards every real build.
+
+Verified by running each harness, not by reading it: `pytest tests/ -q` → **1097 passed,
+13 skipped**; gate GREEN offline with the drift guard at 87 suites; `tests/run_deterministic.sh`
+unchanged at **37 passed / 0 failed / 2 skipped** (it owns `container/test_*.sh`, not
+`tests/test_*.py`, so it needed no edit — baseline confirmed against
+`FWPKT-PROVENANCE-CONTRACT.md`); all four paths of the new check exercised directly
+(unset→SKIP, fixed→PASS, pre-fix→FAIL, functions-absent→FAIL).
+
+**Mutation-testing then found a second defect — inside `scripts/check-af-fix.py` itself.**
+Applying real mutations to a copy of the fixture, four survived and reported
+`fix present and correctly scoped`: deleting the entire `if (conditions.af_mode == 0) { … }`
+guard, `if (0 && conditions.af_mode == 0)`, replacing the guard with a comment mentioning
+`af_mode`, and `if (conditions.af_mode || 1)` (always true → AF always refused). Root cause:
+the clause was `if "af_mode" not in put` — a substring test over the raw body, and `af_mode`
+also appears in the comment above the guard. **AF could have been sent with the AF/MF switch in
+MF and this gate would still have said GREEN.** That is the same vacuity the tool's own docstring
+records (it once passed while looking for `_set_Pentax_AutofocusDrive`, which does not exist).
+Fixed: clause checks run on comment-stripped code, and `af_mode_gated()` requires a reachable
+condition that actually tests `af_mode` for falsiness. Stripping is bidirectional by design — a
+prose mention must not cause a false failure either, because false failures get checks disabled.
+Nine mutation tests added (AF suite 15 → 24); reverting the hardening fails exactly those, so
+it cannot be silently undone. Real-tree verdicts unchanged (fixed=0, prefix=1, v117-src=1).
+
+**The new check caught a real defect on its first run against the driver tree.**
+`/home/ian/lgp-v117-src` is detached at `9877ed72b` ("Accept section-qualified config names",
+#369/#389), which does **not** contain `089ae66c7`. The two are siblings diverging from
+`f48a05e08`; local `main` is 1 behind `origin/main`, and `9877ed72b` is published nowhere.
+
+```
+$ ./tests/run_prerelease_gate.sh --libgphoto2-src /home/ian/lgp-v117-src
+FAIL: libgphoto2 AF fix #359 MISSING from the pinned tree -- AF is broken again on K-1 II/K-1
+GATE: RED
+```
+
+**The released v121 is unaffected** — its provenance binds `libgphoto2=089ae66c7…`, the rig's
+`ptp2.so` MD5 matches the published bytes, and AF worked on hardware. The exposure was to any
+build made from that tree *at that time*: it would have shipped AF broken again on the K-1 II/K-1,
+silently, with provenance still printing a plausible commit.
+
+**Reconciled on operator approval.** `/home/ian/lgp-v117-src` is now on branch
+`reconcile-359-369` at `5e98b9d46` = `origin/main` (`089ae66c7`, AF fix #359) merged with
+`9877ed72b` (#369/#389 section-qualified names), ahead 2. It was local only at the time of that
+merge; `reconcile-359-369` has since been pushed to the fork (see the reproducibility note above),
+so these commits are fetchable by anyone.
+Verified beyond the merge: both fixes present in the merged source, `check-af-fix.py` exit 0,
+`ninja` `[236/236] Linking target camlibs/ptp2/ptp2.so` exit 0, and
+`run_prerelease_gate.sh --libgphoto2-src /home/ian/lgp-v117-src` → **GREEN, 22 passed / 0 failed /
+1 skipped**, including `PASS: libgphoto2 AF fix #359`. The fork's own suite reports 28 ok / 2 fail
+— and a control build of the pre-merge base reports **the same two** (`test-gp-port`, tagged
+`no-ci`; `test-gphoto2`, `ERROR: Unknown model` because only `-Dcamlibs=ptp2` was built), so the
+merge introduced zero new failures. Pre-merge HEAD `9877ed72b` is still reachable by SHA; no git
+config was written (the repo has none, so identity was passed per-command).
+
+**Correction to what that reconciliation actually protects.** I initially wrote that the next
+candidate built from `/home/ian/lgp-v117-src` would record `5e98b9d46`. **That is false**, and
+checking the build path rather than assuming it is what exposed the error:
+
+- Both builders take the driver tree as an **operator argument** — `build-release-candidate.sh`
+  positional `$3`, `build-astro-candidate.sh --libgphoto2-source`. Neither hard-codes
+  `/home/ian/lgp-v117-src`.
+- `scripts/resolve-release-inputs.sh` **requires branch `main`**. `lgp-v117-src` is on
+  `reconcile-359-369`, so the resolver rejects it outright:
+  `ERROR: no clean libgphoto2 checkout on main found`. It is a *test* source tree
+  (`container/test_pentax_capture_wedge_offline.sh` and my recognition suite probe it), not a
+  build tree.
+
+**The real, still-live hazard is different and worse.** The resolver currently finds **three**
+clean checkouts on `main` and refuses to guess; two of them lack the AF fix:
+
+| Tree selectable by `POLARIS_LIBGPHOTO2` | SHA | AF fix #359 |
+|---|---|---|
+| `LibGphoto2/libgphoto2` (canonical, used for v119–v121) | `089ae66c7` | **PRESENT** |
+| `LibGphoto2-v113-release` | `4ef07e920` | **MISSING** |
+| `LibGphoto2-v86-clone` | `83240b36a` | **MISSING** |
+
+Pointing a build at either of the latter two ships AF broken on the K-1 II/K-1 with provenance
+printing a plausible commit — exactly the silent failure mode this work targets. **The new gate
+check catches it**: `check_libgphoto2_af_fix` runs against whatever `--libgphoto2-src` the builder
+passes, so both bad trees go RED before packaging. That is the protection that matters, not the
+reconciliation.
+
+So: v119–v121 remain correct (built from the canonical tree at `089ae66c7`), future builds from
+that tree remain correct, and `276ef7437` (which carries #359 + #369/#389 + the refusal logging) is
+currently **unbuildable by design** until it is merged to `main` or the resolver's branch rule is
+deliberately relaxed. Historical rows untouched.
+
+**mlog/clog were NOT pulled.** `192.168.0.1` answered `GoAhead-Webs` + `/login.html` (the
+TP-Link router), no `polaris_*` AP in range, and `scripts/pull-mlog-clog.sh` refused at its
+identity gate exactly as designed. No log bundle exists locally. The rig-side cause of the
+shutter/settings/capture failures is therefore **not established** — do not attribute it.
+
+Confirmed by exhaustive search rather than assumption: every `Mlog_*`, `Clog_*` and
+`polaris-logs-*` artifact under `/home/ian` was enumerated and date-sorted. The newest is
+2026-11-27 (v109/v110 era, under `PrivateResearch`/`pr-publish`); **zero** match `-newermt
+"2026-11-28"`. The v121 logs were never pulled because the rig was never reachable — they do
+not exist on this host. Do not re-search for them; the only path forward is to pull them once
+the rig is actually on the network.
+
+**K-01 / K-3 III non-recognition, corrected — and my own wording here was too strong.**
+Two available conclusions are both false: the supervisor *does* see every Pentax product ID
+(measured above), and the driver table *does* name these bodies. The boundary is the USB mode
+the body enumerates — the K-01 on this PC presents one interface, class 08/protocol 50 (MSC, no
+PTP at all) and is driven over SCSI by `camlibs/pentax`, which pgphoto does not use. Cable ruled
+out by the operator's own control.
+
+**Retraction of my K-3 III wording.** I wrote above that the K-3 III "never enumerated" on the
+rig. That is wrong as written and I am correcting it rather than letting it stand. What was
+actually observed is *not enumerated on one physical path at one point in time*, tested through
+direct USB-C — a port that has never enumerated any camera in this project's entire evidence set.
+It does not license "unsupported", "unconnectable", or "never". The raw rig-side observation behind
+that sentence (hub `MxCh=4`, zero children, runtime suspend tested and ruled out) is retained in
+`docs/evidence/v121-k1ii-af-pass-and-buildtree-359-20261130/FINDINGS.md` and
+`docs/K3III-REGRESSION-BISECT-v92-v115.md`; it was removed from here only because it sat inside the
+sentence being retracted. The K-3 III **has** enumerated and worked on Polaris:
+
+- `docs/evidence/o-v9p-capture-isolation-2026-09-16/SUMMARY.md` — on Polaris, K-3 III present as
+  `25fb:0189`, preview delivered (15 JPEG SOI/EOI frame pairs, 69–74 KiB each), **10 captures**
+  correlated 264/773, post-sequence ordinary capture `SP_0051.dng` 28,385,516 B, preview restored,
+  final health "K-3 III still `25fb:0189`".
+- `docs/evidence/benro-connect-crash-20261010/raw/system-log/Clog_000274.log` — a **rig** system
+  log containing `25fb:0189`, independent of any PC capture.
+- Across all collected evidence, both bodies always appear on **Bus 001 behind the hub at
+  `1-1.2`**: `25fb:0183` ×41, `25fb:0189` ×41 (devices 003/005/010/011). Bus 002 has only ever
+  shown its own xHCI root hub `1d6b:0003` (×127).
+
+**Layer separation — keep these distinct, they are not one claim.**
+
+| Layer | Status for the K-3 III on Polaris | Evidence |
+|---|---|---|
+| L0 USB enumeration | **Unproven on the hub path under v121**; proven historically; *not* tested correctly since — only direct USB-C was tried | o-v9p SUMMARY; rig-identity FINDINGS §2 |
+| L1 pgphoto/libgphoto2 init | Not reached in the failed test (no device to init); known working historically | `sp_Gphoto_Init ret -105` only appears when L0 fails |
+| L2 Stage-2/daemon | Qualified historically on this body; unqualified under v121 on Polaris | o-v9p 264/773 correlation |
+| L3 Benro Connect/OpenPolaris | Qualified historically (preview + publish + restore); unqualified under v121 | o-v9p post-sequence capture, preview restored |
+
+**Power is unobservable, not absent.** I must not claim "no USB power" from
+`runtime_status=suspended` or `power/control=auto` — those are runtime-PM states, not VBUS.
+Forcing `power/control=on` on `usb1`/`1-1` produced zero new devices and zero dmesg lines, which
+rules out runtime PM as the hiding mechanism *in that test*; it does not establish port power.
+This kernel exposes no `port*` directories under `1-1:1.0` and `/sys/class/regulator/*` is empty
+(`docs/evidence/test-results-2026-11-29-k3iii-k01-k1ii.md:68`). Report power as **unobservable**.
+
+**Do not test the K-3 III through direct USB-C.** Use hub path `1-1.2`. If the Polaris AP cannot
+be reached, the finding is "Polaris physical access/wake blocked" — not a firmware or
+camera-support failure, and not a reason to roll firmware back to re-test the wrong port.
+
+**Current status of that lane: Polaris physical access/wake blocked.** Measured 2026-11-30: no
+`polaris_*` AP in range, SSH to `192.168.0.1:22` refused, and `:80` answers as the TP-Link router
+(`Server: GoAhead-Webs`, redirect to `/login.html`) rather than the head. So L0 enumeration on the
+hub path under v121 remains **untested**, not failed. The ordered procedure for when it is reachable
+(verify v121 identity + loaded Stage-2 hashes → camera-ready detection → full config tree → one
+setting write/read-back/restore → AF → preview and restoration → two ordinary captures requiring a
+complete 264 lifecycle, attributable 773 events, two distinct published files, returned control and
+stable USB identity → only then reconnect/hotplug) is recorded in issue **#70**. Do not close #70 or
+any support issue until exact build identity, physical USB identity and path, raw Mlog/Clog plus
+kernel attach evidence, per-operation results, and the remaining qualification gaps are all recorded.
+
+**Keep the lanes separate.** The recent direct-PC result proves the K-3 III and driver can connect
+and capture on a PC; it does **not** qualify the Polaris lane. Conversely, a failed enumeration on
+the wrong Polaris port does **not** invalidate the PC result or the historical Polaris evidence
+above.
+
+**"Other value settings failed" does not license a general vendor-write failure.** On this
+exact body at `089ae66c7`, `imgsettings/iso` and `capturesettings/aperture` write and read
+back correctly; only `0xd00f` (shutter, acknowledged-then-not-applied) and
+`exposurecompensation` (`-6`) fail. Attribute per property.
+
 ## 2026-11-26 (later) — reversibility audit: reboot does NOT restore the device, and a prior claim said it did
 
 Operator's reason for the hard rule is correct and stronger than "build off-device" suggests. Verified
