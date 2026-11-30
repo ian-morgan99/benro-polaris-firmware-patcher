@@ -90,3 +90,33 @@ Carried forward in order: (1) push reconcile-359-369 -- the build source exists 
 so a candidate is not reproducible until it is pushed; (2) author release-change-summary-v122-astro.json
 -- the one mandatory build input that does not exist; (3) build with the command above; (4) rig access
 for K-3 III Layer-0 on hub path 1-1.2 and the v121 Mlog/Clog pull.
+
+## Driver repo topology, verified from the live remote (2026-11-30)
+$ git -C /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 rev-parse --show-toplevel
+  /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2   <- single worktree, no linked worktrees
+$ git status --short --branch
+  ## main...origin/main    (clean, no divergence)
+$ git branch -avv | head
+  * main 089ae66c7 [origin/main] ptp2: expose Pentax autofocusdrive ... (#359)
+  remotes/origin/main      089ae66c7
+  remotes/origin/rescue/stash-0 .. stash-7   (8 pre-existing rescue stashes, untouched)
+  remotes/upstream/*       gphoto/libgphoto2 (read-only upstream, not fetched into main)
+$ git remote -v
+  origin   https://github.com/ian-morgan99/libgphoto2.git
+  upstream https://github.com/gphoto/libgphoto2.git
+
+Key point: BOTH driver clones share one origin. The Documents clone and /home/ian/lgp-v117-src both
+point at ian-morgan99/libgphoto2, so the branch pushed from lgp-v117-src is reachable from the other
+clone without any new remote:
+$ git ls-remote origin refs/heads/reconcile-359-369   (run inside the Documents clone)
+  276ef74378e812237d3cbbaae86088c7387781bc  refs/heads/reconcile-359-369
+
+It does not appear in that clone's 'git branch -avv' only because it has never been fetched there --
+the clone predates the push. 'git fetch origin reconcile-359-369' makes the build source available in
+a second location, which is what makes a candidate reproducible off this workstation.
+
+The two clones are NOT duplicates of each other and must not be conflated:
+  Documents clone  main = 089ae66c7  has #359, LACKS #369/#389  -> check-config-name-fix.py exits 1
+  lgp-v117-src     reconcile-359-369 = 276ef7437  has both      -> checker exits 0
+Pointing --libgphoto2-source at the Documents clone is caught: the shared camera gate runs at [5/7]
+with --libgphoto2-src and dies on RED.
