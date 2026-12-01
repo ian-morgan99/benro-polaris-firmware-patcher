@@ -1,0 +1,9 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+-rwxr-xr-x    1 root     root           786 Dec  1 10:33 /app/sd/system/log/Clog_000001.log
+-rwxr-xr-x    1 root     root          9299 Dec  1 10:38 /app/sd/system/log/Clog_000002.log
+-rwxr-xr-x    1 root     root       3647300 Dec  1 14:35 /app/sd/system/log/Clog_000003.log
+--- newest tail ---
+[m[14:35:19:458 [1;32mINFO[m-]:captureImage[1579]:[0;32;31m----captureImage ret -110  p:   ; 
+[m[14:35:19:458 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[264],val[state:-110;/app
+[m
+--- Mlog 264 around 14:35 ---

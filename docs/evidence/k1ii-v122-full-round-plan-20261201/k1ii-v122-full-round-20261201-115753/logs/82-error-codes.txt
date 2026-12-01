@@ -1,0 +1,8 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== -1005 in Mlog ===
+      2 code[264],val[state:-1005
+=== -110 vs -1005 near 14:23 ===
+[m[m[14:23:56:787 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[264],val[state:4;K1II8859.JPG]
+[m[m[14:23:56:787 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[264],val[state:4;]
+[m[m[14:23:56:889 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[264],val[state:-110;/app/sd/normal/SP_0002.jpg]
+[m[m[14:23:56:889 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[264],val[state:-1005]

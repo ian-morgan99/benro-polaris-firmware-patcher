@@ -1,0 +1,18 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== admission refusals per minute today ===
+      2 t=12:28
+      3 t=12:29
+      6 t=12:30
+      3 t=12:31
+      2 t=12:32
+      3 t=12:33
+      1 t=12:45
+      2 t=12:46
+      3 t=12:47
+      2 t=13:46
+      1 t=13:47
+      2 t=14:23
+=== distinct tid pairs during captures ===
+    105 tid=23665 owner_tid=24207
+      2 tid=30717 owner_tid=31055
+      2 tid=24207 owner_tid=24209

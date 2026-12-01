@@ -1,0 +1,28 @@
+2026-12-01T14:33:53Z RX 778@capacity:86;charge:1;#
+2026-12-01T14:33:53Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:33:53Z RX 517@yaw:2.949638;pitch:0.875164;roll:-0.004840;#
+2026-12-01T14:33:54Z RX 808@ret:0;#
+2026-12-01T14:33:58Z RX 778@capacity:86;charge:1;#
+2026-12-01T14:33:58Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:33:58Z RX 517@yaw:2.949648;pitch:0.875166;roll:-0.004844;#
+2026-12-01T14:34:04Z RX 778@capacity:86;charge:1;#
+2026-12-01T14:34:04Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:34:04Z RX 517@yaw:2.949641;pitch:0.875167;roll:-0.004842;#
+2026-12-01T14:34:05Z RX 525@Tempa509ca362100002a5a ;#
+2026-12-01T14:34:06Z RX 778@capacity:87;charge:1;#
+2026-12-01T14:34:09Z RX 778@capacity:87;charge:1;#
+2026-12-01T14:34:09Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:34:09Z RX 517@yaw:2.949646;pitch:0.875164;roll:-0.004850;#
+file-list ERR TimeoutError timed out
+2026-12-01T14:34:14Z RX 778@capacity:87;charge:1;#
+2026-12-01T14:34:14Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:34:14Z RX 517@yaw:2.949642;pitch:0.875164;roll:-0.004843;#
+2026-12-01T14:34:19Z RX 778@capacity:87;charge:1;#
+2026-12-01T14:34:19Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:34:19Z RX 517@yaw:2.949641;pitch:0.875168;roll:-0.004837;#
+2026-12-01T14:34:19Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;#
+2026-12-01T14:34:19Z RX 292@state:0;#
+2026-12-01T14:34:24Z RX 778@capacity:87;charge:1;#
+2026-12-01T14:34:24Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T14:34:24Z RX 517@yaw:2.949642;pitch:0.875169;roll:-0.004841;#
+storage-list ERR TimeoutError timed out

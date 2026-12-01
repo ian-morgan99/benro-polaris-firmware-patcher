@@ -163,6 +163,9 @@ WBS-04.6: `states=['-1005'] files=[]`, verdict **UNKNOWN** (correctly not a pass
 pgphoto are all `0x1005xx` GOT offsets, unrelated. **Producer unknown — do not invent one.**
 No file was produced and none was deleted; nothing on the card is in an unknown state.
 
+**Superseded by §14 and §15.** The producer is now observed directly: pgphoto maps a real
+gphoto error to `-1005` at the app boundary. Do not carry "producer unknown" forward.
+
 ## 7. Per-case verdicts (do not collapse these)
 
 | case | verdict | reason |
@@ -173,7 +176,7 @@ No file was produced and none was deleted; nothing on the card is in an unknown 
 | WBS-04.4 | **UNKNOWN** | control stickiness — readback unavailable |
 | WBS-04.4b | **UNKNOWN** | `REAPPLY after={'iso': None, 'ev': None, 'shutter': '0'}` — cannot distinguish re-apply from unreadable camera |
 | WBS-04.5 | CODE_COMPLETE_UNVERIFIED | AF needs a mounted lens + physical observation of movement |
-| WBS-04.6 | **UNKNOWN** | capture `state:-1005`, no attributable output set |
+| WBS-04.6 | **FAIL (delivery)** | camera captures (`K1II8859.JPG` + `.DNG`), delivery returns `-110`; no file on the head |
 | WBS-04.7 | BLOCKED | Bulb not run; #293 forbids unattended Bulb |
 
 `DEVICE_VERIFIED` means the device answered. It is **not** a support claim.
@@ -373,7 +376,102 @@ Two secondary observations from the same window: `updateCaptureInfo shutter spee
 while the shutter list reports current index 0 (`00-30`) — a readback inconsistency worth
 noting against #235; and `focus:-1000` on the capture request.
 
-## 15. Probe bugs of mine — recorded so they are not re-read as device faults
+## 15. Card space freed — the camera now captures; **delivery** fails, and `-1005` is finally explained
+
+The operator cleared the K-1 II's card. Re-running the same bounded shot changes the failure
+mode completely (`layer-b/81-shot-retry.txt`, `logs/81-capture-window.txt`).
+
+Before (14:06) vs after (14:23), same command, same rig:
+
+| step | before | after |
+|---|---|---|
+| preconditions | `ptp=0x2001 size=576` | `ptp=0x2001 size=576` |
+| **initiate** | **`ptp=0x200c` (Store Full)** | **`ptp=0x2001` — accepted** |
+| camera produced a file | no | **yes: `captureImageEvent:0 Path:K1II8859.JPG`** |
+| companion | none | **`extra-capture[0] folder=/ name=K1II8859.DNG`** |
+| pgphoto's own verdict | `-115` | **`ARG_CAPTURE_IMAGE 0` (success)** |
+| delivery to head | n/a | **`captureImage ret -110`** |
+
+So §14's diagnosis was right and is now closed: the Store Full was the body's card, and
+clearing it made the camera accept the exposure. **The K-1 II does capture through this
+stack.** What fails now is getting the file onto the head.
+
+### `-1005` is pgphoto collapsing a real gphoto error — no longer "producer unknown"
+
+§6 recorded `state:-1005` with NO SOURCE MATCHED and explicitly refused to invent a producer.
+That gap is now closed by direct observation, in one millisecond of Mlog:
+
+```text
+[14:23:56:889] SP_MsgFromCameraProc[1154]: MsgFromCamera-->type[1],code[264],val[state:-110;/app/sd/normal/SP_0002.jpg]
+[14:23:56:889] SP_SendMsgToApp[181]:       SP_SendMsgToApp success;type[1],code[264],val[state:-1005]
+```
+
+pgphoto receives `-110` from the camera-service side and sends `-1005` to the app. Same
+mapping on the third attempt. So `-1005` is pgphoto's generic app-facing code, and every
+`-1005` seen so far is a real gphoto error that lost its identity at that boundary. This is
+the same class of defect as #181 — which our loader already fixes for `-8` only.
+
+### `-110` is ours: `GP_ERROR_CAMERA_BUSY`, and it means the Camera object was already in use
+
+From our fork at `276ef7437`:
+
+```c
+gphoto2/gphoto2-result.h:90:  #define GP_ERROR_CAMERA_BUSY    -110
+camlibs/ptp2/library.c:95:    case PTP_RC_DeviceBusy:  return GP_ERROR_CAMERA_BUSY;
+libgphoto2/gphoto2-camera.c:196-198 (CHECK_INIT):
+        if ((c)->pc->used)
+                return (GP_ERROR_CAMERA_BUSY);
+```
+
+`CHECK_INIT` returns `-110` when `pc->used` is already set — i.e. **another thread is inside
+the same Camera object**. That matches the third attempt exactly: `ARG_CAPTURE_IMAGE -110`
+with no `boundary=` lines at all, meaning `gp_camera_capture` never entered our camlib. It
+was refused before reaching it.
+
+Ownership, stated precisely:
+- Our **loader** does not produce this `-110`. All three `STAGE2_GP_ERROR_CAMERA_BUSY`
+  returns are inside `stage2_shim_gp_camera_capture_preview` (lines 812/840/872), and the
+  loader shims only init, abilities, get/set_single_config, storageinfo and preview — not
+  capture or file download.
+- The `-110` therefore comes from **libgphoto2 core's re-entrancy guard** or our camlib's
+  `PTP_RC_DeviceBusy` translation. Given no `boundary=camlib-enter` line on attempt 3, the
+  core guard is the better fit for that one attempt. **Not proven which for attempt 2**,
+  where the capture did succeed and only delivery failed.
+
+### Concurrency is the live suspect, not preview
+
+Preview was already off (`292 -> state:0`, and I explicitly stopped it) when `-110` occurred,
+so "preview competes with capture" is **not** the explanation. Admission-gate refusals do
+correlate in time with both capture attempts — 2 at `t=14:23`, 2 at `t=14:35` — and the
+thread pairs show distinct callers colliding (`tid=30717 owner_tid=31055`). The dominant pair
+all day is `tid=23665 owner_tid=24207` (105 refusals), unrelated to my shots.
+
+**Not proven.** What I can say: something else held the camera when delivery was attempted,
+and pgphoto then reported it as `-1005`. Chasing this needs a trace naming the holder at the
+moment of the download, which the current logging does not provide.
+
+### Two files now exist on the camera and were never delivered
+
+`K1II8859.JPG` and `K1II8859.DNG` are on the **camera's** card. The head's `/app/sd/normal`
+count is 0 before and after all three attempts, so nothing landed on the head and nothing on
+the head is ambiguous. I deleted nothing, from either card. **These two files are a real
+state change caused by this test** — they are on the body, and the operator should know they
+are there.
+
+Attempt 3 produced no `captureImageEvent` and no state:4, so whether it made an exposure at
+all is unknown; only one confirmed exposure exists.
+
+### A pgphoto arithmetic bug in the same window
+
+```text
+capture_image[3164]: capture end   -39162 ms
+```
+
+The capture ran 14:23:17 → 14:23:56, which is **+39 s**. pgphoto printed the negative of its
+own elapsed time. Separately, that 39 s is far from the "invariant ~6.1 s" wait documented in
+`k1ii-capture-trace.py`, so that figure does not describe this path either.
+
+## 16. Probe bugs of mine — recorded so they are not re-read as device faults
 
 1. Grepped for `SETPROP` / `0x1016` / `[pentax] boundary=` / `will CAPTURE_IMAGE`. All
    returned zero. Those literals do not exist in this build's Clog. Fixed by sampling line
@@ -384,11 +482,29 @@ noting against #235; and `focus:-1000` on the capture request.
    happened (§4). Kernel `dmesg` is the authority on attach/detach; app logs are not.
 3. Ran `canary-probe.py --shutter-index 35` alone — it requires an accompanying action
    (`--shot`/`--probe`/`--list-shutters`). No write was attempted by that call.
+4. `liveview-lag-probe.py` first polled `GET /` on :8080, which answers **501 Not Implemented**
+   here. The run reported `OUTCOME UNKNOWN -- 0 frame boundaries`, which was my broken endpoint,
+   not a dead preview. Probing five candidate paths found `/?action=snapshot` returns 200; the
+   probe now uses it and produced the §9 result.
+5. Same probe: `--no-enable` short-circuited the state read itself, so it aborted on its own
+   unread `None`. Fixed to always read state first — "change nothing" does not mean "don't look".
+6. Guessed protocol codes 273/274 as storage/file-list operations; both timed out. They are not
+   file-list ops in this build. No file listing was obtained, and I did not invent opcodes to
+   fill the gap — §15's file inventory comes from `captureImageEvent` and `extra-capture` lines
+   instead.
+7. Grepped the newest Clog for the third shot with an absolute time window and got nothing,
+   which looked like a missing log. It was not rotation (checked: `Clog_000003.log` still newest,
+   mtime 14:35) — my pattern anchored on `[14:3[45]:` while the relevant lines carried no such
+   prefix in the field I matched. Confirmed the third attempt by reading the file tail directly.
 
 ## Not verified — do not record as fixed
 
-Shutter change end-to-end; AF lens movement; RAW+JPEG delivery; the iPad crash; whether a
-reconnect re-sends preview start; what causes the ~6.1 s per-frame preview cost.
+Shutter change end-to-end; AF lens movement; RAW+JPEG delivery to the head; the iPad crash;
+whether a reconnect re-sends preview start; what causes the ~6.1 s per-frame preview cost;
+what holds the camera when delivery returns `-110`.
 
-**Capture is BLOCKED, not FAIL-on-code**: the camera returns PTP `0x200c` Store Full. Needs
-the operator to check the body's SD card before capture can be qualified at all.
+**Capture status changed during this session.** The Store Full blocker (§14) was cleared by
+the operator and is closed: the K-1 II now accepts the exposure and produces a file on its own
+card. Capture **delivery** to the head now fails with `GP_ERROR_CAMERA_BUSY` (-110), reported
+to the app as `-1005` (§15). So capture is no longer BLOCKED on hardware — it is a live
+software defect in the delivery path, and WBS-04.6 is FAIL rather than UNKNOWN.

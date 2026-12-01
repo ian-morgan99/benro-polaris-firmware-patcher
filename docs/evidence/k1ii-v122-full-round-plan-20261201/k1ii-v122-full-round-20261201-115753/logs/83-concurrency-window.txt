@@ -1,0 +1,17 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== all camera-path lines 14:23:14 -> 14:23:57 ===
+[stage2] camera admission refused: site=102cd4 kind=0 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=30717 owner_tid=31055 depth=1 
+[m[m[14:23:14:828 [1;32mINFO[m-]:captureImage[1485]:[0;32;31m----will captureImage status:1  focus:-1000  sPath:/app/sd/normal/SP_0002.jpg
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=30717 owner_tid=31055 depth=1 
+[m[14:23:17:725 [1;32mINFO[m-]:numOfCaptureImage[3018]:----numOfCaptureImage  2
+[m[14:23:17:725 [1;32mINFO[m-]:capture_image[3076]:----capture
+[m[14:23:17:755 [1;32mINFO[m-]:capture_image[3092]:---- will CAPTURE_IMAGE  
+[libgphoto2] gp_camera_capture: enter camera=0x3851b0 type=0 path=0xb68de6fc context=0x387e08
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=0 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+[stage2] extra-capture count=1 primary delivered but 1 companion(s) of the same exposure were NOT requested by any consumer -- pgphoto never calls gp_camera_get_extr
+[stage2] extra-capture[0] folder=/ name=K1II8859.DNG
+[m[14:23:56:787 [1;32mINFO[m-]:captureImageEvent[1339]:[0;32;31m----captureImageEvent:0  Path:K1II8859.JPG

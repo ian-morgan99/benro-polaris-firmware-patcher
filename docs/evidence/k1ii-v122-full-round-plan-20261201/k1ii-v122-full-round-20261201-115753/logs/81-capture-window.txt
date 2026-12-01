@@ -1,0 +1,38 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== head card ===
+total 32
+drwxr-xr-x    2 root     root         16384 Dec  1 10:33 .
+drwxr-xr-x   14 root     root         16384 Dec  1 11:52 ..
+count=0
+=== any new files on head card ===
+=== Clog capture window ===
+/main/capturesettings/exposurecompensation
+/main/capturesettings/shutterspeed
+[m[14:13:04:070 [1;32mINFO[m-]:deal_camera_control_handler[2856]:[0;32;31m----camera_control_handler command 30  info capturetarget=1 ret 0 
+[m[14:13:04:171 [1;32mINFO[m-]:print_widget[1702]:Label: Capture Target
+[m[14:13:04:171 [1;32mINFO[m-]:deal_camera_control_handler[2856]:[0;32;31m----camera_control_handler command 29  info capturetarget ret 0 
+[m[14:13:04:171 [1;32mINFO[m-]:enableCaptureTarget[114]:[0;32;31m----enableCaptureTarget  new target: Memory card status: 0
+[m[14:13:04:171 [1;32mINFO[m-]:enableCaptureTarget[126]:[0;32;31m----enableCaptureTarget  cInfo:capturetarget=1  ret:0  onlyJpg:1 
+[m[14:13:04:340 [1;32mINFO[m-]:updateCaptureInfo[622]:[0;32;31m----shutter speed  0.000000  
+[m[m[14:23:14:828 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg success; msg_id [65538] type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/
+[m[spc_ipc_message_handler]     [1;33m--- spc_ipc_message_handler --- type: 4 command: 264  data: state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0002.jpg;c:-1   --_is
+[m[14:23:14:828 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[264],val[state:1;/app/sd/normal/SP_0002.jpg]
+[m[m[14:23:14:828 [1;32mINFO[m-]:captureImage[1485]:[0;32;31m----will captureImage status:1  focus:-1000  sPath:/app/sd/normal/SP_0002.jpg
+[m[14:23:17:725 [1;32mINFO[m-]:numOfCaptureImage[3018]:----numOfCaptureImage  2
+[m[14:23:17:725 [1;32mINFO[m-]:capture_image[3076]:----capture
+[m[14:23:17:755 [1;32mINFO[m-]:capture_image[3092]:---- will CAPTURE_IMAGE  
+[libgphoto2] gp_camera_capture: enter camera=0x3851b0 type=0 path=0xb68de6fc context=0x387e08
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=0 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+[stage2] extra-capture count=1 primary delivered but 1 companion(s) of the same exposure were NOT requested by any consumer -- pgphoto never calls gp_camera_get_extra_capture_
+[stage2] extra-capture[0] folder=/ name=K1II8859.DNG
+[m[14:23:56:787 [1;32mINFO[m-]:captureImageEvent[1339]:[0;32;31m----captureImageEvent:0  Path:K1II8859.JPG
+[m[m[14:23:56:787 [1;32mINFO[m-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  0
+[m[14:23:56:887 [1;32mINFO[m-]:capture_image[3164]:----capture end   -39162 ms
+[m[14:23:56:887 [1;32mINFO[m-]:capture_image[3171]:----get file to buffer   0 ms
+[m[14:23:56:888 [1;32mINFO[m-]:capture_image[3176]:----capture out    
+[m[14:23:56:889 [1;32mINFO[m-]:captureImage[1579]:[0;32;31m----captureImage ret -110  p:   ; 
+[m[14:23:56:889 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[264],val[state:-110;/app/sd/normal/SP_0002.jpg]

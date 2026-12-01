@@ -1,0 +1,14 @@
+{
+  "expected_exposure_s": null,
+  "expected_files": 1,
+  "files": [],
+  "mode_after": null,
+  "mode_before": null,
+  "rc": 1,
+  "reason": "states=[1, -1005] files=[]",
+  "requested_bulb_s": null,
+  "resolved_shutter_label": null,
+  "resolved_shutter_s": null,
+  "status": "fail",
+  "verdict": "terminal-state:-1005"
+}

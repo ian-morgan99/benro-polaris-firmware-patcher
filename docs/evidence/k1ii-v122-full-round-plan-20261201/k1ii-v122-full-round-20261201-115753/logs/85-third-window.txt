@@ -1,0 +1,15 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+[m[14:06:45:002 [1;32mINFO[m-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  -115
+[m[14:06:45:003 [1;32mINFO[m-]:captureImage[1579]:[0;32;31m----captureImage ret -115  p:   ; 
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=0 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+[stage2] extra-capture count=1 primary delivered but 1 companion(s) of the same exposure were NOT requested by any consumer -- pgphoto never calls gp_camera_get
+[stage2] extra-capture[0] folder=/ name=K1II8859.DNG
+[m[14:23:56:787 [1;32mINFO[m-]:captureImageEvent[1339]:[0;32;31m----captureImageEvent:0  Path:K1II8859.JPG
+[m[m[14:23:56:787 [1;32mINFO[m-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  0
+[m[14:23:56:887 [1;32mINFO[m-]:capture_image[3164]:----capture end   -39162 ms
+[m[14:23:56:887 [1;32mINFO[m-]:capture_image[3171]:----get file to buffer   0 ms
+[m[14:23:56:889 [1;32mINFO[m-]:captureImage[1579]:[0;32;31m----captureImage ret -110  p:   ; 
