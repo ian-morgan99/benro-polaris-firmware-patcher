@@ -1,0 +1,12 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== our loader preview lines ===
+      1 [stage2] K-1 II preview ret=0 elapsed_ms=1797 next_interval_s=2
+=== code 291 in Mlog (what app sends) ===
+      6 code[291],val[state:0;ret:0;
+      4 code[291],val[state:1;ret:0;
+      3 code[291],val[state:0;
+      3 code:291;val:state:0;
+      2 code[291],val[state:1;
+      2 code:291;val:state:1;
+=== start-PC-LV count now ===
+1

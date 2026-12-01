@@ -237,7 +237,143 @@ to #377 (stopping live view when nobody watches) because there is no reliable st
 intermittently under repeated polling. Not chased; recorded as a separate observation, since
 a client seeing periodic 403s would show gaps.
 
-## 10. Probe bugs of mine — recorded so they are not re-read as device faults
+## 11. Live view *is* requested with code 291, and a reconnect starts it — operator's mechanism confirmed
+
+My §8 note that "the WebUI never sends code 291" needs correcting for this build. Searching
+every log generation (`logs/62-preview-trigger.txt`, `logs/63-preview-interval.txt`):
+
+```text
+Mlog_000001.log 291_hits=0
+Mlog_000002.log 291_hits=0
+Mlog_000003.log 291_hits=20
+Clog_000003.log 291_hits=10
+
+code[291],val[state:0;ret:0;   x6
+code[291],val[state:1;ret:0;   x4
+code[291],val[state:0;         x3   (requests)
+code[291],val[state:1;         x2   (requests)
+```
+
+So the app does send 291 with both `state:1` and `state:0`, and the head answers `ret:0`.
+#376's claim is about the **Astro Web UI**, not Benro Connect — those are different clients,
+and this run only exercised Benro Connect. Recorded so #376 is not closed on this evidence.
+
+**The operator's reported mechanism is visible in the log.** The single `start-PC-LV` in
+`Clog_000003.log` is immediately preceded by a connect announcement (`logs/62-preview-trigger.txt`):
+
+```text
+[..]:send_ipc_msg_retry[80]:------SP_sendMsg success; code[282],val[format:3;]
+[..]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+[..]:recv_ipc_msg[129]:------ recv_ipc_msg success; code[265],val[-100]
+[spc_ipc_message_handler] --- spc_ipc_message_handler --- type: 1 command: 266  data: -100  --_isInit 1
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (18027 bytes, 18 attempts, 572 ms).
+[stage2] K-1 II preview ret=0 elapsed_ms=1797 next_interval_s=2
+```
+
+Preview starts right after `connected:1`, which is exactly what the operator describes on the
+iPad: disabling live view is undone by the reconnect, and the app then dies. Note the first
+frame needed **18 attempts / 572 ms** to appear, and the loader call took 1797 ms — warm-up is
+expensive even when it succeeds.
+
+Caveat before this is called a fix target: `start-PC-LV` appears **once** in the whole log
+while `connected:1` fires 242 times. So a connect announcement does not *always* restart
+preview. What triggers the one restart that did happen is not established, and I am not
+claiming "every reconnect re-enables live view" — only that the single observed restart
+followed a connect announcement.
+
+## 12. Our preview throttle is **not** the cause of the 6.1 s frame cost
+
+`container/stage2_loader.c` has an on-demand preview gate with an adaptive K-1 II cadence
+(lines ~713–715, ~860–895):
+
+```c
+#define STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT 2
+#define STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_K1II_SECS    8
+```
+
+On a slow or failed call it switches to the 8 s cadence and re-anchors
+`g_pentax_preview_last_fetch` to the call's **completion** time, which would serialise
+fetches behind the whole previous fetch. That looked like the obvious cause of the measured
+6041–6236 ms per frame. It is not:
+
+```text
+=== next_interval_s flips across all Clogs ===
+Clog_000001.log
+Clog_000002.log
+Clog_000003.log       1 next_interval_s=2
+```
+
+The flip to 8 s **never happened** — the only line ever emitted says `next_interval_s=2`, and
+the call it describes took 1797 ms, which is under the 2 s threshold so `prompt` stayed true.
+And gate refusals during the entire probe window: **1** (`logs/65-gate-during-probe.txt`).
+
+So with the gate at 2 s and effectively never refusing, fetches still cost ~6.1 s. The PTP
+work itself is fast — `get-frame returned 0x2001 (~30 KB, 1 attempt, 2–10 ms)`. The time is
+inside `g_real_gp_camera_capture_preview` and outside the frame grab: candidates are the
+per-process vendor-mode enable/disable round-trips measured at ~2.03 s on 2026-11-27, plus
+session handling. **Not located; not attributed.** Anyone tempted to tune
+`STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS` to fix live view should stop — this measurement
+says that knob is not the limiter here.
+
+## 14. Capture: first fully attributable failure on this rig — the **camera** refuses, storage full
+
+WBS-04.6 earlier returned `UNKNOWN` with `state:-1005`. A direct bounded shot produced a
+different, much more informative result (`layer-b/70-shot-attempt.txt`,
+`logs/70-capture-after.txt`):
+
+```text
+TX 1&264&4&state:1;bulb:0;c:-1;#
+RX 264@state:1        -> lifecycle [1]
+RX 264@state:-115     -> TERMINAL-FAILURE
+```
+
+The correlated Clog window gives the whole chain, in order:
+
+```text
+captureImage[1485]: will captureImage status:1 focus:-1000 sPath:/app/sd/normal/SP_0001.jpg
+updateCaptureInfo[622]: shutter speed 0.000000
+numOfCaptureImage[3018]: numOfCaptureImage 2
+capture_image[3092]: will CAPTURE_IMAGE
+[libgphoto2] gp_camera_capture: enter ...
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=0 output_pending=0
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x200c
+[pentax-recovery] path=initiate reason=initiate-not-confirmed ptp=0x200c gp=-8
+                  action=do-not-replay-initiate; resolve-ambiguous-output-before-next
+Pentax InitiateCapture was not confirmed (PTP 0x200c, GP -8); do not replay it.
+[stage2] capture-outcome=storefull ret=-8 -> -115 (GP_ERROR_NO_SPACE) -- pgphoto drops
+         unmapped error codes and would report success (issue #181)
+capture_image[3096]: ARG_CAPTURE_IMAGE -115
+send_ipc_msg: code[264],val[state:-115;/app/sd/normal/SP_0001.jpg]
+```
+
+What this establishes, cleanly:
+
+1. **The request reaches our camlib and the camera answers PTP `0x200c` — Store Full.**
+   Preconditions passed (`ptp=0x2001`, 576-byte storage info read OK), so this is not a
+   session or recognition failure. The body itself refuses to shoot.
+2. **Our recovery policy behaved correctly**: `do-not-replay-initiate`,
+   `resolve-ambiguous-output-before-next`. No replay, no second shutter.
+3. **The #181 mapping worked.** `-8` was classified `storefull` and surfaced as `-115`
+   instead of being dropped by pgphoto into a success. Without that fix this would have
+   been reported to the app as a successful shot.
+4. **No file was produced** — `/app/sd/normal` count 0 before and after, and nothing newer
+   than 6 minutes anywhere on the card. Nothing is in an ambiguous state, so no cleanup is
+   owed and nothing was deleted.
+5. `numOfCaptureImage 2` with `companions=1` — dual-format expected, consistent with #392/#362.
+
+**This is a physical precondition, not a firmware defect.** The head's own card has 238 GiB
+free; the Store Full is reported by the **camera body**, which reports `storage:2`. Needs the
+operator to check the K-1 II's SD card (full, absent, or in a slot the body isn't offering).
+Capture remains **BLOCKED** on that, not FAIL-on-code.
+
+Two secondary observations from the same window: `updateCaptureInfo shutter speed 0.000000`
+while the shutter list reports current index 0 (`00-30`) — a readback inconsistency worth
+noting against #235; and `focus:-1000` on the capture request.
+
+## 15. Probe bugs of mine — recorded so they are not re-read as device faults
 
 1. Grepped for `SETPROP` / `0x1016` / `[pentax] boundary=` / `will CAPTURE_IMAGE`. All
    returned zero. Those literals do not exist in this build's Clog. Fixed by sampling line
@@ -251,5 +387,8 @@ a client seeing periodic 403s would show gaps.
 
 ## Not verified — do not record as fixed
 
-Shutter change end-to-end; capture producing a file; AF lens movement; RAW+JPEG delivery;
-live-view lag mechanism; the iPad crash; whether a reconnect re-sends preview start.
+Shutter change end-to-end; AF lens movement; RAW+JPEG delivery; the iPad crash; whether a
+reconnect re-sends preview start; what causes the ~6.1 s per-frame preview cost.
+
+**Capture is BLOCKED, not FAIL-on-code**: the camera returns PTP `0x200c` Store Full. Needs
+the operator to check the body's SD card before capture can be qualified at all.

@@ -1,0 +1,7 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== next_interval_s flips across all Clogs ===
+Clog_000001.log 
+Clog_000002.log 
+Clog_000003.log       1 next_interval_s=2 
+=== all K-1 II preview lines (full) ===
+[stage2] K-1 II preview ret=0 elapsed_ms=1797 next_interval_s=2

@@ -1,0 +1,28 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== card after ===
+total 32
+drwxr-xr-x    2 root     root         16384 Dec  1 10:33 .
+drwxr-xr-x   14 root     root         16384 Dec  1 11:52 ..
+count=0
+=== any new files anywhere on card ===
+=== Clog capture window ===
+[m[m[14:06:44:855 [1;32mINFO[m-]:captureImage[1485]:[0;32;31m----will captureImage status:1  focus:-1000  sPath:/app/sd/normal/SP_0001.jpg
+[m[14:06:44:963 [1;32mINFO[m-]:updateCaptureInfo[622]:[0;32;31m----shutter speed  0.000000  
+[m[14:06:44:966 [1;32mINFO[m-]:numOfCaptureImage[3018]:----numOfCaptureImage  2
+[m[14:06:44:966 [1;32mINFO[m-]:capture_image[3076]:----capture
+[m[14:06:44:997 [1;32mINFO[m-]:capture_image[3092]:---- will CAPTURE_IMAGE  
+[libgphoto2] gp_camera_capture: enter camera=0x3851b0 type=0 path=0xb68ad6fc context=0x387e08
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=0 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x200c
+[pentax-recovery] capture=1 path=initiate reason=initiate-not-confirmed ptp=0x200c gp=-8 output_pending=0 action=do-not-replay-initiate; resolve-ambiguous-output-before-n
+Pentax InitiateCapture was not confirmed (PTP 0x200c, GP -8); do not replay it. A fresh strict readiness probe and any ambiguous output recovery are required before a lat
+[stage2] capture-outcome=storefull ret=-8 -> -115 (GP_ERROR_NO_SPACE) -- pgphoto drops unmapped error codes and would report success (issue #181)
+ERROR: Could not capture image.
+ERROR: Could not capture.
+[m[14:06:45:002 [1;32mINFO[m-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  -115
+[m[14:06:45:002 [1;32mINFO[m-]:capture_image[3176]:----capture out    
+[m[14:06:45:003 [1;32mINFO[m-]:captureImage[1579]:[0;32;31m----captureImage ret -115  p:   ; 
+[m[14:06:45:003 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[264],val[state:-115;/app/sd/normal/SP_0001.jpg]

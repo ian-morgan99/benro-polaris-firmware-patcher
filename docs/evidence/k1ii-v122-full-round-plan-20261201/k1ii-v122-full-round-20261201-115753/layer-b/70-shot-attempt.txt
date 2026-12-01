@@ -1,0 +1,13 @@
+2026-12-01T14:06:43Z RX 284@mode:1;state:0;#
+2026-12-01T14:06:44Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;#
+2026-12-01T14:06:44Z CAMERA manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;
+2026-12-01T14:06:44Z RX 292@state:0;#
+2026-12-01T14:06:44Z SHOT shot_timeout=180.0s
+2026-12-01T14:06:44Z TX 1&264&4&state:1;bulb:0;c:-1;#
+2026-12-01T14:06:44Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;#
+2026-12-01T14:06:44Z RX 292@state:0;#
+2026-12-01T14:06:44Z RX 264@state:1#
+2026-12-01T14:06:44Z CAPTURE state=1 lifecycle=[1]
+2026-12-01T14:06:44Z RX 264@state:-115#
+2026-12-01T14:06:44Z CAPTURE state=-115 lifecycle=[1, -115]
+2026-12-01T14:06:44Z TERMINAL-FAILURE state=-115

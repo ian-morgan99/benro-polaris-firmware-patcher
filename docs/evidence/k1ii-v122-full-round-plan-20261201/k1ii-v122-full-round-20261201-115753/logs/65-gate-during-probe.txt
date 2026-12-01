@@ -1,0 +1,5 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== gate refusals during probe window 13:47-13:49 ===
+[stage2] camera admission refused: site=102cd4 kind=0 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=23665 owner_tid=24207 depth=1 held_
+=== count ===
+1
