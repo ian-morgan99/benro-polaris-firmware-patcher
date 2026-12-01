@@ -1,0 +1,5 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== all get file to buffer timings ===
+      1 get file to buffer   0 ms
+=== all capture end timings ===
+      1 capture end   -39162 ms

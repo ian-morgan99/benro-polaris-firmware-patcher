@@ -471,6 +471,14 @@ The capture ran 14:23:17 → 14:23:56, which is **+39 s**. pgphoto printed the n
 own elapsed time. Separately, that 39 s is far from the "invariant ~6.1 s" wait documented in
 `k1ii-capture-trace.py`, so that figure does not describe this path either.
 
+### What I cannot claim about the download itself
+
+`get file to buffer   0 ms` looks like an instant refusal rather than a transfer, which would
+fit the re-entrancy theory. **There is no baseline.** Across every Clog on this head there is
+exactly one `get file to buffer` line and exactly one `capture end` line — both from this
+attempt — because no capture has ever completed delivery here. So 0 ms cannot be called
+anomalous, and "the download was refused instantly" remains a hypothesis, not an observation.
+
 ## 16. Probe bugs of mine — recorded so they are not re-read as device faults
 
 1. Grepped for `SETPROP` / `0x1016` / `[pentax] boundary=` / `will CAPTURE_IMAGE`. All
