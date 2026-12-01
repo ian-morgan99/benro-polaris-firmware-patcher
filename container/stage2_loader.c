@@ -2354,8 +2354,175 @@ static int stage2_trace_wait_event(void *camera, int timeout_ms, void *event_typ
     return rc;
 }
 
+/* ------------------------------------------------------------------ *
+ * Capture-delivery retry (docs/issue-capture-delivery-camera-busy.md)
+ *
+ * pgphoto runs an event loop that calls gp_camera_wait_for_event() continuously
+ * while a capture is in flight.  In the matched libgphoto2 core that call is
+ * guarded by CHECK_INIT, which sets camera->pc->used for the WHOLE blocking wait
+ * and only clears it via CAMERA_UNUSED when it returns:
+ *
+ *     libgphoto2/gphoto2-camera.c:196-198  (CHECK_INIT)
+ *         if ((c)->pc->used) return (GP_ERROR_CAMERA_BUSY);
+ *         (c)->pc->used++;
+ *
+ * So any other thread calling a CHECK_INIT-guarded function while the event
+ * thread is parked gets GP_ERROR_CAMERA_BUSY (-110) immediately, with no PTP
+ * traffic at all.
+ *
+ * pgphoto's download path (getImageToBuffer, gpManager.decompiled.c:4365) starts
+ * with gp_camera_folder_list_files() and then calls gp_camera_file_get().  Both
+ * are CHECK_INIT-guarded, so while the event thread is waiting the very first
+ * download call is refused instantly.  That is exactly what the K-1 II logs show:
+ * the exposure succeeds (captureImageEvent:0 Path:K1II8859.JPG), "get file to
+ * buffer" reports 0 ms -- an instant refusal, not a transfer -- captureImage
+ * returns -110, and pgphoto collapses that to -1005 for the app.
+ *
+ * The event thread releases pc->used between polls (pgphoto requests a short
+ * wait each iteration), so a bounded retry lets the download land in one of those
+ * gaps.  Every attempt is a real call into the real core; nothing is synthesised,
+ * and on success the bytes are the camera's own.  Bounded so a genuinely wedged
+ * camera still fails rather than hanging the capture.
+ *
+ * Deliberately NOT applied to gp_camera_capture itself: an initiate retry could
+ * double-expose.  Only read-only download calls are retried.
+ * ------------------------------------------------------------------ */
+#define STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE (-110) /* GP_ERROR_CAMERA_BUSY */
+
+typedef int (*stage2_folder_list_files_fn)(void *camera, const char *folder,
+                                           void *list, void *context);
+typedef int (*stage2_file_get_fn)(void *camera, const char *folder,
+                                  const char *file, int type,
+                                  void *f, void *context);
+
+static stage2_folder_list_files_fn g_real_folder_list_files;
+static stage2_file_get_fn          g_real_file_get;
+
+static int stage2_capture_delivery_retry_enabled(void)
+{
+    const char *e = getenv("STAGE2_CAPTURE_DELIVERY_RETRY");
+    return !e || strcmp(e, "0") != 0;
+}
+
+/* Attempts and spacing.  pgphoto's event loop polls on a ~10 ms cadence, so gaps
+ * open frequently; the defaults cover a full poll cycle several times over while
+ * still bounding the worst case to a couple of seconds. */
+static int stage2_delivery_retry_attempts(void)
+{
+    const char *e = getenv("STAGE2_CAPTURE_DELIVERY_RETRY_ATTEMPTS");
+    int n = e ? atoi(e) : 40;
+    if (n < 1) n = 1;
+    if (n > 200) n = 200;          /* hard bound: <= ~10 s at the default spacing */
+    return n;
+}
+
+static int stage2_delivery_retry_sleep_ms(void)
+{
+    const char *e = getenv("STAGE2_CAPTURE_DELIVERY_RETRY_MS");
+    int n = e ? atoi(e) : 50;
+    if (n < 1) n = 1;
+    if (n > 500) n = 500;
+    return n;
+}
+
+/* Retry a read-only download call while another thread transiently holds the
+ * camera.  Returns the first non-BUSY result, or the last BUSY result once the
+ * budget is exhausted.  `call` is invoked with an opaque context so this stays
+ * plain C -- no closures. */
+static int stage2_retry_on_camera_busy(const char *what,
+                                       int (*call)(void *ctx), void *ctx)
+{
+    int attempts = stage2_delivery_retry_attempts();
+    int sleep_ms = stage2_delivery_retry_sleep_ms();
+    long long started = stage2_monotonic_ms();
+    int rc;
+
+    for (int i = 1; i <= attempts; i++) {
+        rc = call(ctx);
+        if (rc != STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE) {
+            if (i > 1)
+                fprintf(stderr, "[stage2] delivery-retry %s recovered after %d "
+                                "attempt(s) held_ms=%lld ret=%d\n",
+                        what, i, stage2_monotonic_ms() - started, rc);
+            return rc;
+        }
+        if (i < attempts) {
+            struct timespec ts;
+            ts.tv_sec = sleep_ms / 1000;
+            ts.tv_nsec = (long)(sleep_ms % 1000) * 1000000L;
+            nanosleep(&ts, NULL);   /* pc->used is released between event polls */
+        }
+    }
+    fprintf(stderr, "[stage2] delivery-retry %s still CAMERA_BUSY after %d "
+                    "attempt(s) held_ms=%lld -- surfacing -110 unchanged\n",
+            what, attempts, stage2_monotonic_ms() - started);
+    return rc;
+}
+
+struct stage2_list_files_ctx {
+    void *camera; const char *folder; void *list; void *context;
+};
+
+static int stage2_call_folder_list_files(void *vctx)
+{
+    struct stage2_list_files_ctx *c = (struct stage2_list_files_ctx *)vctx;
+    return g_real_folder_list_files(c->camera, c->folder, c->list, c->context);
+}
+
+struct stage2_file_get_ctx {
+    void *camera; const char *folder; const char *file; int type;
+    void *f; void *context;
+};
+
+static int stage2_call_file_get(void *vctx)
+{
+    struct stage2_file_get_ctx *c = (struct stage2_file_get_ctx *)vctx;
+    return g_real_file_get(c->camera, c->folder, c->file, c->type, c->f,
+                           c->context);
+}
+
+static int stage2_shim_gp_camera_folder_list_files(void *camera,
+                                                   const char *folder,
+                                                   void *list, void *context)
+{
+    struct stage2_list_files_ctx ctx;
+    if (!g_real_folder_list_files)
+        return STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE;   /* never fabricate success */
+    ctx.camera = camera; ctx.folder = folder; ctx.list = list; ctx.context = context;
+    return stage2_retry_on_camera_busy("folder_list_files",
+                                       stage2_call_folder_list_files, &ctx);
+}
+
+static int stage2_shim_gp_camera_file_get(void *camera, const char *folder,
+                                          const char *file, int type,
+                                          void *f, void *context)
+{
+    struct stage2_file_get_ctx ctx;
+    if (!g_real_file_get)
+        return STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE;   /* never fabricate success */
+    ctx.camera = camera; ctx.folder = folder; ctx.file = file; ctx.type = type;
+    ctx.f = f; ctx.context = context;
+    return stage2_retry_on_camera_busy("file_get", stage2_call_file_get, &ctx);
+}
+
 static void *stage2_capture_slot_target(const char *name, void *resolved)
 {
+    /* Delivery retry composes at the download boundary. It must NOT early-return:
+     * this function also wires the wait-event trace and the capture guard below,
+     * and disabling one mode must never silently disable the others. */
+    if (stage2_capture_delivery_retry_enabled()) {
+        if (resolved && name && strcmp(name, "gp_camera_folder_list_files") == 0) {
+            g_real_folder_list_files = (stage2_folder_list_files_fn)resolved;
+            fprintf(stderr, "[stage2] delivery-retry: gp_camera_folder_list_files "
+                            "slot -> shim\n");
+            return (void *)&stage2_shim_gp_camera_folder_list_files;
+        }
+        if (resolved && name && strcmp(name, "gp_camera_file_get") == 0) {
+            g_real_file_get = (stage2_file_get_fn)resolved;
+            fprintf(stderr, "[stage2] delivery-retry: gp_camera_file_get slot -> shim\n");
+            return (void *)&stage2_shim_gp_camera_file_get;
+        }
+    }
     if (resolved && name && strcmp(name, "gp_camera_wait_for_event") == 0 &&
         stage2_capture_trace_enabled()) {
         g_real_wait_event = (stage2_wait_event_fn)resolved;
