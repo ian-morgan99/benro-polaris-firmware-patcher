@@ -3219,3 +3219,53 @@ Consequences for the review's own conclusions:
 * "Consolidate rather than keep altering several layers simultaneously" is the
   right call and is what has been done. The next step is diagnostic, not a code
   change: the stock-binary discriminator in #176.
+
+## 2026-12-01 — two driver defects fixed (host-tested, not yet device-qualified)
+
+Both fixes are in the libgphoto2 tree and pass the host suite. Neither has been
+run against a camera on a head, so neither is claimed fixed **in the field**.
+
+### 1. `pc->used` leak wedges the camera after every capture — K-1 II
+
+`gp_camera_get_extra_capture_files()` ran `CHECK_INIT` (`pc->used++`) and
+returned on both paths without `CAMERA_UNUSED`. Once that counter is non-zero,
+every guarded entry point returns `-110` instantly and forever. Our loader calls
+it after every successful capture for issue #362 companion reporting, and the
+gate defaults **on**, so this fired on the ordinary path — not an error path.
+
+This is the root cause of `docs/issue-capture-delivery-camera-busy.md`: the
+exposure succeeds, the file exists on the camera, delivery returns `-110`, and
+unrelated calls (viewfinder, shutter speed, image format/quality) stay refused
+for the rest of the session. It is also why the bounded download retry and the
+wait clamp delivered nothing — neither decrements a counter someone else failed
+to decrement.
+
+Driver commit `b60d0e0a5`. Guard: `tests/test-camera-used-contract.py`, which
+checks the invariant across every guarded function in `gphoto2-camera.c` rather
+than pinning one; verified to fail against the pre-fix source.
+
+### 2. Stale-session recovery deadlock — K-3 III and K-1 II
+
+`pentax_recover_stale_session()` demanded a readable, idle observation *before*
+performing the close/reset/reopen that restores a readable session. A session
+left resident by a killed appliance process answers nothing, so the precondition
+could never be satisfied: the documented remedy and its own precondition were
+mutually exclusive, and the camera stayed dead until a reboot. The same refusal
+line appears in v104 K-1 II, v117 K-1 II and the 2026-11-30 K-3 III rounds.
+
+Driver commit `0c55915d3`. Recovery now distinguishes *unreadable* (state
+unknown) from *positively observed busy*, and proceeds only for the former, only
+when `LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION=1` is set — **default off**,
+so release behaviour is unchanged. Unsafe activity flags, an active exposure, a
+pending transfer candidate, live view in use, an unreadable d035, and any barrier
+armed before the attempt all still refuse. `test-pentax-session` grew 84 → 108
+cases covering both the opt-in path and those refusals.
+
+### Not changed by either fix
+
+- The `-1005` collapse at `SP_SendMsgToApp` (issue #181 class) still discards the
+  real gphoto code. Separate defect, separate fix.
+- `K1II8859.JPG` / `.DNG` remain on the camera's card, undelivered.
+- The flat-battery `0x02fa` refusal near the top of this document is a different
+  cause (an unresponsive body, not a resident session) and is **not** claimed
+  fixed by item 2.
