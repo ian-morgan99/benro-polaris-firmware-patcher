@@ -1,0 +1,5 @@
+--- wifi bssid ---
+*       polaris_d13e86  48:E7:DA:D4:B5:73  wlp8s0 
+--- route ---
+192.168.0.1 dev wlp8s0 src 192.168.0.4 uid 1000 
+    cache 

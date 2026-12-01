@@ -1,0 +1,20 @@
+# liveview-lag-probe 2026-12-01T13:44:31Z host=192.168.0.1 idle=45.0s watch=30.0s
+2026-12-01T13:44:31Z TX 1&292&2&-100#
+2026-12-01T13:44:31Z RX 292@state:0;#
+2026-12-01T13:44:31Z preview_state_before=0
+2026-12-01T13:44:31Z TX 1&291&2&state:1;#
+2026-12-01T13:44:36Z RX 291@state:1;ret:0;#
+2026-12-01T13:44:36Z enabled preview for measurement
+2026-12-01T13:44:37Z clog=/app/sd/system/log/Clog_000003.log offset=3521049
+2026-12-01T13:44:37Z idle window start (no consumer)
+2026-12-01T13:45:22Z idle window end: frames_produced=0 fps_produced=0.00
+2026-12-01T13:45:22Z consumer attached status=501 content_type='text/plain'
+NOTE: not a stream ('text/plain'); timing the single body instead
+2026-12-01T13:45:23Z watch window: frames_produced_by_camera=0 frames_delimited_on_client=0
+VERDICT: OUTCOME UNKNOWN -- only 0 frame boundaries observed; cannot distinguish backlog from pipeline
+2026-12-01T13:45:23Z TX 1&291&2&state:0;#
+2026-12-01T13:45:27Z RX 525@Tempa509ca36200000295a ;#
+2026-12-01T13:45:28Z RX 291@state:0;ret:0;#
+2026-12-01T13:45:28Z TX 1&292&2&-100#
+2026-12-01T13:45:28Z RX 292@state:0;#
+2026-12-01T13:45:28Z preview_restored requested=0 acked=True now=0

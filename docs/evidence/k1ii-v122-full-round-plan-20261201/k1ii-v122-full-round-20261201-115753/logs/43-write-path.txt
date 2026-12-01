@@ -1,0 +1,4 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== did any SET property reach the camlib during the round? ===
+=== pentax boundary / readiness lines ===
+=== capture lifecycle ===

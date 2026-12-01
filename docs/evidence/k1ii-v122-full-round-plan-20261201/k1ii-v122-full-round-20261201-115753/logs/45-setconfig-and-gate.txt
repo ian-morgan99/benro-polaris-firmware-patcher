@@ -1,0 +1,27 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== setCameraConfig configType/ret breakdown ===
+     60 setCameraConfig configType 0  value:<EMPTY> ret -2
+     33 setCameraConfig configType 2  value:<EMPTY> ret -2
+      2 setCameraConfig configType 2  value:<EMPTY> ret -2110
+
+=== stage2 admission refused: sites + held_ms ===
+      2 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=2172
+      1 admission refused: site=102cd4 kind=0 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=3699
+      1 admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4446
+      1 admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=2522
+      1 admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=2401
+      1 admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=2330
+      1 admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=1467
+      1 admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=1340
+      1 admission refused: site=100540 kind=2 owner_site=102ba0 last_owner_kind=1 camera_present=1 owner_held_ms=1080
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=931
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4750
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4648
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4609
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4598
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4482
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4457
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4390
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4356
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4340
+      1 admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 camera_present=1 owner_held_ms=4275

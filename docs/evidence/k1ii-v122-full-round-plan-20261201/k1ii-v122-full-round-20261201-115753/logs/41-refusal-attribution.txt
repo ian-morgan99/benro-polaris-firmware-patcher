@@ -1,0 +1,9 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+Clog=/app/sd/system/log/Clog_000003.log
+--- pentax-write refusing ---
+0
+--- any refusal attribution at all ---
+--- shutter refusal (pre-existing line) ---
+0
+--- stage2 gate refusals ---
+0

@@ -1,0 +1,13 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== get-frame count + rate ===
+316
+--- last 30 get-frame lines with any timestamps ---
+Pentax preview stage get-frame returned 0x2001 (30075 bytes, 1 attempts, 2 ms).
+[mPentax preview stage get-frame returned 0x2001 (31504 bytes, 1 attempts, 10 ms).
+Pentax preview stage get-frame returned 0x2001 (31615 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30215 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30528 bytes, 1 attempts, 2 ms).
+=== preview start/stop events ===
+    262 Pentax preview stage get-frame returned 0x2001 
+     54 [mPentax preview stage get-frame returned 0x2001 
+      1 Pentax preview stage start-PC-LV returned 0x2001.

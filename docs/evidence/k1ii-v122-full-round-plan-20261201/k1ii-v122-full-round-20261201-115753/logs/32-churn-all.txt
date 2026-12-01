@@ -1,0 +1,16 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== Mlog files ===
+-rwxr-xr-x    1 root     root         20250 Dec  1 10:36 /app/sd/system/log/Mlog_000001.log
+-rwxr-xr-x    1 root     root        203864 Dec  1 10:40 /app/sd/system/log/Mlog_000002.log
+-rwxr-xr-x    1 root     root       4003815 Dec  1 12:32 /app/sd/system/log/Mlog_000003.log
+=== churn across ALL Mlogs ===
+/app/sd/system/log/Mlog_000001.log churn=0
+/app/sd/system/log/Mlog_000002.log churn=0
+/app/sd/system/log/Mlog_000003.log churn=0
+=== kernel USB churn (this boot) ===
+usb 1-1.2: new high-speed USB device number 3 using xhci-hcd
+usb 1-1.2: New USB device found, idVendor=25fb, idProduct=0183
+usb 1-1.2: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+usb 1-1.2: Product: PENTAX K-1 Mark II
+usb 1-1.2: Manufacturer: RICOH IMAGING COMPANY, LTD.
+usb 1-1.2: SerialNumber: 7371227

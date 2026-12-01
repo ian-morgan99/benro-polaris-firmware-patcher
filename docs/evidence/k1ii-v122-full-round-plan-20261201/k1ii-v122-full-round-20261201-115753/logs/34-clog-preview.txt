@@ -1,0 +1,54 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== Clog=/app/sd/system/log/Clog_000003.log ===
+--- preview / liveview lines ---
+Pentax preview stage get-frame returned 0x2001 (30783 bytes, 1 attempts, 4 ms).
+Pentax preview stage get-frame returned 0x2001 (30808 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30582 bytes, 1 attempts, 3 ms).
+Pentax preview stage get-frame returned 0x2001 (30619 bytes, 1 attempts, 13 ms).
+Pentax preview stage get-frame returned 0x2001 (30768 bytes, 1 attempts, 3 ms).
+Pentax preview stage get-frame returned 0x2001 (31044 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (31093 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (31349 bytes, 1 attempts, 2 ms).
+[mPentax preview stage get-frame returned 0x2001 (31280 bytes, 1 attempts, 4 ms).
+Pentax preview stage get-frame returned 0x2001 (31324 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30958 bytes, 1 attempts, 3 ms).
+Pentax preview stage get-frame returned 0x2001 (30930 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30741 bytes, 1 attempts, 5 ms).
+Pentax preview stage get-frame returned 0x2001 (30564 bytes, 1 attempts, 3 ms).
+Pentax preview stage get-frame returned 0x2001 (30616 bytes, 1 attempts, 3 ms).
+Pentax preview stage get-frame returned 0x2001 (30630 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30624 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30584 bytes, 1 attempts, 3 ms).
+Pentax preview stage get-frame returned 0x2001 (30624 bytes, 1 attempts, 3 ms).
+[mPentax preview stage get-frame returned 0x2001 (30388 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30185 bytes, 1 attempts, 5 ms).
+Pentax preview stage get-frame returned 0x2001 (30290 bytes, 1 attempts, 6 ms).
+Pentax preview stage get-frame returned 0x2001 (30368 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30443 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (30075 bytes, 1 attempts, 2 ms).
+--- init / reconnect churn ---
+[m[m[12:31:31:005 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:31:41:639 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 
+[m[12:31:41:827 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:31:41:828 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 
+[m[12:31:42:374 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:31:47:911 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:31:58:801 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:31:59:339 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:04:895 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:05:445 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:14:620 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 
+[m[12:32:14:819 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:14:821 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 
+[m[12:32:15:386 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:20:918 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[m[12:32:26:936 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:27:480 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:42:625 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:43:176 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:52:933 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:32:53:477 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:33:08:954 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:33:09:496 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:33:19:683 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 
+[m[12:33:20:226 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:1 

@@ -1,0 +1,31 @@
+# liveview-lag-probe 2026-12-01T13:47:47Z host=192.168.0.1 idle=20.0s watch=40.0s
+2026-12-01T13:47:47Z TX 1&292&2&-100#
+2026-12-01T13:47:47Z RX 292@state:0;#
+2026-12-01T13:47:47Z preview_state_before=0
+2026-12-01T13:47:47Z TX 1&291&2&state:1;#
+2026-12-01T13:47:49Z RX 291@state:1;ret:0;#
+2026-12-01T13:47:49Z enabled preview for measurement
+2026-12-01T13:47:49Z clog=/app/sd/system/log/Clog_000003.log offset=3524316
+2026-12-01T13:47:49Z idle window start (no consumer)
+2026-12-01T13:48:10Z idle window end: frames_produced=0 fps_produced=0.00
+  fetch status=403 bytes=35
+  fetch status=403 bytes=35
+  fetch status=403 bytes=35
+  fetch status=403 bytes=35
+  fetch status=403 bytes=35
+  fetch status=403 bytes=35
+2026-12-01T13:48:51Z watch window: fetches=7 bytes_changed=6 bytes_identical=0 errors=6
+2026-12-01T13:48:51Z frames_produced_by_camera_during_watch=4
+first_fetches_ms=[832, 6159, 6112, 6236, 6041]
+last_fetches_ms=[832, 6159, 6112, 6236, 6041, 6141, 6123]
+mean_fetch_ms=5378 max_fetch_ms=6236
+stale_fraction=0.00
+VERDICT: PIPELINE -- every fetch is slow on its own; the delay is a per-frame cost, not a queue
+2026-12-01T13:48:51Z TX 1&291&2&state:0;#
+2026-12-01T13:48:55Z RX 778@capacity:75;charge:1;#
+2026-12-01T13:48:55Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T13:48:55Z RX 517@yaw:2.949643;pitch:0.875169;roll:-0.004842;#
+2026-12-01T13:48:56Z RX 291@state:0;ret:0;#
+2026-12-01T13:48:56Z TX 1&292&2&-100#
+2026-12-01T13:48:56Z RX 292@state:0;#
+2026-12-01T13:48:56Z preview_restored requested=0 acked=True now=0

@@ -1,0 +1,3 @@
+                       [--bulb-shutter-index BULB_SHUTTER_INDEX]
+                       [--ev-index EV_INDEX] [--shutter-index SHUTTER_INDEX]
+canary-probe.py: error: choose --probe, --shot or --list-shutters

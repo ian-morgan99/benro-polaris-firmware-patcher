@@ -1,0 +1,8 @@
+WBS-04.1 DEVICE_VERIFIED :: pgphoto pids=3, 9090 reachable
+WBS-04.2 DEVICE_VERIFIED :: state after off=0, 0 new get-frame lines in 5 s, unset
+WBS-04.3 CODE_COMPLETE_UNVERIFIED :: frame integrity must be hashed at camera->pgphoto->transport->iOS and the iPad crash reproduced separately; not automatable from the PC side alone. See #147.
+WBS-04.4 FAIL :: applied=[] not-applied=['ev', 'iso', 'shutter'] first_errors={'iso': None, 'ev': 'ret:-6', 'shutter': 'ret:-1'}
+WBS-04.4b UNKNOWN :: a control readback was unavailable, so re-apply cannot be distinguished from an unreadable camera
+WBS-04.5 CODE_COMPLETE_UNVERIFIED :: AF requires a mounted lens and physical observation of focus change; no automated proxy can prove lens movement. Needs the operator to watch the lens while this case runs.
+WBS-04.6 UNKNOWN :: states=['-1005'] files=[]; no complete SP_ output set within the transfer window, cannot attribute
+WBS-04.7 BLOCKED :: not run: Bulb requires --with-bulb. #293 forbids unattended Bulb tests; cancellation is a safety release blocker.

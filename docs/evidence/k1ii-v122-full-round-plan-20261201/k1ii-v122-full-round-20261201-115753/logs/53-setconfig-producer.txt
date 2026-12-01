@@ -1,0 +1,5 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+/app/bin/pgphoto : 0
+/app/lib/stage2/pgphoto.stage2ondisk : 1
+--- exact format string ---
+[0;32;31m----setCameraConfig configType %d  value: %s ret %d 

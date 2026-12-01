@@ -1,0 +1,27 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== code 261 (SP_SET_SHUTTER) in Mlog ===
+     26 code[261],val[s:1;ret:-1;
+     13 code[261],val[s:1;
+     13 code:261;val:s:1;
+      2 code[261],val[s:21;ret:-2110;
+      2 code[261],val[s:11;ret:-6;
+      1 code[261],val[s:21;
+      1 code[261],val[s:11;
+      1 code:261;val:s:21;
+      1 code:261;val:s:11;
+=== SP_SET_SHUTTER OK/FAIL in Clog ===
+=== context around a setCameraConfig ret -2 ===
+
+*** Error ***              
+Choice  not found within list of choices.
+[m[12:45:40:627 [1;32mINFO[m-]:deal_camera_control_handler[2856]:[0;32;31m----camera_control_handler command 31  info iso= ret -2 
+[m[12:45:40:627 [1;32mINFO[m-]:setCameraConfigWithCommand[754]:[0;32;31m----setCameraConfig configType 0  value:  ret -2 
+[m[12:45:40:627 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[258],val[-100ret:-2;]
+---
+
+*** Error ***              
+Choice  not found within list of choices.
+[m[12:45:42:171 [1;32mINFO[m-]:deal_camera_control_handler[2856]:[0;32;31m----camera_control_handler command 31  info iso= ret -2 
+[m[12:45:42:171 [1;32mINFO[m-]:setCameraConfigWithCommand[754]:[0;32;31m----setCameraConfig configType 0  value:  ret -2 
+[m[12:45:42:171 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[258],val[-100ret:-2;]
+---

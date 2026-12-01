@@ -1,0 +1,22 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== what the app SENDS (code 286 request vs response) ===
+[m[12:27:53:886 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:28:24:128 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:28:54:129 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:29:24:377 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:29:54:382 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:30:24:425 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[12:30:54:625 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:31:24:867 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:31:55:026 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:32:25:182 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:32:55:192 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+[m[m[12:33:25:223 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[15]:type:4;code:286;val:
+=== camera state values seen in 286 responses ===
+    210 code:286;val:
+      4 code:286;val:-1
+      5 code:286;val:-100
+=== actual state values ===
+    315 state:1
+    275 state:0
+    157 state:-5

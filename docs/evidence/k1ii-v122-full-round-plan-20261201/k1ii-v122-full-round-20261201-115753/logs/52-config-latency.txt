@@ -1,0 +1,9 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== getCameraConfig ret distribution ===
+    109 getCameraConfig configType 3  ret 0
+     92 getCameraConfig configType 2  ret 0
+     92 getCameraConfig configType 0  ret 0
+     91 getCameraConfig configType 1  ret 0
+     90 getCameraConfig configType 7  ret 0
+=== gaps between consecutive getCameraConfig (ms, last 40) ===
+n=381 min=-7 p50=1 p90=4 max=4

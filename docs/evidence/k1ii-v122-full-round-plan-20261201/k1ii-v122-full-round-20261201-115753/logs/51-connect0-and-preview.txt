@@ -1,0 +1,20 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== connected:0 events and what follows each ===
+[m[10:41:17:001 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |10:41:19 [camera-usb] startup grace: window closed after 3 polls; resuming restart lo
+
+[m[10:43:40:333 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |[m[10:49:47:380 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg suc
+
+[m[11:45:05:254 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |[m[11:45:06:477 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg suc
+
+[m[11:45:32:691 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |[m[11:45:34:383 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg suc
+
+[m[12:05:49:775 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |[m[12:05:49:806 [1;32mINFO[m-]:print_widget[1702]:Label: Image Format|[m[12:05:49
+
+[m[12:30:20:839 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |[m[12:30:21:013 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_
+
+[m[12:30:21:014 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_connected_to_app connected:0 |[m[12:30:21:572 [1;32mINFO[m-]:camera_connected_to_app[1634]:[0;32;31m----camera_
+
+=== PC-LV start events (count + line numbers) ===
+16446
+=== total get-frame after last connect:0 ===
+0

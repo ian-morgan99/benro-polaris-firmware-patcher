@@ -1,0 +1,5 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+ptp2=/app/lib/stage2/libgphoto2/2.5.34/ptp2.so
+19dc0f34062d95e2956dc3df337c4cf9  /app/lib/stage2/libgphoto2/2.5.34/ptp2.so
+1
+pentax-write: refusing write; body reports %s=no (exposure mode %u/%s, capability flags 0x%0

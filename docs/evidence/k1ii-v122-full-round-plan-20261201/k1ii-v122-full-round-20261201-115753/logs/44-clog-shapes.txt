@@ -1,0 +1,33 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+size=3474258
+=== distinct line shapes (strip numbers/hex) ===
+   7354 [m[spc_ipc_message_handler]     [N;Nm--- spc_ipc_message_handler --- type: N command: N  data:    --_isInit N 
+   7346 [m[N:N:N:N [N;NmINFO[m-]:recv_ipc_msg[N]:[N;N;Nm------ recv_ipc_msg success; msg_id [N] type[N],code[N],val[]
+   3822 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N N/N
+   1274 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N N-N
+   1133 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N N
+    984 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N f/N.N
+    820 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N f/N
+    780 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N N.N
+    780 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N -N.N
+    559 [m[spc_ipc_message_handler]     [N;Nm--- spc_ipc_message_handler --- type: N command: N  data: -N   --_isInit N 
+    473 [m[m[N:N:N:N [N;NmINFO[m-]:recv_ipc_msg[N]:[N;N;Nm------ recv_ipc_msg success; msg_id [N] type[N],code[N],val[-N]
+    472 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Readonly: N
+    471 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:-----------------END
+    459 [m[N:N:N:N [N;NmINFO[m-]:getCameraConfig[N]:[N;N;Nm----getCameraConfig configType N  ret N 
+    436 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Type: RADIO
+    390 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N -N
+    262 Pentax preview stage get-frame returned HEX (N bytes, N attempts, N ms).
+    239 on client close..........N 
+    238 [m[N:N:N:N [N;NmINFO[m-]:camera_connected_to_app[N]:[N;N;Nm----camera_connected_to_app connected:N 
+    219 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N manual-N
+    219 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Choice: N color-temp-N
+    169 
+    153 *** Error ***              
+    139 [m[N:N:N:N [N;NmINFO[m-]:print_widget[N]:Current: N
+    124 ----handle_sign_pipe
+    105 [m[N:N:N:N [N;NmINFO[m-]:send_ipc_msg_retry[N]:[N;N;Nm------SP_sendMsg success; id[N] type[N],code[N],val[RD:N;V:N;R:N-N,N-N,N-N,N-N,N-N,N-N,N-N,N-N,N-N,N-N,N-N,N/N,N-N,N/N,N/N,N-N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N/N,N-N,;]
+    102 [stageN] camera admission refused: site=N kind=N owner_site=N last_owner_kind=N generation=N camera_present=N budget=N tid=N owner_tid=N depth=N held_ms=N stolen=N t=N:N:N
+     96 [m[N:N:N:N [N;NmINFO[m-]:getCameraConfig[N]:[N;N;Nm----getCameraConfig from local configType N  ret N 
+     95 [m[N:N:N:N [N;NmINFO[m-]:setCameraConfigWithCommand[N]:[N;N;Nm----setCameraConfig configType N  value:  ret -N 
+     95 [m[N:N:N:N [N;NmINFO[m-]:send_ipc_msg_retry[N]:[N;N;Nm------SP_sendMsg success; id[N] type[N],code[N],val[-Nret:-N;]

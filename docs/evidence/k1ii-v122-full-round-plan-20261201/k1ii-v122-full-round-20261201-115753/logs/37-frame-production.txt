@@ -1,0 +1,2 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+window=60s bytes_grown=0 frames_produced=0 fps_produced=0.00

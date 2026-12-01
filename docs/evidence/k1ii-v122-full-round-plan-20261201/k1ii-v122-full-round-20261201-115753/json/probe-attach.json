@@ -1,0 +1,14 @@
+{
+  "expected_exposure_s": null,
+  "expected_files": null,
+  "files": [],
+  "mode_after": null,
+  "mode_before": null,
+  "rc": 0,
+  "reason": "preflight ok",
+  "requested_bulb_s": null,
+  "resolved_shutter_label": null,
+  "resolved_shutter_s": null,
+  "status": "pass",
+  "verdict": null
+}

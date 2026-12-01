@@ -1,0 +1,6 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+=== code 291 (set preview) traffic ===
+=== code 292 (preview query) count ===
+204
+=== preview state transitions ===
+    204 code:292;val:

@@ -1,0 +1,3 @@
+2026-12-01T12:15:21Z CAMERA manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;
+2026-12-01T12:15:21Z SUMMARY model=pentax k-1 mark ii state=1 photoFormat=1
+2026-12-01T12:15:22Z EXPOSURE_MODE no parsable exposure-mode-raw in the reply (rc=1, cause=usb-busy: pgphoto holds the camera, so gphoto2 could not claim interface 0 (-53); no PTP request was sent); falling back to list-shape heuristic (#206)

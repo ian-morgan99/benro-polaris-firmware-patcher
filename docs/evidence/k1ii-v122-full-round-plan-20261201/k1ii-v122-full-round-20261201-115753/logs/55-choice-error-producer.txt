@@ -1,0 +1,5 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+/app/lib/stage2/libgphoto2.so.6 : 0
+/app/lib/libgphoto2.so.6 : 0
+/app/lib/stage2/pgphoto.stage2ondisk : 1
+--- exact ---

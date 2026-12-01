@@ -1,0 +1,28 @@
+2026-12-01T12:01:11Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T12:01:11Z RX 517@yaw:2.949642;pitch:0.875169;roll:-0.004840;#
+2026-12-01T12:01:16Z RX 778@capacity:52;charge:1;#
+2026-12-01T12:01:16Z RX 775@status:1;totalspace:243992;freespace:243918;usespace:74;#
+2026-12-01T12:01:16Z RX 517@yaw:2.949643;pitch:0.875162;roll:-0.004844;#
+  275 aperture               NO-REPLY (timed out)
+
+refusals in Clog after probe: 0 (delta 0)
+
+VERDICT: 15 parameter read(s) served the -1 sentinel
+  265 iso: no-reply
+  266 white-balance: no-reply
+  267 exposure-compensation: no-reply
+  268 shutter-speed: no-reply
+  275 aperture: no-reply
+  265 iso: no-reply
+  266 white-balance: no-reply
+  267 exposure-compensation: no-reply
+  268 shutter-speed: no-reply
+  275 aperture: no-reply
+  265 iso: no-reply
+  266 white-balance: no-reply
+  267 exposure-compensation: no-reply
+  268 shutter-speed: no-reply
+  275 aperture: no-reply
+# Phase 0 note (2026-12-01T12:01Z)
+config-gate verdict '15 reads served -1 sentinel' was taken with NO camera on the bus
+(canary state:-5). It is a no-camera artifact, NOT a v122 defect. Re-run after attach.

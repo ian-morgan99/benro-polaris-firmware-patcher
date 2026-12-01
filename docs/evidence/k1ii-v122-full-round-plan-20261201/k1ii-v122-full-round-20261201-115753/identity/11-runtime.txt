@@ -1,0 +1,20 @@
+Warning: Permanently added '192.168.0.1' (ECDSA) to the list of known hosts.
+pgphoto_pid=248
+--- maps (stage2/core) ---
+/app/lib/stage2/libgphoto2.so.6
+/app/lib/stage2/libgphoto2_port.so.12
+/app/lib/stage2/libpolaris_stage2.so
+/app/lib/stage2/pgphoto.stage2ondisk
+--- md5 both cores ---
+e3f295b3124396e00d961e159be4f1ea  /app/lib/stage2/libgphoto2.so.6
+e3f295b3124396e00d961e159be4f1ea  /app/lib/libgphoto2.so.6
+230b6fbc8cfe9190022c49d93febac45  /app/lib/stage2/libgphoto2_port.so.12
+230b6fbc8cfe9190022c49d93febac45  /app/lib/libgphoto2_port.so.12
+--- listeners ---
+tcp        0      0 0.0.0.0:9090            0.0.0.0:*               LISTEN      247/polestar_app
+tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN      248/pgphoto.stage2o
+tcp        0      0 0.0.0.0:8090            0.0.0.0:*               LISTEN      654/polaris-httpd
+--- other gphoto clients ---
+  248 root       1:21 /app/lib/stage2/pgphoto.stage2ondisk
+14090 root       0:00 sh -c P=$(cat /var/run/openpolaris-pgphoto.pid 2>/dev/null); echo "pgphoto_pid=$P"; echo "--- maps (stage2/core) ---"; awk "{print \$6}" /proc/$P/maps 2>/dev/null | grep -E "libgphoto2|stage2|usb1" | sort -u; echo "--- md5 both cores ---"; md5sum /app/lib/stage2/libgphoto2.so.6 /app/lib/libgphoto2.so.6 /app/lib/stage2/libgphoto2_port.so.12 /app/lib/libgphoto2_port.so.12 2>/dev/null; echo "--- listeners ---"; netstat -ltnp 2>/dev/null | grep -E ":9090|:8080|:8090" || ss -ltnp 2>/dev/null | grep -E ":9090|:8080|:8090"; echo "--- other gphoto clients ---"; ps | grep -iE "[g]photo|[p]gphoto" 
+14099 root       0:00 grep -iE [g]photo|[p]gphoto
