@@ -67,11 +67,39 @@ close if you want public records, not as open work.
    registry row's `gap` field has been amended to say so.
 3. **Clamp/retry transcripts never persisted** — `/app/Clog.txt` rotated on the 18:02 reboot. Two
    conflicting figures exist in prose (40×50 ms vs 120 attempts/11911 ms). Do not quote either.
+   Neither is recoverable: the clamp was removed from the shipped loader and the surviving source
+   comment (`container/stage2_loader.c`, wait-event tracing section) records only that clamping to
+   100 ms delivered no files on the K-1 II — it does not record attempt counts. The two figures are
+   unreconciled prose from a run whose primary log is gone.
 4. **Experimental loader binaries unrecoverable** — the *binaries* are gone (no hash, no artifact),
    but the source is not lost: `k1ii-v122-full-round-20261201-115753/experiment-source/93a0b7d+dirty.diff`
    is tracked in git, 357 lines. So the experiment is reproducible *from source* but not
    byte-for-byte, because no build inputs or output hashes were recorded.
-5. **Post-install reboot on 2026-11-30 unexplained** (`rig-install-v122-20261130/SUMMARY.md`).
+5. **Post-install reboot on 2026-11-30 unexplained** — **CLOSED 2026-12-02 as structurally
+   unrecoverable, not as solved.** The head has no way to record why it rebooted:
+   - `/sys/fs/pstore` is empty and pstore is not mounted (`mount | grep -c pstore` = 0), so a kernel
+     panic or oops leaves nothing behind;
+   - there is no `/dev/watchdog`, so a forced restart would not be attributable to one;
+   - the boot hook writes `echo "$(date) polaris-astro boot hook"` to stdout only, and
+     `/tmp/polaris-astro-boot.log` currently holds exactly **one** such line — one entry per boot,
+     no history. (`/tmp` is on `ubi0:ubifs` root, so it does survive a reboot; the log simply does
+     not accumulate.)
+   So the Nov 30 20:10 reboot cannot be attributed after the fact by any means available on the
+   device, and the two hypotheses in the v122 summary (boot-time upgrade watcher re-running, or an
+   operator-side action) can neither be confirmed nor eliminated. The first is weakened but not
+   disproved: the serial-log-flood mitigation (`PRINTK_QUIET`, `echo 1 > /proc/sys/kernel/printk`)
+   ships in `container/astro/ondisk/polaris-astro-boot.sh`, entered that file in `7cca8f1b`
+   (2026-10-26) and is present at v122's patcher commit — confirmed live on the head now as
+   `printk = 1`. So the flood mechanism described in `/app/network_telnetd.sh` was already mitigated
+   on Nov 30. That weakens one reboot mechanism; it does not address the upgrade-watcher hypothesis.
+   **Actionable follow-up (not done):** make reboots attributable going forward — append a boot
+   marker with a monotonic counter to persistent storage under `/app/sd/polaris-astro/`, and record
+   whether each boot followed an explicit installer reboot. Without that, every future spontaneous
+   reboot is equally unanswerable.
+   Observation from the v123 install: no spontaneous reboot occurred in ~22 minutes after the kit
+   reboot (boot 04:00:36Z, uptime advanced monotonically to 1308 s by 04:22:23Z; `printk=1`, zero
+   `tdata_psh_info` lines in `dmesg`, HTTP 200 on 8090). That is one clean data point, not a
+   refutation of the Nov 30 event.
 6. **#183 empty-path guard coverage gap** — the *structural* point stands on its own: the guard
    tests `ret == 0` from the real call (`stage2_loader.c:2309`), so a pgphoto that returns success
    without ever entering libgphoto2 gives it nothing to intercept. That is an argument about code,
