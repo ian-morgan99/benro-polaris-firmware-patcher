@@ -239,9 +239,16 @@ dial on **M**, run `scripts/shutter-refusal-layer.py`; dial on **B**, run it aga
 
 **Why per-write sampling is impossible today.** The dump comes from `print_widget[1712]`, not
 per-operation: **2** dumps in all of `Clog_000030.log`, **0** in `/app/Clog.txt`. It cannot be provoked
-either — querying 268, 267, 275, 286, 292, 258 and 257 on 9090 each produced **+0** dumps. So "grep the
-log around the write" does not work, and absence of a dump near a refusal means nothing. Per-write
-correlation needs a stage2 hook logging `exposure-mode-raw` and `Tv-changeable` alongside each traced SET.
+either — querying 268, 267, 275, 286, 292, 258 and 257 on 9090 each produced **+0** dumps, and a
+successful capture (15.2 s, delivered) produced none either: the newest dump before and after was the
+same line, its age advancing exactly by the elapsed wall time while `raw`/`mode`/`Tv-changeable` stayed
+identical. So "grep the log around the write" does not work, and absence of a dump near a refusal means
+nothing. Per-write correlation needs a stage2 hook logging `exposure-mode-raw` and `Tv-changeable`
+alongside each traced SET.
+
+One measurement trap here: comparing `dial_state()` before/after by tuple equality always returns False,
+because the age field changes every call. Compare `(raw, mode, tv)` and check that the age delta equals
+elapsed wall time — that is what distinguishes "same old dump" from "new dump with the same values".
 
 ---
 
