@@ -22,8 +22,18 @@ SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "root@192.168.0.1
 
 
 def clog_lines():
-    out = subprocess.run(SSH + ["grep -ah -- 'setCameraConfig key=' /app/Clog.txt 2>/dev/null | tail -40"],
-                         capture_output=True, text=True, timeout=30).stdout
+    """Traced SET calls across every Clog file, newest last.
+
+    /app/Clog.txt rotates to 0 bytes while new lines land in /app/sd/system/log/Clog_NNNNNN.log, so
+    grepping only Clog.txt returns nothing -- which makes writes that DID reach the driver look like
+    they never left pgphoto (docs/KNOWN-FALSE-ALARMS.md #12). Files are walked oldest-to-newest with
+    `tac` (BusyBox has no `tail -r`) so the trailing lines really are the newest.
+    """
+    cmd = ("strip() { tr -d '\\033' | sed 's/\\[[0-9;]*m//g'; }; "
+           'for f in $(ls -t /app/Clog.txt /app/sd/system/log/Clog_*.log 2>/dev/null | tac); do '
+           '  grep -ahE "setCameraConfig key=" "$f" 2>/dev/null | strip; '
+           'done | tail -40')
+    out = subprocess.run(SSH + [cmd], capture_output=True, text=True, timeout=45).stdout
     return [ln.strip() for ln in out.splitlines() if "setCameraConfig key=" in ln]
 
 
