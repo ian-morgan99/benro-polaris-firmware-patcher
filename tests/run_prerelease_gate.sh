@@ -625,6 +625,29 @@ PY_TESTS=(
     # that PSK findings have no automated remediation yet.
     # Offline-safe: reads the git index and two scripts, no camera, no network, ~2 s.
     tests/test_credential_guard.py
+    # #393: release-fwpkt.sh verified identity in phase 6 and installed the astro
+    # kit in phase 7 under set -euo pipefail. The kit stamp lives on the SD card
+    # and survives a flash, so any fresh flash of a kit-bearing candidate compared
+    # the new firmware against the previous candidate's kit, exited nonzero, and
+    # phase 7 was never reached -- observed installing v121. --defer-kit-check
+    # suppresses only the kit comparison; this pins both halves, because a flag
+    # that silenced the whole verifier would turn a hard gate into a no-op: with
+    # the flag a stale kit must not fail but a firmware/driver mismatch must still
+    # fail, and without it the default stays strict. Runs the shipped
+    # verify-installed-build.sh under real bash with a stub ssh on PATH.
+    # Offline-safe: no device, no network, 0.15 s.
+    tests/test_release_kit_check_ordering.py
+    # #396: test_upload_name_ok() allowed only [A-Za-z0-9._-], so
+    # "IMG_20261129 (1).jpg" -- what a browser saves when the same file is
+    # downloaded twice -- came back 400, and every refusal was text/plain while the
+    # client parsed JSON, so d.error was undefined and the user saw only "Upload
+    # failed." Builds and runs the shipped polaris-httpd on 127.0.0.1 (loopback
+    # only) so the assertions are against the binary we ship, and pins what must
+    # STILL be refused -- param() URL-decodes before validation, so %2F reaches the
+    # check as a literal '/', which is load-bearing for traversal. Skips with a
+    # stated reason if gcc or webui generation is unavailable rather than going
+    # quiet. Offline-safe: no camera, no external network, 0.6 s.
+    tests/test_upload_name_acceptance.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
