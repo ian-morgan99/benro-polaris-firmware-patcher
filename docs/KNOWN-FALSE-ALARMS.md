@@ -149,6 +149,32 @@ Related: `/app/Clog.txt` rotates to 0 bytes while new lines land in `/app/sd/sys
 (pgphoto's fd 2 points at `/app/Clog.txt`). Count trace lines across **all** Clog files; counting only
 `Clog.txt` returns 0 and makes a write that did reach the driver look like it never left pgphoto.
 
+## 12. Check `tid=` before trusting a measurement — and one SET is exactly one traced call
+
+The trace prints the calling thread. Verify who is writing before attributing anything:
+
+```bash
+grep -rah -- "setCameraConfig key=" /app/Clog.txt /app/sd/system/log/Clog_*.log \
+  | grep -oE "tid=[0-9]+" | sort | uniq -c | sort -rn
+# and per file, to date them:
+for f in $(ls -t /app/sd/system/log/Clog_*.log | head -4); do
+  echo "$(basename $f) mtime=$(date -r $f +%H:%M) t1448=$(grep -ahc tid=1448 $f)"
+done
+```
+
+Measured 2026-12-02 after the reboot: only `tid=1448` (a pgphoto thread, present in `/proc/<pid>/task`)
+writes — 67 lines in the current log, zero from the other tids. The `tid=18632`/`tid=20755` lines that
+appear in the aggregate come from **pre-reboot pgphoto instances**, not concurrent clients. So current
+measurements are uncontaminated.
+
+Two things this does *not* license:
+- It is **not** proof that concurrent clients caused the earlier `-2110` storm. Those tids are undated
+  relative to my failures, so contention remains a hypothesis. If it recurs, this same per-file `tid=`
+  breakdown is how to test it — and it would line up with Codex's K-3 III admission-owner finding.
+- A single shutter SET produces exactly **one** traced call (verified: `s:5` → all-keys delta 1,
+  key=3-only delta 1). So a window showing more than one is either rotation mid-window or a queued write
+  flushing after the window closed — never fan-out to multiple configTypes.
+
 ---
 
 ## Reconciled camera status, 2026-12-02
