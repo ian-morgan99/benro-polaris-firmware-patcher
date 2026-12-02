@@ -55,24 +55,47 @@ close if you want public records, not as open work.
 1. **v122 registry row** — was absent; `device-identity.py` returned FATAL. **RESOLVED 2026-12-02**:
    row added as CERTIFIED, `device-identity.py --expect-release 6.0.0.54.122` now returns
    `IDENTITY VERIFIED (exit 0)` against the live head.
-2. **Manifests disagree on v122's driver pin** — `astro-candidate-manifest.json` says
-   `276ef74378…`; `release-change-manifest.json` `baseline.libgphoto2_commit` says
-   `089ae66c74…`, which is **v121's** baseline. `install-manifest.json` records none. Recorded in
-   the registry row's `gap` field; should be corrected or explained.
+2. **Manifests disagree on v122's driver pin** — **RESOLVED 2026-12-02: there was no disagreement.**
+   This was my own misreading of the schema. `source.libgphoto2_commit` names the commit that was
+   built; `baseline.libgphoto2_commit` names the *previous* release's pin, which is what
+   `create-release-change-manifest.py` passes to `commit_inventory()` as the ancestor for the
+   "commits since baseline" inventory. Verified across all 11 candidates in `out/`: where a release
+   moved the pin (v107, v109, v117, v119, v122, v123) the two fields differ by exactly one step;
+   where it did not (v108, v113, v114, v118, v121) they are equal. If `baseline` meant "what was
+   built" the inventory would always be empty, and `commit_inventory()` requires baseline to be an
+   ancestor of HEAD — which v121's pin is of v122's. Nothing in the manifests needs correcting; the
+   registry row's `gap` field has been amended to say so.
 3. **Clamp/retry transcripts never persisted** — `/app/Clog.txt` rotated on the 18:02 reboot. Two
    conflicting figures exist in prose (40×50 ms vs 120 attempts/11911 ms). Do not quote either.
-4. **Experimental loader binaries unrecoverable** — no hash, no artifact; reproducible only from
-   `experiment-source/93a0b7d+dirty.diff`.
+4. **Experimental loader binaries unrecoverable** — the *binaries* are gone (no hash, no artifact),
+   but the source is not lost: `k1ii-v122-full-round-20261201-115753/experiment-source/93a0b7d+dirty.diff`
+   is tracked in git, 357 lines. So the experiment is reproducible *from source* but not
+   byte-for-byte, because no build inputs or output hashes were recorded.
 5. **Post-install reboot on 2026-11-30 unexplained** (`rig-install-v122-20261130/SUMMARY.md`).
-6. **#183 empty-path guard coverage gap** — present in v122 but cannot catch pgphoto fabricating
-   success without calling the core (observed once at 00:45: `ret 0` in 1 ms, no `initiate-return`,
-   then `state:5`). Belongs to #391.
+6. **#183 empty-path guard coverage gap** — the *structural* point stands on its own: the guard
+   tests `ret == 0` from the real call (`stage2_loader.c:2309`), so a pgphoto that returns success
+   without ever entering libgphoto2 gives it nothing to intercept. That is an argument about code,
+   verifiable by reading it, and belongs to #391.
+   The specific 00:45 observation attached to it **is not supported by the evidence** — see below.
 
-## New finding from this round's raw logs (not in FINDINGS.md)
-The 00:45 false success is a **distinct** failure mode from the leak: pgphoto returned success
-without ever entering libgphoto2. Our guard checks `ret == 0` from the real call
-(`stage2_loader.c:2309`) and had nothing to intercept. Worth a comment on #391 so it is not
-closed by the leak fix alone.
+## "New finding" retracted — no primary evidence (2026-12-02)
+The 00:45 false success was written up here as a distinct failure mode observed in this round's raw
+logs. It is **not** in the logs. Searching the whole evidence tree:
+
+- `grep -rhoE "capture end +[-0-9]+ ms" docs/evidence/` returns only negative durations
+  (`-39162`, `-12682`, `-10289`, …). There is no positive-duration capture anywhere, so the
+  "`ret 0` in 1 ms" line does not exist.
+- `state:5` appears nowhere in `k1ii-v122-full-round-20261201-115753/logs/`.
+- No file under `docs/evidence/k1ii-v122-full-round-plan-20261201/` contains a `00:4x` timestamp at
+  all; the round's logs run 12:05–14:23. The only `Clog_000045.log` / `Mlog_000045.log` files are in
+  `k3iii-v122-live-20261130/`, a different camera on a different day.
+
+The negative durations that *are* present are the #218 bug, not a fabricated success. The claim was
+almost certainly a misreading of one of those lines. It is recorded here rather than deleted so the
+error is visible if the claim resurfaces.
+
+What survives is the code-level argument in item D6 above, which needs no log to support it. Do not
+post the 00:45 observation to #391.
 
 ## Blast radius, corrected
 `libgphoto2.so.6` md5 `e3f295b3…` is byte-identical in v117 and v122, so the leaking function
