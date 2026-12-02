@@ -1,0 +1,6 @@
+[m[m[21:43:50:986 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[21:43:50:987 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[21:43:50:987 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[21:43:50:987 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:92;charge:1;]
+[m[m[21:43:50:987 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:60889;freespace:54203;usespace:6686;]
+[m[m[21:43:50:989 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:-4.052689;pitch:0.630757;roll:-0.005862;]

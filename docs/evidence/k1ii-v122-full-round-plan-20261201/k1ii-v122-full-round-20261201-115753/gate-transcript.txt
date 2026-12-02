@@ -1,0 +1,34 @@
+=== Polaris pre-release gate (2026-12-01T21:44:21Z) ===
+PASS: container deterministic harness (38 passed)
+PASS: python regression suite (1142 passed)
+PASS: python test-list drift guard (90 suites, all listed)
+PASS: agent host check: scripts/check-agent-sandbox.py (VERDICT=SANDBOX_OK sandbox=enabled prerequisites=present)
+PASS: agent host check: scripts/check-agent-host-config.py (VERDICT=CONFIG_OK pins=present settings=/home/ian/.config/Code - Insiders/User/settings.json,/home/ian/.config/VSCodium/User/settings.json,.vscode/settings.json)
+PASS: code-780 version patch (exact copy, memset length preserved)
+PASS: pgphoto machine-code patch: test_polaris_bulb_dispatch_patch
+PASS: pgphoto machine-code patch: test_polaris_bulb_poll_budget_patch
+PASS: pgphoto machine-code patch: test_polaris_cancel_writer_patch
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_launch_lock
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_restart_lock
+PASS: camera USB supervisor behaviour (restart/absence/quarantine)
+PASS: stage2 init-trace one-shot logic (#297)
+PASS: pentax capture wedge reproduced offline (#175 dead end)
+PASS: no stray bare command lines in tracked shell scripts
+INFO: no --build given; package gates skipped (offline gate only)
+PASS: provenance registry hash check (24 artifact(s) verified against the registry)
+PASS: rig tooling self-test (wait-for-rig.py argv well-formed)
+PASS: rig tooling self-test (capture-shutter-list.py argv well-formed)
+PASS: credential guard (CREDENTIAL GUARD: PASS (1155 tracked files clean))
+SKIP: libgphoto2 capture contract (no --libgphoto2-src supplied) (prerequisite unavailable)
+SKIP: libgphoto2 AF fix #359 (no --libgphoto2-src supplied) (prerequisite unavailable)
+SKIP: libgphoto2 config-name fix #369/#389 (no --libgphoto2-src supplied) (prerequisite unavailable)
+PASS: Bulb cancellation-return diagnostic (cancellation survives cleanup and publication; a failed stop still outranks it)
+SKIP: ARM emulation of Stage-2 (no candidate build directory given) (prerequisite unavailable)
+=== Pre-release gate summary: 20 passed, 0 failed, 4 skipped ===
+Skipped: libgphoto2 capture contract (no --libgphoto2-src supplied) libgphoto2 AF fix #359 (no --libgphoto2-src supplied) libgphoto2 config-name fix #369/#389 (no --libgphoto2-src supplied) ARM emulation of Stage-2 (no candidate build directory given)
+GATE: GREEN — OFFLINE-QUALIFIED only (no package/device gates ran).
+This is NOT device-qualified or release-qualified: the mandatory device install
+hash checks (scripts/o-v17a-autonomous-install.sh verify phase against the
+immutable install-manifest.json) and the physical Benro Connect / Manual / Bulb
+regression remain separate mandatory gates before a release is declared.
+GATE_EXIT=0

@@ -1,0 +1,79 @@
+0.000007 main                        (2): ALWAYS INCLUDE THE FOLLOWING LINES WHEN SENDING DEBUG MESSAGES TO THE MAILING LIST:
+0.000049 main                        (2): gphoto2 2.5.28
+0.000059 main                        (2): gphoto2 has been compiled with the following options:
+0.000060 main                        (2):  + gcc (C compiler used)
+0.000061 main                        (2):  + popt (mandatory, for handling command-line parameters)
+0.000061 main                        (2):  + exif (for displaying EXIF information)
+0.000062 main                        (2):  + cdk (for accessing configuration options)
+0.000062 main                        (2):  + aa (for displaying live previews)
+0.000063 main                        (2):  + jpeg (for displaying live previews in JPEG format)
+0.000063 main                        (2):  + readline (for easy navigation in the shell)
+0.000068 main                        (2): libgphoto2 2.5.34
+0.000069 main                        (2): libgphoto2 has been compiled with the following options:
+0.000069 main                        (2):  + standard camlib set (ptp2 pentax directory)
+0.000070 main                        (2):  + gcc (C compiler used)
+0.000070 main                        (2):  + ltdl (for portable loading of camlibs)
+0.000071 main                        (2):  + EXIF (for special handling of EXIF files)
+0.000073 main                        (2): libgphoto2_port 2.5.34
+0.000074 main                        (2): libgphoto2_port has been compiled with the following options:
+0.000074 main                        (2):  + iolibs: disk libusb1 usbscsi
+0.000075 main                        (2):  + gcc (C compiler used)
+0.000076 main                        (2):  + ltdl (for portable loading of iolibs)
+0.000076 main                        (2):  + EXIF (for vusb)
+0.000077 main                        (2):  + USB (libusb1, for USB cameras)
+0.000077 main                        (2):  + no serial (for serial cameras)
+0.000078 main                        (2):  + no resmgr (serial port access and locking)
+0.000078 main                        (2):  + no ttylock (serial port locking)
+0.000079 main                        (2):  + no lockdev (serial port locking)
+0.000080 main                        (2): CAMLIBS = '/tmp/v122prefix/lib/libgphoto2/2.5.34'
+0.000081 main                        (2): IOLIBS = '/tmp/v122prefix/lib/libgphoto2_port/0.12'
+0.000081 main                        (2): invoked with following arguments:
+0.000082 main                        (2):   --debug
+0.000083 main                        (2):   --debug-logfile=/tmp/k01-wedge.log
+0.000083 main                        (2):   --port
+0.000084 main                        (2):   usbscsi:/dev/sg1
+0.000084 main                        (2):   --camera
+0.000085 main                        (2):   Pentax:K01
+0.000085 main                        (2):   --get-config
+0.000086 main                        (2):   iso
+0.000095 main                        (2): Processing 'port' option ('usbscsi:/dev/sg1')...
+0.000107 gp_port_init_localedir      (2): localedir has been set to /usr/local/share/locale (compile-time default)
+0.000109 gp_port_info_list_load      (2): Using ltdl to load io-drivers from '/tmp/v122prefix/lib/libgphoto2_port/0.12'...
+0.000171 foreach_func                (2): Called for filename '/tmp/v122prefix/lib/libgphoto2_port/0.12/usb1'.
+0.003200 foreach_func                (2): Loaded '' ('^usb:') from '/tmp/v122prefix/lib/libgphoto2_port/0.12/usb1'.
+0.003215 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:008,002') from '/tmp/v122prefix/lib/libgphoto2_port/0.12/usb1'.
+0.003217 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:001,010') from '/tmp/v122prefix/lib/libgphoto2_port/0.12/usb1'.
+0.003218 foreach_func                (2): Loaded 'Universal Serial Bus' ('usb:001,004') from '/tmp/v122prefix/lib/libgphoto2_port/0.12/usb1'.
+0.003219 foreach_func                (2): Called for filename '/tmp/v122prefix/lib/libgphoto2_port/0.12/usbscsi'.
+0.003359 foreach_func                (2): Loaded 'USB Mass Storage raw SCSI' ('usbscsi:/dev/sg0') from '/tmp/v122prefix/lib/libgphoto2_port/0.12/usbscsi'.
+0.003367 foreach_func                (2): Loaded 'USB Mass Storage raw SCSI' ('usbscsi:/dev/sg1') from '/tmp/v122prefix/lib/libgphoto2_port/0.12/usbscsi'.
+0.003371 gp_port_info_list_count     (2): Counting entries (6 available)...
+0.003372 gp_port_info_list_count     (2): 5 regular entries available.
+0.003373 gp_port_info_list_lookup_path(2): Looking for path 'usbscsi:/dev/sg1' (6 entries available)...
+0.003374 gp_port_info_list_get_info  (2): Getting info of entry 4 (6 available)...
+0.003378 gp_camera_set_port_info     (2): Setting port info for port 'USB Mass Storage raw SCSI' at 'usbscsi:/dev/sg1'...
+0.003404 gp_port_set_settings        (2): Setting settings...
+0.003412 gp_settings_path            (2): Creating gphoto config directory ('/home/ian/.config/gphoto')
+0.003427 load_settings               (2): Loading settings from file '/home/ian/.config/gphoto/settings'.
+0.003433 gp_setting_set              (2): Setting key 'port' to value 'usbscsi:/dev/sg1' (gphoto2)
+0.003435 gp_settings_path            (2): Creating gphoto config directory ('/home/ian/.config/gphoto')
+0.003436 save_settings               (2): Saving 3 setting(s) to file "/home/ian/.config/gphoto/settings"
+0.003506 main                        (2): Processing 'model' option ('Pentax:K01')...
+0.003509 gp_port_init_localedir      (2): ignoring late call (localedir value NULL)
+0.003511 gp_init_localedir           (2): localedir has been set to /usr/local/share/locale (compile-time default)
+0.003517 unlocked_gp_abilities_list_load_dir(2): Using ltdl to load camera libraries from '/tmp/v122prefix/lib/libgphoto2/2.5.34'...
+0.003532 foreach_func                (2): Found '/tmp/v122prefix/lib/libgphoto2/2.5.34/pentax'.
+0.003534 foreach_func                (2): Found '/tmp/v122prefix/lib/libgphoto2/2.5.34/ptp2'.
+0.003536 unlocked_gp_abilities_list_load_dir(2): Found 2 camera drivers.
+0.006857 gp_abilities_list_lookup_model [gphoto2-abilities-list.c:669](0): Could not find any driver for 'Pentax:K01'
+0.007120 gp_camera_free              (2): Freeing camera...
+0.007123 gp_port_free                (2): Freeing port...
+0.007124 gp_port_close               (2): Closing port...
+0.007141 gp_filesystem_reset         (2): resetting filesystem
+0.007142 gp_filesystem_lru_clear     (2): Clearing fscache LRU list...
+0.007143 gp_filesystem_lru_clear     (2): fscache LRU list already empty
+0.007144 delete_all_folders          (2): Internally deleting all folders from '/'...
+0.007145 lookup_folder               (2): Lookup folder '/'...
+0.007146 lookup_folder               (2): Found! / is 0x59478d433740
+0.007146 recurse_delete_folder       (2): Recurse delete folder 0x59478d433740//
+0.007147 delete_all_files            (2): Delete all files in folder 0x59478d433740//

@@ -51,5 +51,27 @@ int main(void)
     assert(native_claim_from(STAGE2_CONFIG_WAIT_RETURN, 1) == 0);
     assert(atomic_load(&native_gate.owner_kind) == STAGE2_CAMERA_CONFIG);
     native_set_camera_status(0);
+
+    /* STAGE2_NATIVE_GATE=0 is an ATTRIBUTION DIAGNOSTIC, not a fix.  It must be
+     * default-on (a release build never changes gate behaviour), and when
+     * disabled it must skip the claim without corrupting gate state -- otherwise
+     * toggling it on a live head could leave a phantom lease behind. */
+    assert(native_gate_enabled() == 1);
+    setenv("STAGE2_NATIVE_GATE", "0", 1);
+    assert(native_gate_enabled() == 0);
+    /* With the gate disabled, wait-camera-idle admits unconditionally... */
+    assert(native_wait_camera_idle(1) == 0);
+    /* ...and claims nothing: no owner is recorded. */
+    assert(atomic_load(&native_gate.owner_tid) == 0);
+    /* Releasing with nothing claimed is a no-op, not corruption. */
+    native_set_camera_status(0);
+    assert(atomic_load(&native_gate.owner_tid) == 0);
+    unsetenv("STAGE2_NATIVE_GATE");
+    assert(native_gate_enabled() == 1);
+    /* Any other value keeps the gate on -- only the literal "0" disables it. */
+    setenv("STAGE2_NATIVE_GATE", "off", 1);
+    assert(native_gate_enabled() == 1);
+    unsetenv("STAGE2_NATIVE_GATE");
+    puts("PASS: native gate kill-switch is default-on and state-safe when disabled");
     return 0;
 }

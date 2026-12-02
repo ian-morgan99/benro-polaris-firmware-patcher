@@ -135,6 +135,23 @@ int main(void)
     setenv("STAGE2_CAPTURE_DELIVERY_RETRY", "1", 1);
     assert(stage2_capture_delivery_retry_enabled() == 1);
 
+    /* 5b. The DEFAULT is now OFF.  Hardware disproved the premise this retry was
+     *     built on (K-1 II, 2026-12-01): with a 120-attempt / 11911 ms budget the
+     *     download was still refused -110 in <1 ms every time, and a task dump
+     *     taken mid-starvation showed no thread blocked in USB I/O -- pgphoto's
+     *     ipc_msg_loop was state=R wchan=0, spinning while holding pc->used.  A
+     *     sleep-retry cannot beat that, so shipping it on by default would only
+     *     turn an instant failure into a ~2 s stall per capture.  Lock the default
+     *     down so a future edit cannot silently re-enable a proven no-op. */
+    unsetenv("STAGE2_CAPTURE_DELIVERY_RETRY");
+    assert(stage2_capture_delivery_retry_enabled() == 0);
+    { void *t5b = (void *)&fake_folder_list_files;
+      assert(stage2_capture_slot_target("gp_camera_folder_list_files", t5b) == t5b);
+      assert(stage2_capture_slot_target("gp_camera_file_get", t5b) == t5b);
+      printf("PASS: delivery-retry is default-off (hardware-disproved premise)\n"); }
+    setenv("STAGE2_CAPTURE_DELIVERY_RETRY", "1", 1);
+    assert(stage2_capture_delivery_retry_enabled() == 1);
+
     /* 6. Fail-closed: with no real function resolved, never fabricate success. */
     { stage2_folder_list_files_fn saved = g_real_folder_list_files;
       g_real_folder_list_files = NULL;

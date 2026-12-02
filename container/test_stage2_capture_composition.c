@@ -29,10 +29,11 @@ static int fake_capture(void *camera, int type, void *path, void *context)
     return core_result;
 }
 
+static int last_wait_timeout = -1;
 static int fake_wait(void *camera, int timeout, void *type, void **data, void *context)
 {
     assert(camera == expected_camera && context == expected_context);
-    assert(timeout == 3000);
+    last_wait_timeout = timeout;
     *(int *)type = 2;
     *data = &core_path;
     errno = EAGAIN;
@@ -143,7 +144,25 @@ int main(void)
         core_result = i ? -10 : 0;
         assert(wait(&camera, 3000, &type, &data, &context) == core_result);
         assert(errno == EAGAIN && type == 2 && data == &core_path);
+        /* Tracing must pass the caller's timeout through UNMODIFIED.  A wait
+         * clamp (STAGE2_CAPTURE_WAIT_CLAMP_MS) was tried here on 2026-12-01 and
+         * removed: clamping to 100 ms delivered nothing on the K-1 II, so this
+         * slot is observation-only again.  This assertion is what stops a future
+         * edit from quietly turning the trace shim back into a behaviour change. */
+        assert(last_wait_timeout == 3000);
     }
+
+    /* Short polls are suppressed unless they were refused CHECK_INIT.  A -110 on
+     * a 10 ms poll is the instant-refusal event worth keeping, so it must still
+     * be traced -- and still with the caller's timeout untouched. */
+    core_result = -110;
+    {
+        int type = -1;
+        void *data = NULL;
+        assert(wait(&camera, 10, &type, &data, &context) == -110);
+        assert(last_wait_timeout == 10);
+    }
+    core_result = 0;
     puts("PASS: capture composition (32 combinations x 3 shots x 7 scenarios)");
     return 0;
 }

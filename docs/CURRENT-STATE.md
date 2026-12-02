@@ -1,5 +1,103 @@
 # Current repository state
 
+**K-1 II on v122 — capture delivery: no fix shipped; leading hypothesis is a stuck
+`pc->used` counter, not a transient holder. 2026-12-01.** Authoritative record:
+`docs/evidence/k1ii-v122-full-round-plan-20261201/k1ii-v122-full-round-20261201-115753/HANDOVER.md`.
+Issue: `docs/issue-capture-delivery-camera-busy.md`.
+
+What is settled: the device is restored to published v122 **byte-for-byte** (all nine runtime
+components match the registered build output; see HANDOVER §1). The failing producer is pinned
+to pgphoto `getImageToBuffer` (`0x100748`), which returns silently when
+`gp_camera_folder_list_files` fails. pgphoto is **not** the regression — only 33 bytes differ
+from working v110, all in our own patch regions. The core that owns the guard is byte-identical
+between working and broken builds.
+
+What was **disproved today**: the delivery retry (`93a0b7d`) and a wait-clamp were both built on
+the premise that another thread holds `camera->pc->used` and releases it between event-loop
+polls. Both were run directly on the head; neither delivered a file. The vendor's own control flow
+refutes that premise: `gp_camera_wait_for_event` and `gp_camera_capture` both **return** (running
+`CAMERA_UNUSED`) before delivery runs, so there is no open outer guarded call to wait out.
+
+A follow-up reading claimed the opposite — self-reentrancy, because two traces shared one tid —
+and that inference is **retracted**: a trace tid is the *caller's*, and `pc->used` records no
+owner, so tid-only evidence cannot name a holder (HANDOVER §10).
+
+What the persisted logs do support: `-110` on an unrelated guarded call ~9 minutes after the
+delivery failure (`updateCameraViewFinder`, 14:32:42, `logs/90-delivery-window.txt`). That refusal
+is provably the core's, not ours: our admission gate never calls into libgphoto2 at all (so it
+cannot produce a `-110` in either setting of `STAGE2_NATIVE_GATE`), and none of the three shims
+that *can* synthesize `-110` — preview, `gp_camera_init`, `get_single_config`'s empty-choice
+rejection — is on that path. A guard still refusing nine minutes later fits a counter that never
+decrement­ed, and explains why sleeping and retrying are both useless.
+
+Repo state after reconciliation: the wait-clamp is **removed**; the delivery retry and the gate
+kill-switch remain as **default-off diagnostics** with their false-premise comments corrected;
+`STAGE2_CAPTURE_TRACE` tracing passes the caller's timeout through unmodified. No release path
+enables any of these variables. Offline gate GREEN (20 passed, 0 failed, 4 prerequisite skips) —
+package invariants only, **not** device-qualified.
+
+Not ready to build: v122 is absent from `docs/component-identity.json` (`device-identity.py`
+exits 4), and what leaves `pc->used` non-zero still needs a default-off enter/exit probe shipped
+as a registered FwPkt. **Direct modification of `/app` is research, not delivery** — today's
+hot-swaps produced no fix and left two unregistered binaries on the head.
+
+**K-3 III on v122: camera path DEAD, control plane healthy — 2026-11-30 22:06–22:22 UTC.**
+Full write-up: `docs/evidence/k3iii-polaris-slow-flakey-20261130/README.md` +
+`FINDINGS.md`. Raw device logs (87 files, 60 MB, SHA256SUMS verified,
+credential-redacted) are **PrivateResearch only**, at
+`polaris-evidence/patcher-repo-raw-evidence/docs/evidence/k3iii-polaris-slow-flakey-20261130/`
+— the path mirrors the public one, so any quoted reference resolves by appending
+the same suffix under that prefix.
+
+**Why v122 is far flakier than v94–v115 — the stage2 camera gate, entered in `.115`.**
+`fbfa133a` (2026-11-22) added `native_claim_from`; `.114` (`87032af4`) does **not**
+contain it, `.115`+ all do. So `.114` is the last clean build, matching the
+operator's recollection. The gate was made reentrant with a 120 s lease in `.118`
+(`43147f14`), and **v122 contains that fix** (`git merge-base --is-ancestor
+43147f14 e572f7f6` → YES) — yet v122 on the K-3 III produced **248 config-path
+refusals** (`site=0x100540 kind=2`, 237 of 248) with `held_ms` **p50 49 504 ms,
+p95 112 671 ms, max 119 800 ms** and **105 lease takeovers**. That is ~11× worse
+at the median than v118's 1276–4458 ms. Those refusals are exactly the
+`265/266/267/268/275` parameter reads, queued behind a claim held for most of a
+minute — the 12 s / 45 s client timeouts.
+
+The full plain-English history from v90 to v122, with every error listed, is
+`docs/evidence/k3iii-polaris-slow-flakey-20261130/FULL-TRAIL.md`. The
+repo's own plan (`docs/K1II-ISSUE-PLAN-20261126.md`) states the fix: *"Fix the
+config-read cost and the flicker should collapse with it. Do not tune the gate
+lease/budget to chase the flicker."*
+
+**Correction:** the `key[1003]` send failure is a **symptom, not a broken queue**.
+With **no camera attached** after the reboot, `SP_sendMsg[77] success; key[1003]`
+was observed and `ipcs` showed `qnum=0`, `send_time` advancing. The 201 failures
+began at **21:36:47:833**, 22 s after the last good reply, while the body still
+reported `state:1`; the body was later found to have a **flat battery**, so a
+brown-out is the most economical reading (hypothesis, not a finding). The
+crash-loop (4 × `pgphoto is exit`) and Wi-Fi exhaustion (479 × `tdata_disc_grp`)
+**cleared on reboot** and were aggravators. The SD FAT corruption got **worse**
+across a remount (975 → 1345), so the card needs replacing.
+
+One-line version: gimbal-only reads (`778/775/517/284`) answer in **5–11 ms**;
+every camera-dependent read (`265/266/267/268/275`) **timed out** on both
+`type:1` and `type:2`, and capture failed. Requests were dispatched
+(`recv_ipc_msg` → `spc_ipc_message_handler ... --_isInit 1`) but no reply came
+back, so clients blocked until timeout. Aggravators (crash-loop, Wi-Fi) cleared
+on reboot; SD corruption persists.
+
+Direct CLI with the daemon stopped failed with `OpenSession ... 0x02fa`
+("refusing session close and USB reset"). With a flat battery this is equally
+explained by the body being unresponsive, so it is **not** recorded as a driver
+defect. Not claimed fixed.
+
+Two device-side aggravators, neither of them the cause: **975 → 1345** ×
+`fat_bmap_cluster: request beyond EOF` on `/app/sd` (the log directory itself —
+an empty grep proves nothing here) and **479 → 0** × Wi-Fi `Out of tdata_disc_grp`
+/ `No more free tdata_psh_info` (cleared by the reboot).
+
+Caveat on provenance: `device-identity.py` exits **1** on this build. Component
+MD5s match `installed-with-astro-v117` / `OBSERVED-NOT-PUBLISHED`; `.122` has
+no registry release row. Bytes are accounted for, the release id is not.
+
 ## Open items entering the next session (2026-11-30)
 
 Two items are blocked on **physical access**, not analysis. Report the blocker as *Polaris

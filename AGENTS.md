@@ -2,6 +2,12 @@
 
 These instructions apply to all automated or human-assisted work in this repository.
 
+## Communication rule — short, plain English
+
+Always answer in short, clear English. Lead with the result, then the reason. Prefer bullets over
+paragraphs. No long narration, no restating the question, no filler. State what is proven and what
+is not in one line each. Technical detail goes in the evidence file, not the reply.
+
 ## HARD RULE — never build on device; deploy only by zip and flash
 
 **Nothing is ever compiled, assembled, patched or installed on the Polaris head.** All builds happen

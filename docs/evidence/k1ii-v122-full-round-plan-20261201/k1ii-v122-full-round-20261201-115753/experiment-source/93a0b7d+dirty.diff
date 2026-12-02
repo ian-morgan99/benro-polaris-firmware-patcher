@@ -1,0 +1,357 @@
+diff --git a/container/stage2_loader.c b/container/stage2_loader.c
+index 26a1fba..2089f90 100644
+--- a/container/stage2_loader.c
++++ b/container/stage2_loader.c
+@@ -313,8 +313,23 @@ static int native_claim_from(unsigned site, int budget)
+     return ret;
+ }
+ 
++/* Diagnostic kill-switch (STAGE2_NATIVE_GATE=0).  On the K-1 II the dominant
++ * capture failure is our OWN gate refusing waitCameraIdle: two threads
++ * (ipc_msg_loop tid 1164, sp_async_functi tid 1922) hold claims for 4-5 s while
++ * the caller's budget is only 500/1250 ms, and the 120 s lease never steals in
++ * time.  Admitting unconditionally proves whether the gate -- not the camera --
++ * is what stops an exposure from ever being issued.  Off by default; the release
++ * path is a no-op when nothing was claimed, so this cannot corrupt gate state. */
++static int native_gate_enabled(void)
++{
++    const char *e = getenv("STAGE2_NATIVE_GATE");
++    return !e || strcmp(e, "0") != 0;
++}
++
+ static int native_wait_camera_idle(int budget)
+ {
++    if (!native_gate_enabled())
++        return 0;
+     return native_claim_from((uintptr_t)__builtin_return_address(0), budget);
+ }
+ 
+@@ -2334,22 +2349,72 @@ static int stage2_guarded_gp_camera_capture(void *camera, int type,
+     return ret;
+ }
+ 
++/* ---------------------------------------------------------------------------
++ * Wait-clamp (STAGE2_CAPTURE_WAIT_CLAMP_MS).
++ *
++ * Hardware evidence on the K-1 II (2026-12-01) shows the delivery thread is
++ * refused GP_ERROR_CAMERA_BUSY by the core's own CHECK_INIT, not by our
++ * admission gate: with STAGE2_NATIVE_GATE=0 there were zero "admission refused"
++ * lines and delivery still failed instantly.  CHECK_INIT holds
++ * camera->pc->used for the WHOLE blocking gp_camera_wait_for_event(), and a
++ * /proc/self/task dump taken mid-starvation showed one pgphoto thread parked in
++ * poll_schedule_timeout -- i.e. inside that wait -- while the delivery thread
++ * was refused on every attempt.  pgphoto asks for waits of up to 3000 ms, so
++ * pc->used is held for seconds at a time and a sleep-retry can never land in the
++ * microseconds between polls.
++ *
++ * Clamping the wait shortens each hold instead of trying to dodge it: the core
++ * returns GP_EVENT_TIMEOUT early, pgphoto's loop recomputes its remaining time
++ * and re-requests, so total wall-clock pacing is unchanged while pc->used is
++ * released every clamp interval -- which is exactly the gap the download needs.
++ *
++ * Off by default until proven on hardware.  0 disables.
++ * ------------------------------------------------------------------------- */
+ /* Preserve caller-owned event storage and timeout. Suppress routine short
+  * polls: pgphoto can request an event every 10 ms while awaiting companions. */
+ typedef int (*stage2_wait_event_fn)(void *, int, void *, void **, void *);
+ static stage2_wait_event_fn g_real_wait_event;
+ 
+-static int stage2_trace_wait_event(void *camera, int timeout_ms, void *event_type,
+-                                   void **event_data, void *context)
++/* GP_ERROR_CAMERA_BUSY is -110 in every libgphoto2 release we ship against. */
++#define STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE (-110) /* GP_ERROR_CAMERA_BUSY */
++
++static int stage2_wait_clamp_ms(void)
+ {
++    const char *e = getenv("STAGE2_CAPTURE_WAIT_CLAMP_MS");
++    int n = e ? atoi(e) : 0;
++    if (n < 0) n = 0;
++    if (n > 500) n = 500;
++    return n;
++}
++
++/* One shim does both jobs so they compose: clamp the blocking wait, then trace
++ * it.  Clamping is what actually opens a gap in camera->pc->used; tracing is what
++ * proves the gap was used. */
++static int stage2_shim_wait_event(void *camera, int timeout_ms, void *event_type,
++                                  void **event_data, void *context)
++{
++    int clamp = stage2_wait_clamp_ms();
++    int requested = timeout_ms;
++    if (clamp > 0 && timeout_ms > clamp)
++        timeout_ms = clamp;
++
+     long long start = stage2_monotonic_ms();
+     int rc = g_real_wait_event(camera, timeout_ms, event_type, event_data, context);
+     int saved_errno = errno;
+     long long end = stage2_monotonic_ms();
+-    if (timeout_ms >= 250 || end - start >= 250)
+-        fprintf(stderr, "[stage2-trace] wait-event pid=%ld camera=%p start_ms=%lld "
+-                        "end_ms=%lld requested_ms=%d ret=%d\n",
+-                (long)getpid(), camera, start, end, timeout_ms, rc);
++    /* tid distinguishes the event thread from the delivery thread: on the K-1 II
++     * both were traced on the SAME tid (1176), which is what ruled out
++     * event-loop-vs-download contention and pointed at ipc_msg_loop instead.
++     * A ret=-110 here means this thread was refused CHECK_INIT, i.e. some other
++     * thread already holds camera->pc->used.  Tracing is gated at call time so a
++     * clamp-only install (STAGE2_CAPTURE_TRACE unset) changes the wait without
++     * emitting per-poll noise. */
++    if (stage2_capture_trace_enabled() &&
++        (requested >= 250 || end - start >= 250 || rc == STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE))
++        fprintf(stderr, "[stage2-trace] wait-event pid=%ld tid=%d camera=%p start_ms=%lld "
++                        "end_ms=%lld requested_ms=%d used_ms=%d ret=%d\n",
++                (long)getpid(), (int)syscall(SYS_gettid), camera, start, end,
++                requested, timeout_ms, rc);
+     errno = saved_errno;
+     return rc;
+ }
+@@ -2386,8 +2451,14 @@ static int stage2_trace_wait_event(void *camera, int timeout_ms, void *event_typ
+  *
+  * Deliberately NOT applied to gp_camera_capture itself: an initiate retry could
+  * double-expose.  Only read-only download calls are retried.
++ *
++ * HARDWARE DISPROOF (K-1 II, 2026-12-01): the "releases pc->used between polls"
++ * assumption is FALSE on this rig.  A 120-attempt / 11911 ms budget still got
++ * -110 in <1 ms every time; wait_for_event and folder_list_files were traced on
++ * the SAME tid (1176); and a task dump showed no thread in USB I/O -- only
++ * ipc_msg_loop state=R wchan=0, spinning while holding pc->used.  So this retry
++ * is a no-op here and is now default-off; see the issue doc for the full chain.
+  * ------------------------------------------------------------------ */
+-#define STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE (-110) /* GP_ERROR_CAMERA_BUSY */
+ 
+ typedef int (*stage2_folder_list_files_fn)(void *camera, const char *folder,
+                                            void *list, void *context);
+@@ -2398,10 +2469,21 @@ typedef int (*stage2_file_get_fn)(void *camera, const char *folder,
+ static stage2_folder_list_files_fn g_real_folder_list_files;
+ static stage2_file_get_fn          g_real_file_get;
+ 
++/* DEFAULT OFF.  This retry was written against a theory that hardware disproved
++ * on the K-1 II on 2026-12-01 (see docs/issue-capture-delivery-camera-busy.md).
++ * With STAGE2_CAPTURE_DELIVERY_RETRY_ATTEMPTS=120 / _MS=100 the download call was
++ * still refused -110 in <1 ms on all 120 attempts (held_ms=11911), and a
++ * /proc/self/task dump taken mid-starvation showed NO thread blocked in USB I/O:
++ * pgphoto's ipc_msg_loop (tid 1164) was state=R wchan=0 -- spinning in userspace
++ * inside a guarded call, so camera->pc->used never drops.  Sleeping cannot beat
++ * that; the retry only converts an instant failure into a ~2 s stall.  Kept as
++ * an opt-in diagnostic (=1) because it is correct for the transient case and
++ * costs nothing when off.
++ */
+ static int stage2_capture_delivery_retry_enabled(void)
+ {
+     const char *e = getenv("STAGE2_CAPTURE_DELIVERY_RETRY");
+-    return !e || strcmp(e, "0") != 0;
++    return e && strcmp(e, "0") != 0;
+ }
+ 
+ /* Attempts and spacing.  pgphoto's event loop polls on a ~10 ms cadence, so gaps
+@@ -2489,8 +2571,13 @@ static int stage2_shim_gp_camera_folder_list_files(void *camera,
+     if (!g_real_folder_list_files)
+         return STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE;   /* never fabricate success */
+     ctx.camera = camera; ctx.folder = folder; ctx.list = list; ctx.context = context;
+-    return stage2_retry_on_camera_busy("folder_list_files",
+-                                       stage2_call_folder_list_files, &ctx);
++    int rc = stage2_retry_on_camera_busy("folder_list_files",
++                                         stage2_call_folder_list_files, &ctx);
++    if (getenv("STAGE2_CAPTURE_TRACE"))
++        fprintf(stderr, "[stage2-trace] folder_list_files pid=%ld tid=%d camera=%p "
++                        "ret=%d\n",
++                (long)getpid(), (int)syscall(SYS_gettid), camera, rc);
++    return rc;
+ }
+ 
+ static int stage2_shim_gp_camera_file_get(void *camera, const char *folder,
+@@ -2502,7 +2589,12 @@ static int stage2_shim_gp_camera_file_get(void *camera, const char *folder,
+         return STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE;   /* never fabricate success */
+     ctx.camera = camera; ctx.folder = folder; ctx.file = file; ctx.type = type;
+     ctx.f = f; ctx.context = context;
+-    return stage2_retry_on_camera_busy("file_get", stage2_call_file_get, &ctx);
++    int rc = stage2_retry_on_camera_busy("file_get", stage2_call_file_get, &ctx);
++    if (getenv("STAGE2_CAPTURE_TRACE"))
++        fprintf(stderr, "[stage2-trace] file_get pid=%ld tid=%d camera=%p file=%s ret=%d\n",
++                (long)getpid(), (int)syscall(SYS_gettid), camera,
++                file ? file : "(null)", rc);
++    return rc;
+ }
+ 
+ static void *stage2_capture_slot_target(const char *name, void *resolved)
+@@ -2524,9 +2616,9 @@ static void *stage2_capture_slot_target(const char *name, void *resolved)
+         }
+     }
+     if (resolved && name && strcmp(name, "gp_camera_wait_for_event") == 0 &&
+-        stage2_capture_trace_enabled()) {
++        (stage2_capture_trace_enabled() || stage2_wait_clamp_ms() > 0)) {
+         g_real_wait_event = (stage2_wait_event_fn)resolved;
+-        return (void *)&stage2_trace_wait_event;
++        return (void *)&stage2_shim_wait_event;
+     }
+     if (name && strcmp(name, "gp_camera_capture") == 0) {
+         /* All enabled capture modes compose at the same call boundary.
+diff --git a/container/test_stage2_capture_composition.c b/container/test_stage2_capture_composition.c
+index aa7b0ee..91f09e7 100644
+--- a/container/test_stage2_capture_composition.c
++++ b/container/test_stage2_capture_composition.c
+@@ -29,10 +29,11 @@ static int fake_capture(void *camera, int type, void *path, void *context)
+     return core_result;
+ }
+ 
++static int last_wait_timeout = -1;
+ static int fake_wait(void *camera, int timeout, void *type, void **data, void *context)
+ {
+     assert(camera == expected_camera && context == expected_context);
+-    assert(timeout == 3000);
++    last_wait_timeout = timeout;
+     *(int *)type = 2;
+     *data = &core_path;
+     errno = EAGAIN;
+@@ -136,14 +137,43 @@ int main(void)
+     assert(!stage2_capture_slot_target("gp_camera_wait_for_event", NULL));
+     stage2_wait_event_fn wait = (stage2_wait_event_fn)stage2_capture_slot_target(
+         "gp_camera_wait_for_event", (void *)fake_wait);
+-    assert(wait == stage2_trace_wait_event);
++    assert(wait == stage2_shim_wait_event);
+     for (int i = 0; i < 2; i++) {
+         int type = -1;
+         void *data = NULL;
+         core_result = i ? -10 : 0;
+         assert(wait(&camera, 3000, &type, &data, &context) == core_result);
+         assert(errno == EAGAIN && type == 2 && data == &core_path);
++        /* Clamp is unset here, so the caller's timeout must pass through. */
++        assert(last_wait_timeout == 3000);
+     }
++
++    /* The wait clamp composes with tracing: it shortens the blocking wait so the
++     * core releases camera->pc->used sooner (the gap the download needs), while
++     * the trace still records what pgphoto actually asked for.  Trace is turned
++     * off here so these extra calls do not perturb the requested_ms=3000 count
++     * asserted by the shell wrapper; tracing itself is covered by the loop above. */
++    unsetenv("STAGE2_CAPTURE_TRACE");
++    setenv("STAGE2_CAPTURE_WAIT_CLAMP_MS", "100", 1);
++    {
++        int type = -1;
++        void *data = NULL;
++        core_result = 0;
++        assert(wait(&camera, 3000, &type, &data, &context) == 0);
++        assert(last_wait_timeout == 100);
++        /* A wait shorter than the clamp is left alone. */
++        assert(wait(&camera, 10, &type, &data, &context) == 0);
++        assert(last_wait_timeout == 10);
++    }
++    unsetenv("STAGE2_CAPTURE_WAIT_CLAMP_MS");
++    /* Clamp alone (no trace) still installs the shim -- it changes behaviour. */
++    unsetenv("STAGE2_CAPTURE_TRACE");
++    setenv("STAGE2_CAPTURE_WAIT_CLAMP_MS", "50", 1);
++    assert(stage2_capture_slot_target("gp_camera_wait_for_event", (void *)fake_wait)
++           == (void *)&stage2_shim_wait_event);
++    unsetenv("STAGE2_CAPTURE_WAIT_CLAMP_MS");
++    assert(stage2_capture_slot_target("gp_camera_wait_for_event", (void *)fake_wait)
++           == (void *)fake_wait);
+     puts("PASS: capture composition (32 combinations x 3 shots x 7 scenarios)");
+     return 0;
+ }
+diff --git a/container/test_stage2_capture_delivery_retry.c b/container/test_stage2_capture_delivery_retry.c
+index 746cdc3..91f364e 100644
+--- a/container/test_stage2_capture_delivery_retry.c
++++ b/container/test_stage2_capture_delivery_retry.c
+@@ -135,6 +135,23 @@ int main(void)
+     setenv("STAGE2_CAPTURE_DELIVERY_RETRY", "1", 1);
+     assert(stage2_capture_delivery_retry_enabled() == 1);
+ 
++    /* 5b. The DEFAULT is now OFF.  Hardware disproved the premise this retry was
++     *     built on (K-1 II, 2026-12-01): with a 120-attempt / 11911 ms budget the
++     *     download was still refused -110 in <1 ms every time, and a task dump
++     *     taken mid-starvation showed no thread blocked in USB I/O -- pgphoto's
++     *     ipc_msg_loop was state=R wchan=0, spinning while holding pc->used.  A
++     *     sleep-retry cannot beat that, so shipping it on by default would only
++     *     turn an instant failure into a ~2 s stall per capture.  Lock the default
++     *     down so a future edit cannot silently re-enable a proven no-op. */
++    unsetenv("STAGE2_CAPTURE_DELIVERY_RETRY");
++    assert(stage2_capture_delivery_retry_enabled() == 0);
++    { void *t5b = (void *)&fake_folder_list_files;
++      assert(stage2_capture_slot_target("gp_camera_folder_list_files", t5b) == t5b);
++      assert(stage2_capture_slot_target("gp_camera_file_get", t5b) == t5b);
++      printf("PASS: delivery-retry is default-off (hardware-disproved premise)\n"); }
++    setenv("STAGE2_CAPTURE_DELIVERY_RETRY", "1", 1);
++    assert(stage2_capture_delivery_retry_enabled() == 1);
++
+     /* 6. Fail-closed: with no real function resolved, never fabricate success. */
+     { stage2_folder_list_files_fn saved = g_real_folder_list_files;
+       g_real_folder_list_files = NULL;
+diff --git a/docs/CURRENT-STATE.md b/docs/CURRENT-STATE.md
+index 21a55a7..bfb41fa 100644
+--- a/docs/CURRENT-STATE.md
++++ b/docs/CURRENT-STATE.md
+@@ -1,5 +1,62 @@
+ # Current repository state
+ 
++**K-3 III on v122: camera path DEAD, control plane healthy — 2026-11-30 22:06–22:22 UTC.**
++Full write-up: `docs/evidence/k3iii-polaris-slow-flakey-20261130/README.md` +
++`FINDINGS.md`. Raw device logs (87 files, 60 MB, SHA256SUMS verified,
++credential-redacted) are **PrivateResearch only**, at
++`polaris-evidence/patcher-repo-raw-evidence/docs/evidence/k3iii-polaris-slow-flakey-20261130/`
++— the path mirrors the public one, so any quoted reference resolves by appending
++the same suffix under that prefix.
++
++**Why v122 is far flakier than v94–v115 — the stage2 camera gate, entered in `.115`.**
++`fbfa133a` (2026-11-22) added `native_claim_from`; `.114` (`87032af4`) does **not**
++contain it, `.115`+ all do. So `.114` is the last clean build, matching the
++operator's recollection. The gate was made reentrant with a 120 s lease in `.118`
++(`43147f14`), and **v122 contains that fix** (`git merge-base --is-ancestor
++43147f14 e572f7f6` → YES) — yet v122 on the K-3 III produced **248 config-path
++refusals** (`site=0x100540 kind=2`, 237 of 248) with `held_ms` **p50 49 504 ms,
++p95 112 671 ms, max 119 800 ms** and **105 lease takeovers**. That is ~11× worse
++at the median than v118's 1276–4458 ms. Those refusals are exactly the
++`265/266/267/268/275` parameter reads, queued behind a claim held for most of a
++minute — the 12 s / 45 s client timeouts.
++
++The full plain-English history from v90 to v122, with every error listed, is
++`docs/evidence/k3iii-polaris-slow-flakey-20261130/FULL-TRAIL.md`. The
++repo's own plan (`docs/K1II-ISSUE-PLAN-20261126.md`) states the fix: *"Fix the
++config-read cost and the flicker should collapse with it. Do not tune the gate
++lease/budget to chase the flicker."*
++
++**Correction:** the `key[1003]` send failure is a **symptom, not a broken queue**.
++With **no camera attached** after the reboot, `SP_sendMsg[77] success; key[1003]`
++was observed and `ipcs` showed `qnum=0`, `send_time` advancing. The 201 failures
++began at **21:36:47:833**, 22 s after the last good reply, while the body still
++reported `state:1`; the body was later found to have a **flat battery**, so a
++brown-out is the most economical reading (hypothesis, not a finding). The
++crash-loop (4 × `pgphoto is exit`) and Wi-Fi exhaustion (479 × `tdata_disc_grp`)
++**cleared on reboot** and were aggravators. The SD FAT corruption got **worse**
++across a remount (975 → 1345), so the card needs replacing.
++
++One-line version: gimbal-only reads (`778/775/517/284`) answer in **5–11 ms**;
++every camera-dependent read (`265/266/267/268/275`) **timed out** on both
++`type:1` and `type:2`, and capture failed. Requests were dispatched
++(`recv_ipc_msg` → `spc_ipc_message_handler ... --_isInit 1`) but no reply came
++back, so clients blocked until timeout. Aggravators (crash-loop, Wi-Fi) cleared
++on reboot; SD corruption persists.
++
++Direct CLI with the daemon stopped failed with `OpenSession ... 0x02fa`
++("refusing session close and USB reset"). With a flat battery this is equally
++explained by the body being unresponsive, so it is **not** recorded as a driver
++defect. Not claimed fixed.
++
++Two device-side aggravators, neither of them the cause: **975 → 1345** ×
++`fat_bmap_cluster: request beyond EOF` on `/app/sd` (the log directory itself —
++an empty grep proves nothing here) and **479 → 0** × Wi-Fi `Out of tdata_disc_grp`
++/ `No more free tdata_psh_info` (cleared by the reboot).
++
++Caveat on provenance: `device-identity.py` exits **1** on this build. Component
++MD5s match `installed-with-astro-v117` / `OBSERVED-NOT-PUBLISHED`; `.122` has
++no registry release row. Bytes are accounted for, the release id is not.
++
+ ## Open items entering the next session (2026-11-30)
+ 
+ Two items are blocked on **physical access**, not analysis. Report the blocker as *Polaris
+diff --git a/docs/FWPKT-PROVENANCE-CONTRACT.md b/docs/FWPKT-PROVENANCE-CONTRACT.md
+index e6a8069..38147ef 100644
+--- a/docs/FWPKT-PROVENANCE-CONTRACT.md
++++ b/docs/FWPKT-PROVENANCE-CONTRACT.md
+@@ -277,6 +277,7 @@ Three guards make this safe and verifiable:
+ | astro-v95-k1ii-shutter-gate-20261104 (`6.0.0.54.95`) | local build artifact `out/astro-v95-k1ii-shutter-gate-20261104/FwPkt.zip` (NOT yet published to PrivateResearch firmware-packets) | `82cfaa64c4398d9d8a7a2ba638938a30` | `ba74f75f89cafb191502bb39fb1524a6823b881381ba9b78546d5c72d7fd171c` | `37d6545e054bd851da0f4e4d1d31765e` (appfs MD5) | `855f718e515d288adbc7e0ffe8b22b729570e7d8` | patcher [`7d138b9a79efd6c7e156889c914396d5b49e31b9`](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/commit/7d138b9a79efd6c7e156889c914396d5b49e31b9) (`feature/astro-native-platesolve`) | **CANDIDATE — BUILD-ONLY; NOT INSTALLED; PHYSICAL QUALIFICATION PENDING** | Astro candidate on the shared standard camera baseline `397320411a1355f06d21233435e144d24efc4207`, pinning libgphoto2 `855f718e5` (merged PR #144 on `feature/polaris-capture-events`, NOT driver main): the K-1 II shutter write gate (#235) and uncached vendor-property verification (#233/#27). Built 2026-11-04 on a docker host. Pre-release gate: 15 passed / 0 failed / 3 prerequisite skips (the #251 Bulb cancellation-return diagnostic ran against the hash-verified immutable v90 input `8973d948…eaac`); Astro tests: 77 passed / 6 skipped; candidate identity PASS (deployable). **No deployment, reboot, flash, or upload was performed.** EV/WB/drive-mode write re-verification on a K-1 II against this SHA is still outstanding (see V95-ASTRO-TEST-MATRIX rows 10–12); no real-camera or plate-solving qualification is claimed. |
+ | astro-v96-cancel-writer-20261105 (`6.0.0.54.96`) | local build artifact `out/astro-v96-cancel-writer-20261105/FwPkt.zip` (NOT yet published to PrivateResearch firmware-packets) | `d28ef9f9dc56dd4c8ace8fa12d1c2659` | `999cc68c1b824870717c9778dbfd424315a1e1311b228f2c5ca52c25338c04b2` | `85d1fedc31090f2918ac819e6ad8b38f` (appfs MD5) | `3fb26e536ac169e4970d69516a9d45daf62563f5` | patcher [`bf1aad4c1067338b859643b264e7d5cda2b213b9`](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/commit/bf1aad4c1067338b859643b264e7d5cda2b213b9) (`feature/astro-native-platesolve`) | **CANDIDATE — BUILD-ONLY; NOT INSTALLED; PHYSICAL QUALIFICATION PENDING** | Astro candidate on the shared standard camera baseline `397320411a1355f06d21233435e144d24efc4207`, pinning libgphoto2 `3fb26e536` (driver main tip, a verified clean superset of the v94 pin `43dccb81b`). Unlike v95, which pinned `855f718e5` from `feature/polaris-capture-events` and therefore shipped WITHOUT the #251 deferred-Bulb cancellation guard `4fba11d81`, this pin provably contains it (verified by `merge-base --is-ancestor`). New in this build: the pgphoto cancel writer, which sets `glob_cancel` (`0x375e08`) from both stop-capture handlers and clears it at capture start, so the driver's #251 guard is actually reachable -- before it, nothing in pgphoto ever wrote that flag. Built 2026-11-06 on a docker host. Pre-release gate: **18 passed / 0 failed / 3 prerequisite skips** (the #251 Bulb cancellation-return diagnostic ran against the hash-verified immutable v90 input `8973d948…eaac` and PASSed); Astro tests: 78 passed / 5 skipped; candidate identity PASS (deployable). **No deployment, reboot, flash, or upload was performed.** The red-cancel path is still inferred from symbol names, not traced on hardware; no real-camera or plate-solving qualification is claimed. |
+ | astro-v97-liveview-diag-20261106 (`6.0.0.54.97`) | `firmware-packets/6.0.0.54.97--astro-v97-liveview-diag/FwPkt.zip` (ian-morgan99/PrivateResearch, private; artifact commit `9def31dae`) | `abfcd4fc494421757af5bcac88824884` | `66ff8de8bea3845e268e610df2a6c17b1d7508bf3e258c3291b2e259e8560a7c` | `e7c757d06db891037ffd2e0755650afe` (appfs MD5) | `3fb26e536ac169e4970d69516a9d45daf62563f5` | patcher [`5dbd19d81da9b29fa246bc94fb83708d63d496e9`] (`feature/astro-native-platesolve`; the fix commit is `efd733d`, and the tree built was its child `5dbd19d` which adds the change summary. Baseline `bf1aad4c1067338b859643b264e7d5cda2b213b9` = the tree v96 was built from) | **CANDIDATE — BUILD-ONLY; NOT INSTALLED; PHYSICAL QUALIFICATION PENDING** | Astro candidate on the shared standard camera baseline `397320411a1355f06d21233435e144d24efc4207`, re-pinning the identical libgphoto2 commit as v96 — no driver change. One functional change, firmware-side: the stage2 crash handler now classifies a `pc==0` fault by scanning the slot words (async-signal-safe volatile loads) instead of unconditionally asserting the pre-fix unfilled-slot race. Both observed live-view crashes reported `resolved 65/65`, so the old label was wrong and misdirected the investigation (`docs/evidence/liveview-crash-camera-offbus-20261103` section 5). Diagnostic only: no capture or recovery policy changes, and it does not claim to stop the crash — the root cause is still unproven. Verified in the shipped `libpolaris_stage2.so` inside this FwPkt.zip: new marker present, old wording gone. Astro bundle tree hash is byte-identical to v96 (`0493ed42…`), as expected for a firmware-only change. Built 2026-11-06 on a docker host. Pre-release gate: **20 passed / 0 failed / 1 prerequisite skip**; Astro tests: 78 passed / 5 skipped; candidate identity PASS (deployable). **Published to PrivateResearch on 2026-11-06 (commit `9def31dae`); no deployment, reboot, or flash was performed and no camera was attached.** Deferred timed Bulb cancellation (#251) remains NOT fixed — the operator accepted shipping without it. No real-camera or plate-solving qualification is claimed. |
++| astro-v114-kit-identity-stamp-20261119 (`6.0.0.54.114`) | `firmware-packets/6.0.0.54.114--astro-v114-kit-identity-stamp-20261119/FwPkt.zip` (ian-morgan99/PrivateResearch, private) | `4cabbf0974c656b2fd84ebcb9f479839` | `3d1f715c51671129c363a0a36c77db14f11c951c0f16f4ae6808cd46662778a9` | `9fda53bcedfc620d950d90811179ffe4` (appfs MD5) | `4ef07e9209e827a3ab0013edd5ac1f874892c423` | patcher @ `87032af4e2dd376274c5435857c07bd76c76ab72` (`main`) | **PREVIOUSLY INSTALLED; RESTORE CANDIDATE; PHYSICAL QUALIFICATION VARIES BY BODY** | Historical row reconstructed on 2026-12-01 from the byte-identical local and PrivateResearch zip, its generated `RELEASE-IDENTITY.md`, `build-source-provenance.txt`, internal `FwPkt/FwVer`, and `RELEASE-VERSION-STATE.md` binding. Zip SHA-256 is the recomputed value above and the file is 68,411,137 bytes. This is the last display release without the Stage-2 native camera-admission gate introduced in v115 (`fbfa133a`). It was installed and observed on the rig in Nov 2026; this row does not claim that every camera was qualified on it. A current v122 restore packet exists and was hash-verified before this historical packet may be staged. |
+ | astro-v104-shutter-dispatch-20261110 (`6.0.0.54.104`) | `firmware-packets/6.0.0.54.104--astro-v104-shutter-dispatch-20261110/FwPkt.zip` (ian-morgan99/PrivateResearch, private; artifact commit `bb464a81d`) | `6b36877135bc8fded2daacf89e4d6569` | `428db3d0334f8a3d` | `7c94b4eae163239528c79b964cdd96e8` (appfs MD5, read from `FwPkt/firmwareInfo` inside this zip) | `806c3bda62d6c0c23ca7a3091fb42f3d7894172b` (`main`; verified ancestor of driver main) | patcher [`1e88637cf61d152f94e23f6e139adec4b9fa80c2`](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/commit/1e88637cf61d152f94e23f6e139adec4b9fa80c2) | **INSTALLED — flashed and verified on the rig 2026-11-10** | Row added 2026-11-11 retroactively: this build was flashed and reached `install_status=installed-verified` with an uptime reset, but **no row existed at the time**, so checklist item 1 of `docs/FIRMWARE-INSTALL-PROCESS.md` ("No row → do not stage") was not satisfiable. That is a process fault, not a data-entry slip — see "Registry coverage" below. Driver pin `806c3bda6` honours the manualfocusdrive RANGE magnitude. Caveat carried forward from issue #284: the card in use during this install later returned 1309 FAT metadata errors with `errors=continue`, so on-device file reads taken *after* that point cannot be treated as proof of bundle contents. The install-time MD5 verification ran before the corruption was observed and is retained as the record. |
+ | astro-v105-mmss-shutter-descriptors-20261110 (`6.0.0.54.105`) | `firmware-packets/6.0.0.54.105--astro-v105-mmss-shutter-descriptors-20261110/FwPkt.zip` (ian-morgan99/PrivateResearch, private; artifact commit `fda6a303b`) | `ccd81bdd8fdb07705b66053d2b88e9f3` | `bbe675f469662b00` | `d64d93a3ac83d489cf8707aeb0fe11c9` (appfs MD5, read from `FwPkt/firmwareInfo` inside this zip) | `49b67fa44c668575d1914dc4d82f62ba47923101` (`main`; verified ancestor of driver main) | patcher [`17f78ae0dc0696bd212c83160092fbf2c9ccc54f`](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/commit/17f78ae0dc0696bd212c83160092fbf2c9ccc54f) | **INSTALLED — running on the rig (read live from `/app/FwVer` 2026-11-11: `FwVer:6.0.0.54.105;date:2026.11.10;`)** | Row added 2026-11-11 retroactively, same process fault as `.104`. Driver pin `49b67fa44` parses the `0xd02b`/`0xd035` descriptor headers (#328). Note the display version ends `.105` while `build_id` is the full candidate name `astro-v105-mmss-shutter-descriptors-20261110`, unlike `.104` whose build_id was the short form `v104`; `verify-installed-build.sh` compares both, so neither **format** may be inferred from the other. This is about format only and must not be read as licence for the two *numbers* to differ: for the Astro series the v-number in a candidate id and the fifth component of the display version are the same release and must be equal (`astro-v105-...` ⇒ `6.0.0.54.105`). 13 of 16 published Astro packets already satisfy this; `verify_display_fwver_monotonic.py --build-id` now enforces it fail-closed (see `tests/test_release_number_matches_display_fwver.py`). `o-vNNN` with letter suffixes (`o-v12c`, `o-v12d`) is the **retired** naming convention from before the Astro flow; those rows are historical only and no new release may use that form. The current convention is `astro-vNNN-<slug>-<YYYYMMDD>` published as `6.0.0.54.NNN`, one number, two renderings. |
+ | astro-v106-autonomous-harness-20261111 (`6.0.0.54.106`) | `firmware-packets/6.0.0.54.106--astro-v106-autonomous-harness-20261111/FwPkt.zip` (ian-morgan99/PrivateResearch, private; artifact commit `6e8ac99ff`) | `25a5e5b69503f6efde0339948a94876b` | `273c697a3465b13bd0ba780f184ae7632c2d5b738688ccce2a92d0dfabc3415e` (re-read from the published artifact 2026-11-11; matches the registry row in `docs/RELEASE-VERSION-STATE.md`) | `c1d3a8fa004d5c1249c4e737c18d4fb8` (appfs MD5, read from `FwPkt/firmwareInfo` inside this zip) | `530c879fe7959ac4ccf4f4620a3032d49e45c293` (`main` tip at build time) | patcher [`73e3066123b7640205f5cbe72207757ae5429cad`](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/commit/73e3066123b7640205f5cbe72207757ae5429cad) | **CANDIDATE — PUBLISHED; NOT INSTALLED; PHYSICAL QUALIFICATION PENDING** | Driver pin is driver `main` tip, which contains the #148 exposurecompensation routing fix and the #140 held-Bulb cancellation regression test. **Version collision hazard, unresolved:** a second build on this machine at `/home/ian/astro-v106-build/out/astro-v106-appliance-fixes-20261111` also declares `FwVer:6.0.0.54.106` but pins driver `96cb7b8b4` and has zip SHA-256 `b14559986e6182a6…`. It is **not** published to PrivateResearch and has **no** row here or in `docs/RELEASE-VERSION-STATE.md`, so the row above is authoritative for `.106`. This is issue #169's exact failure mode recurring: `build-astro-candidate.sh` takes `--display-fwver` as an argument and nothing writes back to claim it. Before staging `.106`, confirm the zip SHA-256 is `273c697a…` — the two builds are distinguishable only by digest, since both report the same display version. |

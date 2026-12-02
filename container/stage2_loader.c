@@ -313,8 +313,47 @@ static int native_claim_from(unsigned site, int budget)
     return ret;
 }
 
+/* Diagnostic kill-switch (STAGE2_NATIVE_GATE=0).  Default ON: with the variable
+ * unset or anything other than "0" the gate behaves exactly as it always has, so
+ * a release build is unchanged.  Setting it to 0 admits unconditionally and is
+ * purely a means of attributing a failure to our gate versus the camera.
+ *
+ * Why THIS GATE cannot be the source of a delivery -110 (static, verifiable):
+ * stage2_camera_claim() manipulates only this shim's own atomics and the legacy
+ * busy word -- container/stage2_policy.c contains no gp_* call at all.  A refusal
+ * here returns -1 to pgphoto's native waitCameraIdle, never a gphoto error code.
+ * So toggling this switch cannot change whether a given -110 belongs to the core.
+ *
+ * Do not over-generalize that into "no shim can synthesize -110": three of them
+ * can -- capture_preview (:771), gp_camera_init (:1158) and get_single_config via
+ * stage2_reject_empty_choice_widget (:1646).  Attribution must be done per call
+ * site.  For the viewfinder refusal cited below, none of those three is on the
+ * path; see docs/evidence/k1ii-v122-full-round-plan-20261201/.../HANDOVER.md §10.
+ *
+ * A run with STAGE2_NATIVE_GATE=0 on the K-1 II (2026-12-01) was also observed to
+ * log zero "admission refused" lines while delivery still failed instantly with
+ * -110.  That observation was never persisted (Clog rotated), so it is supporting
+ * colour only -- the argument above does not depend on it.  See
+ * docs/evidence/k1ii-v122-full-round-plan-20261201/.../HANDOVER.md §10.
+ *
+ * This switch is an attribution aid, not a fix, and must never be shipped
+ * disabled: disabling the gate removes a real safety property (it exists so two
+ * threads cannot drive the native camera at once).
+ *
+ * Safe to toggle at runtime: when nothing was claimed, the release path in
+ * native_set_camera_status is a no-op, so skipping the claim cannot corrupt gate
+ * state.
+ */
+static int native_gate_enabled(void)
+{
+    const char *e = getenv("STAGE2_NATIVE_GATE");
+    return !e || strcmp(e, "0") != 0;
+}
+
 static int native_wait_camera_idle(int budget)
 {
+    if (!native_gate_enabled())
+        return 0;
     return native_claim_from((uintptr_t)__builtin_return_address(0), budget);
 }
 
@@ -2334,10 +2373,30 @@ static int stage2_guarded_gp_camera_capture(void *camera, int type,
     return ret;
 }
 
+/* ---------------------------------------------------------------------------
+ * Wait-event tracing (STAGE2_CAPTURE_TRACE).  Observation only.
+ *
+ * A wait-clamp (STAGE2_CAPTURE_WAIT_CLAMP_MS) was tried here on 2026-12-01 to
+ * shorten how long the core holds camera->pc->used inside gp_camera_wait_for_event.
+ * It is REMOVED: on the K-1 II clamping the wait to 100 ms did not deliver a
+ * single file (see docs/issue-capture-delivery-camera-busy.md).  Shipping it
+ * would have changed pgphoto's pacing for no proven benefit, so this slot is
+ * tracing again and changes nothing when STAGE2_CAPTURE_TRACE is unset.
+ *
+ * What this trace can and cannot tell us: a ret=-110 here means THIS call was
+ * refused by the core's CHECK_INIT, i.e. camera->pc->used was already non-zero.
+ * It does NOT say who set it -- pc->used is a bare counter with no owner field, so
+ * no tid-only trace can name the holder.  A -110 on the event loop's OWN wait call
+ * is still valuable: it shows the counter was held independently of the download,
+ * which is what makes a stuck/leaked counter the leading hypothesis.
+ * ------------------------------------------------------------------------- */
 /* Preserve caller-owned event storage and timeout. Suppress routine short
  * polls: pgphoto can request an event every 10 ms while awaiting companions. */
 typedef int (*stage2_wait_event_fn)(void *, int, void *, void **, void *);
 static stage2_wait_event_fn g_real_wait_event;
+
+/* GP_ERROR_CAMERA_BUSY is -110 in every libgphoto2 release we ship against. */
+#define STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE (-110) /* GP_ERROR_CAMERA_BUSY */
 
 static int stage2_trace_wait_event(void *camera, int timeout_ms, void *event_type,
                                    void **event_data, void *context)
@@ -2346,10 +2405,20 @@ static int stage2_trace_wait_event(void *camera, int timeout_ms, void *event_typ
     int rc = g_real_wait_event(camera, timeout_ms, event_type, event_data, context);
     int saved_errno = errno;
     long long end = stage2_monotonic_ms();
-    if (timeout_ms >= 250 || end - start >= 250)
-        fprintf(stderr, "[stage2-trace] wait-event pid=%ld camera=%p start_ms=%lld "
+    /* tid is the CALLER's tid, recorded so a refusal can be attributed to a call
+     * site.  It must not be read as identifying who holds camera->pc->used: the
+     * guard has no owner field, and on the K-1 II the event-loop and download calls
+     * share a tid simply because pgphoto calls them sequentially on one thread
+     * (wait_and_handle_event -> save_captured_file -> getImageToBuffer).  Naming the
+     * holder needs enter/exit pairing, not a caller tid.  -110 is emitted even on a
+     * short poll: an instant CHECK_INIT refusal is the event worth keeping, and it
+     * is rare.  The caller's timeout_ms is passed through unmodified -- this shim
+     * never alters behaviour, only observes it. */
+    if (timeout_ms >= 250 || end - start >= 250 || rc == STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE)
+        fprintf(stderr, "[stage2-trace] wait-event pid=%ld tid=%d camera=%p start_ms=%lld "
                         "end_ms=%lld requested_ms=%d ret=%d\n",
-                (long)getpid(), camera, start, end, timeout_ms, rc);
+                (long)getpid(), (int)syscall(SYS_gettid), camera, start, end,
+                timeout_ms, rc);
     errno = saved_errno;
     return rc;
 }
@@ -2372,22 +2441,43 @@ static int stage2_trace_wait_event(void *camera, int timeout_ms, void *event_typ
  *
  * pgphoto's download path (getImageToBuffer, gpManager.decompiled.c:4365) starts
  * with gp_camera_folder_list_files() and then calls gp_camera_file_get().  Both
- * are CHECK_INIT-guarded, so while the event thread is waiting the very first
- * download call is refused instantly.  That is exactly what the K-1 II logs show:
- * the exposure succeeds (captureImageEvent:0 Path:K1II8859.JPG), "get file to
- * buffer" reports 0 ms -- an instant refusal, not a transfer -- captureImage
- * returns -110, and pgphoto collapses that to -1005 for the app.
- *
- * The event thread releases pc->used between polls (pgphoto requests a short
- * wait each iteration), so a bounded retry lets the download land in one of those
- * gaps.  Every attempt is a real call into the real core; nothing is synthesised,
- * and on success the bytes are the camera's own.  Bounded so a genuinely wedged
- * camera still fails rather than hanging the capture.
+ * are CHECK_INIT-guarded, so while some other thread is inside a guarded call the
+ * very first download call is refused instantly.  That is exactly what the K-1 II
+ * logs show: the exposure succeeds (captureImageEvent:0 Path:K1II8859.JPG),
+ * "get file to buffer" reports 0 ms -- an instant refusal, not a transfer --
+ * captureImage returns -110, and pgphoto collapses that to -1005 for the app.
  *
  * Deliberately NOT applied to gp_camera_capture itself: an initiate retry could
  * double-expose.  Only read-only download calls are retried.
+ *
+ * HARDWARE DISPROOF (K-1 II, 2026-12-01) -- READ BEFORE RELYING ON THIS.
+ * This shim was written against the premise that pc->used is released between
+ * event-loop polls, so a bounded sleep can land in one of those gaps.  That
+ * premise is FALSE on this rig and the retry recovered nothing:
+ *
+ *   - 120 attempts / 11911 ms budget: every attempt refused -110 in <1 ms.
+ *     There was no gap to land in, so sleeping cannot help here.  NOTE: this figure
+ *     and the trace behind it were never persisted (Clog rotated on reboot), so treat
+ *     it as a session observation, not a quotable measurement.
+ *   - The vendor's own control flow argues against a transient holder at all: both
+ *     gp_camera_wait_for_event and gp_camera_capture RETURN -- running CAMERA_UNUSED --
+ *     before save_captured_file/getImageToBuffer runs (see
+ *     docs/evidence/k1ii-v122-full-round-plan-20261201/.../HANDOVER.md §10).  So there
+ *     is no open outer guarded call to re-enter, and the leading explanation is a
+ *     counter that never decremented rather than a holder that would eventually release.
+ *   - A /proc/self/task dump taken mid-starvation showed no thread blocked in
+ *     USB I/O.  pgphoto's ipc_msg_loop (tid 1164) was state=R wchan=0.
+ *
+ * state=R with wchan=0 means only that the task was running in userspace at the
+ * instant of the sample.  It is NOT proof that ipc_msg_loop owns pc->used, and no
+ * instrumentation here has yet identified the owner -- pc->used carries no thread
+ * identity, so a caller tid cannot name it.  That remains a hypothesis.
+ *
+ * So this retry is a no-op on the observed failure and only converts an instant
+ * failure into a multi-second stall.  It is DEFAULT OFF.  It is kept as an opt-in
+ * diagnostic (=1) because it is still correct for a genuinely transient refusal,
+ * and it must never be described as a fix.
  * ------------------------------------------------------------------ */
-#define STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE (-110) /* GP_ERROR_CAMERA_BUSY */
 
 typedef int (*stage2_folder_list_files_fn)(void *camera, const char *folder,
                                            void *list, void *context);
@@ -2398,10 +2488,17 @@ typedef int (*stage2_file_get_fn)(void *camera, const char *folder,
 static stage2_folder_list_files_fn g_real_folder_list_files;
 static stage2_file_get_fn          g_real_file_get;
 
+/* DEFAULT OFF -- this is a DIAGNOSTIC, not a fix.  See the disproof above and
+ * docs/issue-capture-delivery-camera-busy.md.  On the observed K-1 II failure no
+ * gap in camera->pc->used ever opens, so retrying cannot deliver the file; it only
+ * turns an instant -110 into a stall.  Enable (=1) solely to measure how long a
+ * refusal persists on a rig where you have independently proven the holder is
+ * transient.
+ */
 static int stage2_capture_delivery_retry_enabled(void)
 {
     const char *e = getenv("STAGE2_CAPTURE_DELIVERY_RETRY");
-    return !e || strcmp(e, "0") != 0;
+    return e && strcmp(e, "0") != 0;
 }
 
 /* Attempts and spacing.  pgphoto's event loop polls on a ~10 ms cadence, so gaps
@@ -2489,8 +2586,13 @@ static int stage2_shim_gp_camera_folder_list_files(void *camera,
     if (!g_real_folder_list_files)
         return STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE;   /* never fabricate success */
     ctx.camera = camera; ctx.folder = folder; ctx.list = list; ctx.context = context;
-    return stage2_retry_on_camera_busy("folder_list_files",
-                                       stage2_call_folder_list_files, &ctx);
+    int rc = stage2_retry_on_camera_busy("folder_list_files",
+                                         stage2_call_folder_list_files, &ctx);
+    if (getenv("STAGE2_CAPTURE_TRACE"))
+        fprintf(stderr, "[stage2-trace] folder_list_files pid=%ld tid=%d camera=%p "
+                        "ret=%d\n",
+                (long)getpid(), (int)syscall(SYS_gettid), camera, rc);
+    return rc;
 }
 
 static int stage2_shim_gp_camera_file_get(void *camera, const char *folder,
@@ -2502,7 +2604,12 @@ static int stage2_shim_gp_camera_file_get(void *camera, const char *folder,
         return STAGE2_GP_ERROR_CAMERA_BUSY_RETRYABLE;   /* never fabricate success */
     ctx.camera = camera; ctx.folder = folder; ctx.file = file; ctx.type = type;
     ctx.f = f; ctx.context = context;
-    return stage2_retry_on_camera_busy("file_get", stage2_call_file_get, &ctx);
+    int rc = stage2_retry_on_camera_busy("file_get", stage2_call_file_get, &ctx);
+    if (getenv("STAGE2_CAPTURE_TRACE"))
+        fprintf(stderr, "[stage2-trace] file_get pid=%ld tid=%d camera=%p file=%s ret=%d\n",
+                (long)getpid(), (int)syscall(SYS_gettid), camera,
+                file ? file : "(null)", rc);
+    return rc;
 }
 
 static void *stage2_capture_slot_target(const char *name, void *resolved)
