@@ -181,6 +181,42 @@ Two things this does *not* license:
   key=3-only delta 1). So a window showing more than one is either rotation mid-window or a queued write
   flushing after the window closed — never fan-out to multiple configTypes.
 
+## 13. The mode dial does NOT explain the `-2110` storm — and my first note on it was wrong
+
+`docs/CURRENT-STATE.md:936` records a *different* refusal (`s:5 ret:-1` for `00-10`) while the dial is
+on **B**, noting parameter-SET refusals clear on **M**. That is `-1`, not `-2110`, but it made dial
+position a plausible confound in every shutter run today, none of which recorded it.
+
+**I first wrote here that the dial "cannot be read without wedging the rig." That was wrong, and the
+correction matters more than the finding.** pgphoto logs the full Pentax Conditions dump — including
+`exposure-mode-raw` and `exposure-mode` — on its own. No gphoto2 claim on interface 0 is needed:
+
+```bash
+grep -ahiE "exposure-mode-raw=[0-9]+" /app/sd/system/log/Clog_*.log | cut -c1-15 | sort -u
+```
+
+Correlating those timestamps with the `-2110` refusals in Mlog:
+
+| time | dial | shutter writes |
+|---|---|---|
+| 01:06, 01:26, 03:58 | `raw=9` (Bulb) | different session, the hung-bulb era (`CURRENT-STATE.md:806`) |
+| 18:36, 18:37, 18:47 | `raw=8` (Manual) | — |
+| **20:15, 20:21, 20:22, 20:33, 20:34, 20:38, 20:40, 20:44** | `raw=8` (Manual) | **`-2110` storm at 20:22:49, 20:40:28, 20:40:30, 20:44:47** |
+| 20:59 onward | `raw=8` (Manual) | 36/36 clean post-reboot |
+
+The dumps are not merely adjacent to the storm — `raw=8` is logged at **20:22, 20:33, 20:34, 20:38,
+20:40 and 20:44**, i.e. within the same minutes as every `-2110`, and the dial was Manual throughout.
+Post-reboot it is also Manual. The dial does not explain this storm.
+
+Caveat, stated rather than papered over: dumps are sparse (roughly one every few minutes), so this
+brackets the refusals tightly but does not prove the dial never moved in the gaps between them. It is
+enough to reject the dial as *the* explanation, not enough to exclude it entirely. If `-2110` recurs,
+capture `exposure-mode-raw` immediately before and after each write from the same log stream; that
+closes the gap without any gphoto2 contention.
+
+The `-1`-on-B behaviour in `CURRENT-STATE.md:936` remains a separate, real finding and is untouched by
+this — different code, different return value.
+
 ---
 
 ## Reconciled camera status, 2026-12-02
