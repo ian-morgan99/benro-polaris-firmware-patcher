@@ -107,13 +107,18 @@ though entries carry pre-NTP timestamps on some boots (the 1970 row), which make
 The D5 conclusion itself is unchanged: there is still no pstore and no `/dev/watchdog`, so a reboot's
 *cause* remains unattributable even though the *fact* of recent boots is partly recoverable.
 
-**A spontaneous reboot occurred on v123.** Boot time is derived from two independent uptime samples
-that agree to the second: `10:08:37Z − 1447 s` and `10:24:12Z − 2382 s` both give **09:44:30Z**
-(verified against `date +%s` on the head, not the workstation). My last observation before that was
-04:22:23Z with boot 04:00:35Z. Nothing of mine ran a reboot in that window — no installer, no
-`reboot`, and my keepalive process had already exited. `pstore` is empty and `dmesg` has no
-panic/oops/watchdog marker, so the cause is unknown. This is a second instance of the Nov 30 event,
-on a different build, which makes "operator-side action" a weaker explanation than it was.
+**A reboot occurred on v123 that I did not initiate.** Boot time is derived from two independent
+uptime samples that agree to the second: `10:08:37Z − 1447 s` and `10:24:12Z − 2382 s` both give
+**09:44:30Z** (the second computed against `date +%s` on the head itself, so it is not subject to
+workstation clock skew). My last observation before that was 04:22:23Z with boot 04:00:35Z. No
+installer or `reboot` command of mine ran in that window, and my keepalive process had already exited.
+
+**Cause unknown, and I am not claiming it was spontaneous.** The camera was physically attached to the
+head sometime in that window — an operator was therefore present, so a deliberate reboot or a
+power-cycle cannot be excluded. `pstore` is empty and not mounted, and there is no `/dev/watchdog`, so
+there is no evidence either way: a clean `reboot` and a kernel panic are indistinguishable on this
+device. That inability to distinguish is itself the finding, recorded in
+`docs/evidence/k1ii-v122-full-round-plan-20261201/TRIAGE-FINDINGS-vs-ISSUES.md` D5.
 
 The boot-hook log does **not** record this boot: its newest entry is `Wed Dec 2 04:00:32 UTC 2026`,
 with no 09:44 entry. Its mtime is also inconsistent with that newest entry — `stat` reports

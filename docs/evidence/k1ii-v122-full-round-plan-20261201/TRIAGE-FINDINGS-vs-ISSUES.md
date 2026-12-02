@@ -128,12 +128,15 @@ not evidence against it.
    reboot (boot 04:00:32Z, uptime monotonic to 1308 s at 04:22:23Z; `printk=1`, zero
    `tdata_psh_info` lines in `dmesg`, HTTP 200 on 8090).
 
-   **Superseded 2026-12-02 — a spontaneous reboot DID occur later on v123.** Boot time is derived
-   from two independent uptime samples agreeing to the second (`10:08:37Z − 1447 s` and
-   `10:24:12Z − 2382 s`, both = **09:44:30Z**, computed against `date +%s` on the head). Nothing of
-   mine rebooted it in that window. So this is a **second instance, on a different build**, and the
-   "operator-side action" hypothesis is weaker than the v122 summary assumed. Full detail and the
-   live protocol trace in `docs/evidence/k1ii-v123-qualification-20261202/SUMMARY.md`.
+   **Superseded 2026-12-02 — a second reboot occurred on v123.** Boot time is derived from two
+   independent uptime samples agreeing to the second (`10:08:37Z − 1447 s` and `10:24:12Z − 2382 s`,
+   both = **09:44:30Z**; the latter computed against `date +%s` on the head, not the workstation).
+   Nothing of mine rebooted it in that window. **I am not claiming it was spontaneous** — the camera
+   was physically attached during that window, so an operator was present and a deliberate reboot or
+   power-cycle cannot be excluded. The point is narrower and stronger: on this device a clean `reboot`
+   and a kernel panic are *indistinguishable*, because pstore is neither populated nor mounted and
+   there is no `/dev/watchdog`. Full detail in
+   `docs/evidence/k1ii-v123-qualification-20261202/SUMMARY.md`.
 
    Also corrected: I wrote that `/tmp/polaris-astro-boot.log` holds "exactly one entry per boot, no
    history". Wrong — it held 30 lines with three entries when re-checked. I had generalised from a
