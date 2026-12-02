@@ -42,31 +42,41 @@ d["purpose"] = (
     "the same ones v124 carries; nothing here adds or removes code from the shipped .so "
     "files. What changed is the qualification record: v124 was flashed to rig d13e86 on "
     "2026-12-02, its capture/delivery path passed three consecutive captures, and the #170 "
-    "delete fix did NOT reproduce on a live K-1 II. v124's summary claimed no exposure could "
-    "complete because the camera's card was full; that was false -- see known_limits.")
+    "delete premise WAS confirmed on a live K-1 II -- see the #170 change entry. An earlier "
+    "revision of this summary said it 'did NOT reproduce'; that was wrong and is corrected "
+    "here. v124's summary also claimed no exposure could complete because the camera's card "
+    "was full; that was false -- see known_limits.")
 
 # --- correct the #170 change entry -------------------------------------------
 for c in d["changes"]:
     if "#170" in c["summary"]:
         c["summary"] += (
-            " HARDWARE STATUS, measured 2026-12-02: this premise did NOT reproduce. v124 was "
-            "flashed to rig d13e86 and an A/B was run against a live K-1 II with vendor mode "
-            "enabled (function flags 0x00000003), comparing v123's ptp2.so (62ce7140cd2b0cfc) "
-            "against v124's (9ea52fc9072d0a3a) via gphoto2 --delete-file under separate CAMLIBS. "
-            "Both produced the identical '*** Error (-108: File not found) ***'. Neither returned "
-            "-2 Not supported, which is what v123's gate emits when it rejects, so the live "
-            "ptp_operation_issupported(PTP_OC_DeleteObject) check passed on this body. The test "
-            "is inconclusive rather than a clean negative for two reasons: GP_ERROR_FILE_NOT_FOUND "
-            "can be produced by gphoto2's own filesystem layer when resolving a bare filename with "
-            "no folder, before delete_file_func is entered, and I did not establish which layer "
-            "emitted it; and all 92 print_debug_deviceinfo dumps in the session are at t <= "
-            "0.089781 s while vendor mode enabled at t = 1.628630 s with nothing dumped after, so "
-            "I cannot say what the post-vendor operation list actually held. The fallback is a "
-            "no-op when the live check passes, which is what was observed, so this does not show "
-            "the fix is wrong or harmful. It does mean there is still no hardware evidence for the "
-            "behaviour asserted in a4d4ce0e4's own commit message. Evidence remains unit-test and "
-            "mutation control only.")
-        c["issues"].append("k1ii-delete-premise-not-reproduced-2026-12-02")
+            " HARDWARE STATUS, measured 2026-12-02: premise CONFIRMED on a live K-1 II, and the "
+            "fix demonstrably works at the gate. Rig d13e86, 25fb:0183, firmware 6.0.0.54.124. "
+            "The decisive test deletes REAL objects captured minutes earlier with --capture-image "
+            "(exit 0), so the path resolves and delete_file_func is definitely entered: "
+            "CONTROL_v123 (CAMLIBS=/tmp/camlibs-v123, ptp2.so 62ce7140cd2b0cfc, no fix) deleting "
+            "/store_00010001/DCIM/101_1202/K1II8874.JPG returned exit=1 with \"*** Error (-6: "
+            "'Unsupported operation') ***\", vendor_mode_enabled_logged=1, and "
+            "DeleteObject_0x100b_sent_after_vendor=0. CANDIDATE_v124 (CAMLIBS="
+            "/app/lib/stage2/libgphoto2/2.5.34, ptp2.so 9ea52fc9072d0a3a, has fix) deleting "
+            "/store_00010001/DCIM/101_1202/K1II8874.DNG returned exit=1 with \"*** Error (-7: "
+            "'I/O problem') ***\", vendor_mode_enabled_logged=1, and "
+            "DeleteObject_0x100b_sent_after_vendor=3. GP_ERROR_NOT_SUPPORTED is -6 "
+            "(gphoto2-port-result.h:61). Three conclusions, deliberately kept separate: (1) the "
+            "premise is true -- v123's gate rejects with -6 and never sends PTP_OC_DeleteObject; "
+            "(2) the fix works at exactly the layer it targets -- v124 passes the gate and sends "
+            "DeleteObject three times; (3) deletion still does NOT succeed end-to-end -- v124 "
+            "fails downstream with -7 I/O problem, consistent with PTP 0x200f. So this is not a "
+            "claim that delete works on Pentax; it is proof the gate no longer blocks the attempt. "
+            "An earlier revision of this entry reported 'did NOT reproduce' from an A/B that used a "
+            "bare filename (ZZZ_NO_SUCH_FILE.jpg): both drivers returned -108 File not found, which "
+            "gphoto2's filesystem layer emits while resolving the path, BEFORE delete_file_func is "
+            "called. DeleteObject was sent 0 times by both drivers in that run, so it could not "
+            "distinguish the fix from its absence -- a negative recorded from a test that never "
+            "exercised the code under test. See docs/evidence/issue170-delete-hardware-confirmed-"
+            "20261202.md, which supersedes section 3 of v124-flash-and-qualification-20261202.md.")
+        c["issues"].append("k1ii-delete-premise-confirmed-2026-12-02")
 
 # --- known_limits: replace the two disproved claims --------------------------
 kl = d["known_limits"]
@@ -78,10 +88,11 @@ kl[0] = (
     "written from the 'before' column of an existing A/B table in "
     "docs/issue-capture-delivery-camera-busy.md read as current state.")
 kl[2] = (
-    "The #170 delete fallback is still NOT demonstrated on hardware, and did not reproduce. See "
-    "the HARDWARE STATUS note on that change entry. Evidence is unit-test and mutation only. A "
-    "conclusive test needs a real disposable object: capture one frame, delete that exact path, "
-    "and compare -2 on v123 against success on v124.")
+    "The #170 delete premise IS now demonstrated on hardware (see the HARDWARE STATUS note on that "
+    "change entry): v123's gate returns -6 Not supported and sends DeleteObject 0 times, while v124 "
+    "sends it 3 times. What is NOT demonstrated is a successful delete -- v124 still fails with -7 "
+    "I/O problem (PTP 0x200f), so the fix removes the gate but does not make Pentax deletion work. "
+    "Do not describe #170 as 'delete works on Pentax'.")
 kl[3] = (
     "The pc->used leak fix shipped in v123 (b60d0e0a5) IS qualified on hardware, on both v123's "
     "and v124's binaries. Proof structure: consecutive captures on one Camera object with no "
