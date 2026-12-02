@@ -181,41 +181,67 @@ Two things this does *not* license:
   key=3-only delta 1). So a window showing more than one is either rotation mid-window or a queued write
   flushing after the window closed — never fan-out to multiple configTypes.
 
-## 13. The mode dial does NOT explain the `-2110` storm — and my first note on it was wrong
+## 13. The mode dial and `Tv-changeable` — a partial lead, NOT an explanation (and two errors of mine to avoid)
 
-`docs/CURRENT-STATE.md:936` records a *different* refusal (`s:5 ret:-1` for `00-10`) while the dial is
-on **B**, noting parameter-SET refusals clear on **M**. That is `-1`, not `-2110`, but it made dial
-position a plausible confound in every shutter run today, none of which recorded it.
+`docs/CURRENT-STATE.md:936` records `s:5 ret:-1` while the dial is on **B**, with parameter-SET refusals
+clearing on **M**. That is `-1`, not `-2110`, but it makes dial position a plausible confound.
 
-**I first wrote here that the dial "cannot be read without wedging the rig." That was wrong, and the
-correction matters more than the finding.** pgphoto logs the full Pentax Conditions dump — including
-`exposure-mode-raw` and `exposure-mode` — on its own. No gphoto2 claim on interface 0 is needed:
+**Error 1 — "the dial cannot be read without wedging the rig."** Half wrong. pgphoto logs the Pentax
+Conditions dump itself from `print_widget[1712]`; no gphoto2 claim on interface 0 is needed. I had only
+tried gphoto2 (which gets `usb-busy -53` while pgphoto holds the camera) and generalized one failure to
+"unreadable".
+
+**Error 2 — I committed a conclusion twice, both wrong, from mangled output.** First "the dial does NOT
+explain the storm", then a reversal to "every cluster was in Bulb". Both were artifacts: BusyBox grep
+emits ANSI colour codes that corrupt `cut`/`sort`, and I merged clock times across rotated logs spanning
+**Dec 1 and Dec 2** as if they were one day. Always scope by file and check `date -r` before correlating
+clock times, and strip colour first:
 
 ```bash
-grep -ahiE "exposure-mode-raw=[0-9]+" /app/sd/system/log/Clog_*.log | cut -c1-15 | sort -u
+strip() { tr -d "\033" | sed "s/\[[0-9;]*m//g"; }
+for f in /app/sd/system/log/Clog_*.log; do
+  echo "$(basename $f) $(date -r $f '+%m-%d_%H:%M')"
+  grep -ahE "exposure-mode-raw=[0-9]+;" "$f" | strip | cut -c2-9
+done
 ```
 
-Correlating those timestamps with the `-2110` refusals in Mlog:
+**Corrected Dec-2 data, per file:**
 
-| time | dial | shutter writes |
+| time | dial dump (`Clog_0000NN`) | shutter `-2110` (`Mlog_0000NN`) |
 |---|---|---|
-| 01:06, 01:26, 03:58 | `raw=9` (Bulb) | different session, the hung-bulb era (`CURRENT-STATE.md:806`) |
-| 18:36, 18:37, 18:47 | `raw=8` (Manual) | — |
-| **20:15, 20:21, 20:22, 20:33, 20:34, 20:38, 20:40, 20:44** | `raw=8` (Manual) | **`-2110` storm at 20:22:49, 20:40:28, 20:40:30, 20:44:47** |
-| 20:59 onward | `raw=8` (Manual) | 36/36 clean post-reboot |
+| 15:32:13, :27 | `raw=9` Bulb, **`Tv-changeable=no`**, bulb-timer=yes | — |
+| 17:07:18, :36 | `raw=9` Bulb, **`Tv=no`** | — |
+| **17:19:48** | `raw=9` Bulb, **`Tv=no`** | **17:20:31, :38, :40, :46** (43 s later) |
+| 17:42:22, :40 | `raw=9` Bulb, `Tv=no` | — |
+| **18:34:06** | `raw=9` Bulb, `Tv=yes`, bulb-timer=yes | **18:34:28, :29** (22 s later) |
+| 18:36:22 | `raw=9` Bulb, `Tv=yes` | **18:37:44** |
+| 18:46:07 | `raw=8` Manual, `Tv=yes`, bulb-timer=no | — |
+| — (no dump for 1 h 47 m) | last known Manual | **20:15:43 … 20:22:49** (7) |
+| 20:33:22, :36 | `raw=8` Manual, `Tv=yes` | — |
+| — | last known **Manual, `Tv=yes`**, 5 min earlier | **20:38:40 … 20:44:47** (5) |
+| 20:59:47, 21:00:01 | `raw=8` Manual, `Tv=yes` | clean run, 36/36 `ret:0` |
 
-The dumps are not merely adjacent to the storm — `raw=8` is logged at **20:22, 20:33, 20:34, 20:38,
-20:40 and 20:44**, i.e. within the same minutes as every `-2110`, and the dial was Manual throughout.
-Post-reboot it is also Manual. The dial does not explain this storm.
+**What this supports and what it refutes.** The 17:20 cluster is the strongest single match in the
+dataset: a dump 43 s earlier shows `exposure-mode=Bulb` with **`Tv-changeable=no`** — literally "shutter
+speed cannot be changed", which is exactly what a shutter SET refusal means. That field is the most
+promising observable found all day, and it is worth a targeted test.
 
-Caveat, stated rather than papered over: dumps are sparse (roughly one every few minutes), so this
-brackets the refusals tightly but does not prove the dial never moved in the gaps between them. It is
-enough to reject the dial as *the* explanation, not enough to exclude it entirely. If `-2110` recurs,
-capture `exposure-mode-raw` immediately before and after each write from the same log stream; that
-closes the gap without any gphoto2 contention.
+But the hypothesis does **not** hold overall: the 20:38–20:44 refusals occurred five minutes after a
+dump showing `Manual` with `Tv-changeable=yes`, and the clean post-reboot run was also Manual/`Tv=yes`.
+So within Manual there were both refusals and successes. Either the dial moved in the gaps (unverifiable
+— dumps are ~2 per file), or `Tv-changeable`/Bulb is a symptom of some other busy state rather than the
+cause.
 
-The `-1`-on-B behaviour in `CURRENT-STATE.md:936` remains a separate, real finding and is untouched by
-this — different code, different return value.
+**Status: open lead, not an explanation, and not ruled out either.** The decisive test is cheap and safe:
+dial on **M**, run `scripts/shutter-refusal-layer.py`; dial on **B**, run it again; read
+`exposure-mode-raw`/`Tv-changeable` from the log at each boundary. If refusals track Bulb or `Tv=no`,
+`-2110` and the `-1` in #936 likely share a cause.
+
+**Why per-write sampling is impossible today.** The dump comes from `print_widget[1712]`, not
+per-operation: **2** dumps in all of `Clog_000030.log`, **0** in `/app/Clog.txt`. It cannot be provoked
+either — querying 268, 267, 275, 286, 292, 258 and 257 on 9090 each produced **+0** dumps. So "grep the
+log around the write" does not work, and absence of a dump near a refusal means nothing. Per-write
+correlation needs a stage2 hook logging `exposure-mode-raw` and `Tv-changeable` alongside each traced SET.
 
 ---
 
