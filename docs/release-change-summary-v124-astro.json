@@ -1,0 +1,70 @@
+{
+ "baseline": {
+  "candidate_id": "astro-v123-pc-used-leak-fix-20261202",
+  "libgphoto2_commit": "b60d0e0a5f072dfbcb353855205a5ba0b414fd59",
+  "libgphoto2_ref": "main. This is v123's shipped pin. Six verified driver commits have landed on main since it, none of which are in any released kit.",
+  "patcher_commit": "47299001a76f01c671ee0b3b876e0bca185fadae",
+  "patcher_ref": "main. This is v123's lineage tip at the time of writing. No patcher-side behaviour change is part of this cut; the only patcher commit added since is this change summary itself.",
+  "previous_candidate_pins": {
+   "astro-v123-pc-used-leak-fix-20261202": "libgphoto2=b60d0e0a5f072dfbcb353855205a5ba0b414fd59 patcher=5287b63f491d1f572bd11a82bf8d8bd1d2983f2c",
+   "astro-v122-config-name-fix-refusal-log-20261130": "libgphoto2=276ef74378e812237d3cbbaae86088c7387781bc patcher=e572f7f6fc0db32090c103a0cf9bcde4a57e7c60"
+  },
+  "why_this_is_a_cut_and_not_another_increment": "v123 is the shipped baseline and its driver pin predates six commits now on libgphoto2 main. This is a new cut because it moves the driver pin forward to a4d4ce0e4, not a rebuild of v123: the shipped ptp2.so and pentax.so both change.",
+  "this_build_pins": {
+   "libgphoto2": "a4d4ce0e433ed9d55cc743c515b69087ebc86a47",
+   "patcher": "the patcher tree HEAD the builder runs from, which necessarily includes this summary commit and so cannot be named here. astro-candidate-manifest.json source{}.patcher_commit is authoritative for it; do not treat any SHA written in this file as the patcher pin.",
+   "note": "baseline{} above describes the PREVIOUS release (v123), per the v102..v123 convention. The libgphoto2 pin above is exact and is the only pin asserted by this document."
+  }
+ },
+ "purpose": "Land every verified-but-unshipped driver fix so the final build contains all of them. Between v123's pin (b60d0e0a5) and this cut's pin (a4d4ce0e4) sit six commits, each individually verified offline with a load-bearing test and a mutation or revert control, none of which reached any released kit. Five are in camlibs/pentax (the legacy SCSI-path driver: K-5, K-10D, K-20D and similar bodies) and one is in camlibs/ptp2's Pentax path (the K-1 II). This cut carries no new patcher change; it is a driver-pin advance chosen so the shipped ptp2.so and pentax.so both contain the fixes.",
+ "changes": [
+  {
+   "component": "libgphoto2",
+   "summary": "camlibs/ptp2 Pentax delete path (issue #170, driver commit a4d4ce0e4). The K-1 II advertises PTP_OC_DeleteObject in its pre-vendor DeviceInfo and then drops it from the operation list once vendor mode is enabled. delete_file_func and remove_dir_func consult ptp_operation_issupported() at call time, so after the transition both return GP_ERROR_NOT_SUPPORTED and files on the body can no longer be deleted, even though the operation still works: the stock stack deletes from the same body and the pre-vendor descriptor advertises the opcode. camera_init now records the capability observed before the vendor-mode transition and both delete paths fall back to it. The fallback is scoped to PENTAX_MODEL_K1_MARK_II, applies only while vendor mode is active, and never widens support for any other Pentax body. Guard: tests/test-pentax-utils.c gained four assertions (K-1 II fallback, already-supported, pre-transition, K-3 III negative). Verified load-bearing by mutation: removing the fallback fails exactly line 2193; with it restored the suite is 34 ok / 0 fail.",
+   "issues": ["k1ii-delete-object-after-vendor-mode"]
+  },
+  {
+   "component": "libgphoto2",
+   "summary": "camlibs/pentax truncated download reported success (driver commit ae1cedf35). save_buffer() could not report a failed download at all: pslr_buffer_read() returns 0 both at end-of-buffer and when ipslr_download() fails, the loop broke either way, and both callers test length >= GP_OK where GP_OK is 0 -- so any partial count read as success. A body that dropped the link mid-frame published a truncated PEF/JPEG, reported it as a completed capture and never retried; a zero-byte failure also satisfied >= GP_OK and ended the retry loop with an empty file. Short reads are now GP_ERROR, distinguished from a clean end-of-buffer via the segment table pslr_buffer_open() already fills. Same path: a discarded gp_file_append() error (an OOM or write failure still reported a complete file), a K100D short-header return that left the buffer open on the camera for the session, two unbounded while(1) download loops now bounded at 60 s per file, and retry reuse of one CameraFile which appended attempt two onto attempt one's remains -- each attempt now gets a fresh handle. Guard: tests/test-pentax-save-buffer.c.",
+   "issues": ["pentax-truncated-download-reported-success"]
+  },
+  {
+   "component": "libgphoto2",
+   "summary": "camlibs/pentax registered a body whose pslr_connect() failed (driver commit 0caafb102). camera_init() discarded the connect result, so a body that answered garbage or not at all still registered as fully usable. pslr_connect() is what identifies the body and sets model, so on failure model stays NULL and save_buffer() dereferences ((ipslr_handle_t*)camhandle)->model->id unconditionally: the first capture after a failed connect was a null-pointer dereference, not a clean error. gp_camera_init() zeroes camera->functions when init errors, so camera_exit() never runs and cannot free cpl; it is released here with camera->pl cleared first. The failure test is != PSLR_OK rather than < 0 because pslr_result is a positive enum (PSLR_DEVICE_ERROR=1, PSLR_SCSI_ERROR=2, ...) propagated verbatim by CHECK() -- a signed test catches one failure mode out of six. -1 maps to GP_ERROR_MODEL_NOT_FOUND and positive errors go through pslr_result_to_gp(), so a dead transport is not misreported as an unsupported camera. Guard: tests/test-pentax-camera-init.c.",
+   "issues": ["pentax-null-model-after-failed-connect"]
+  },
+  {
+   "component": "libgphoto2",
+   "summary": "camlibs/pentax Image Quality choices now follow the body's max_jpeg_stars (driver commit c26eb509c). The originally reported premise was wrong and correcting it is most of the point: no model in camera_models[] declares max_jpeg_stars above 4 (scanned all 35 rows, global maximum 4 on the K20D); the '9' read in the K-5 and K-01 rows is the ISO column. Stars 5..9 were never reachable on any supported body, so nothing was being lost there. The real defect found while verifying: choices were hardcoded 4,3,2,1 for every body while 25 of the 35 legacy models declare max_jpeg_stars = 3 (*ist DS, K10D, GX10, K-x, K200D, K-r, K-2000, K-m and 17 others), so three quarters of those cameras offered a '4' that camera_set_config() rejects with GP_ERROR_BAD_PARAMETERS -- a UI choice that can never be applied. The list is now derived from pslr_get_model_max_jpeg_stars(), highest first, with a non-positive max falling back to 4 rather than yielding an empty widget. Guard: tests/test-pentax-quality-choices.c runs the real extracted body against the real model table via pslr_find_model_by_id(); 15 checks fail against the original hardcoded behaviour and all pass with the fix.",
+   "issues": ["pentax-jpeg-quality-choices-not-model-derived"]
+  },
+  {
+   "component": "libgphoto2",
+   "summary": "camlibs/pentax listed RAW captures as image/jpeg (driver commit 0854b51fe). camera_capture() set the downloaded file's MIME correctly from mimes[] -- PEF to image/x-raw, DNG to image/x-adobe-dng -- but registered the filesystem listing entry with a hardcoded strcpy(info.file.type, GP_MIME_JPEG). A RAW capture therefore reported itself as JPEG in gp_camera_list_files()/gp_file_get_info while carrying RAW bytes, and clients dispatching on the listed type rather than the file handle's own MIME tried to decode PEF/DNG as JPEG. The filename extension was already correct (.pef/.dng), which is why it went unnoticed. camera_wait_for_event(), the other capture path using the same mimes[] array, already did this correctly; camera_capture() is now byte-identical to that shipped code, so the bound and NUL termination are correct by construction. No new test: exercising it needs the whole filesystem layer mocked for a change that is now a literal copy of adjacent shipped code.",
+   "issues": ["pentax-raw-listed-as-jpeg"]
+  },
+  {
+   "component": "libgphoto2",
+   "summary": "camlibs/pentax camera_exit leaked the RAW+JPEG companion filename (driver commit bcec3e44b). camera_capture() stores the companion name in camera->pl->lastfn for camera_wait_for_event() to pick up on the next call, but camera_exit() freed only the private-library struct. If the client never called wait_for_event, or exited before the event arrived, that strdup leaked one filename per RAW+JPEG capture for the life of the process -- a long-lived worker cycling a body in RAW+JPEG grows without bound. camera_exit() is also NULL-safe now and clears camera->pl after freeing, so a reused handle cannot point at freed memory; the original dereferenced camera->pl->pslr unconditionally. Guard: tests/test-pentax-exit-cleanup.c runs the real extracted body under AddressSanitizer where the toolchain supports it.",
+   "issues": ["pentax-camera-exit-lastfn-leak"]
+  }
+ ],
+ "known_limits": [
+  "No hardware qualification is claimed for any change in this cut. The attached K-1 II rejects InitiateCapture with PTP 0x200c (StoreFull) on its own card, so no exposure completes and the capture/delivery path cannot be exercised at all. v123 remains INSTALLED-IDENTITY-VERIFIED-NOT-HW-QUALIFIED for the same reason.",
+  "Five of the six changes are in camlibs/pentax, the legacy SCSI-path driver. They affect K-5, K-10D, K-20D and similar bodies. Neither attached test body (K-1 II, K-3 III) uses that driver: both are PTP/MTP and go through ptp2.so. Those five fixes are therefore code-complete with unit-test evidence only, and no attached hardware can exercise them.",
+  "The one change on the K-1 II path is the #170 delete fallback. It is verified by unit test and mutation control only. Whether DeleteObject actually succeeds against a live K-1 II after the vendor-mode transition has not been observed, and cannot be observed while the camera's card is full.",
+  "The pc->used leak fix shipped in v123 (b60d0e0a5) is still unqualified. It manifests as -110 on delivery after a successful exposure; with no exposure completing there is no way to observe its absence. This cut carries it forward unchanged.",
+  "Driver suite state at a4d4ce0e4 is 34 ok / 0 fail under meson test --no-suite no-ci on this host. The two failures previously recorded in DEVELOPMENT_PLAN.md (test-gp-port, test-gphoto2 'Unknown model') did not reproduce in this run; that older note was written against a different tree and is not treated as evidence about this cut.",
+  "The harness Flask-coupling fix (benro-polaris-test-harness ef4fc69, issue #32) landed on harness main but is not part of this kit. It affects the release gate's import path, not any shipped artifact.",
+  "This summary describes what is in the driver pin. It does not restate v123's own changes (pc->used release, stale-session recovery deadlock, StoreFull-to--115 remap), which are already in the baseline and carry forward."
+ ],
+ "validation_focus": [
+  "Free the K-1 II's own SD card first. Until InitiateCapture stops returning 0x200c nothing on the capture path can be tested, and code 775 reports the head's card, not the camera's -- do not read a healthy freespace there as the camera having room.",
+  "After a successful exposure, confirm delivery actually lands files and that no later guarded call returns -110 for the rest of the session. That is the pc->used qualification v123 never got, and it is still outstanding.",
+  "Exercise delete on a live K-1 II after vendor mode is enabled: gp_camera_delete_file must succeed where v123's build returns GP_ERROR_NOT_SUPPORTED. This is the only change in this cut that the attached hardware can actually test.",
+  "Re-run the full harness qualification round and record it against this pin, not v123's. 04.4/04.4b control writes are the known #314 failures and are expected to stay FAIL; they are not regressions from this cut.",
+  "Do not claim any camlibs/pentax fix as verified on hardware. No attached body uses that driver. Unit-test and mutation evidence is what exists, and it should be described that way.",
+  "Confirm the shipped artifacts contain the new code rather than trusting the pin: check ptp2.so for the delete fallback and pentax.so for the save_buffer/camera_exit changes in the built kit, per the lesson in scripts/shipped-marker-check.sh where a contract test ran against a different tree than what shipped.",
+  "If this cut is flashed, it must be identity-verified before any qualification claim, and the result recorded as qualified or not. A build that has never completed an exposure on hardware is not qualified regardless of how many unit tests pass."
+ ]
+}
