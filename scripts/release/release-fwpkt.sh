@@ -535,8 +535,20 @@ else
   # wrong fields and turned a mismatch into a warning, which allowed a test
   # against 15i to be reported as a test of a later candidate.  Compare the
   # immutable build_id, both source commits, and the display version together.
+  #
+  # Issue #393: the astro kit is installed in phase 7, after this check, and its
+  # stamp lives on the SD card which survives a flash.  Verifying it here compares
+  # the new firmware against the *previous* candidate's kit, so under set -e a
+  # fresh flash of any kit-bearing candidate aborted before phase 7 could run.
+  # Defer only the kit comparison here and re-verify in full after installing it.
+  VERIFY_ARGS=()
+  if [ "$SKIP_TRIGGER" != "1" ] && [ "$INSTALL_KIT" != "0" ] \
+     && [ -d "$BUILD_DIR/astro-bundle/COPY-TO-SD-CARD-ROOT/polaris-astro" ]; then
+    VERIFY_ARGS+=(--defer-kit-check)
+  fi
   "$(dirname "$0")/../verify-installed-build.sh" "$BUILD_DIR" \
-    --host "$HOST" --ssh-user "$SSH_USER"
+    --host "$HOST" --ssh-user "$SSH_USER" \
+    "${VERIFY_ARGS[@]+"${VERIFY_ARGS[@]}"}"
 
   # Check Mlog for the upgrade result
   UPGRADE_LOG="$(ssh -o BatchMode=yes "$SSH" 'grep -aiE "CHECK_FW|UPGRADE|FwVer|SP_UpgradeCheckFw" /app/Mlog.txt 2>/dev/null | tail -10' || true)"
@@ -596,6 +608,12 @@ elif [ -d "$BUILD_DIR/astro-bundle/COPY-TO-SD-CARD-ROOT/polaris-astro" ]; then
   echo "--- [7/7] Installing the astro kit (a flash removed it) ---"
   "$ROOT/scripts/release/install-astro-kit.sh" "$BUILD_DIR" \
     --host "$HOST" --ssh-user "$SSH_USER" --no-indexes --reboot
+  # Close out the kit comparison deferred in phase 6 (issue #393). Without this
+  # the release would finish having never proven the kit matches the candidate,
+  # which is the exact silent-stale-kit failure the check exists to prevent.
+  echo "--- [7/7] Re-verifying identity now that the kit is installed ---"
+  "$(dirname "$0")/../verify-installed-build.sh" "$BUILD_DIR" \
+    --host "$HOST" --ssh-user "$SSH_USER"
 else
   echo "(no astro kit in this candidate; nothing further to install)"
 fi
