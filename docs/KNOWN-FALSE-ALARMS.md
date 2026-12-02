@@ -90,6 +90,36 @@ Both confirmed present in this repo on 2026-12-02:
   `-F`, so `[stage2]` is a character class. Measured on the device: as regex → **0** matches; with
   `-F` → **8**. The marker is present and being missed.
 
+Both fixed in commit `04f1fd82`.
+
+## 9. Harness bugs that produced false alarms today — check your probe before blaming the rig
+
+Three of my own probe bugs generated bogus "camera" results this session. All three fail **closed**
+into a plausible-looking camera verdict, which is why they survived:
+
+- **Returning on the first `socket.timeout` instead of waiting out the deadline.** The daemon idles
+  between pushes, so one quiet recv interval was reported as "no reply" and the script aborted with
+  `ABORT camera not ready` on a perfectly healthy body. Correct form: `except socket.timeout:
+  continue`, and loop until the deadline.
+- **Assuming an unsolicited push will arrive.** `286` is not guaranteed after registration; it must be
+  requested explicitly (`send(286)`), with retries. Relying on the push produced empty camera reads.
+- **Correlating trace lines by set difference.** Trace lines repeat verbatim
+  (`key=3 value="0" ret=0` appears many times), so diffing sets of identical strings silently reports
+  "no new line" for a write that *did* reach the driver. Count occurrences before and after instead.
+
+Related, from an earlier run: an ad-hoc capture loop that stopped listening on the first recv timeout
+left the exposure running on-device. It produced `SP_0015.jpg` successfully while my client reported
+nothing, and that orphaned capture then poisoned the next attempt with `-1005` — the documented
+pattern in `docs/CURRENT-STATE.md:850`. Use `scripts/canary-probe.py --shot`, which handles the full
+lifecycle, rather than an inline loop.
+
+## 10. `/app/bin/pgphoto` is BusyBox-constrained and owned by uid 1000
+
+No `python3`, no `scp`, and `cat` has no `-n`. Transfer files with `ssh 'cat > /tmp/x' < local`, edit
+with `awk`/`sed`, and number lines with `awk '{print NR": "$0}'`. `sed -i` on the wrapper silently
+changes ownership to root — capture `stat -c "%a"` first, restore mode after, and `chown 1000:1000`
+back. Always `sh -n` a spliced wrapper before installing it over the live launcher.
+
 ---
 
 ## Reconciled camera status, 2026-12-02
@@ -128,4 +158,26 @@ Value format matters: `s:20` and `s:00-20` are accepted (indices), while `s:1/20
 name from the advertised list — returns `-2110` every time. Do not send display names as write values.
 
 Zero `camera admission refused` lines were present during this test, so Codex's K-3 III admission-owner
-storm is **not** the cause of these shutter refusals. The transient cause is still unidentified.
+storm is **not** the cause of these shutter refusals.
+
+### What has since been ruled out (same day, after a reboot)
+
+Three hypotheses were tested and each failed to hold:
+
+| hypothesis | test | result |
+|---|---|---|
+| value-specific (index 25 refused) | five consecutive writes of index 25, then five of index 0 | **10/10 ok** — index 25 had failed 5/5 earlier the same day, so it is not the value |
+| preview ON causes refusal (the 21 Nov handover's claim) | interleaved round-robin sweep, 4 rounds × 6 writes per state | preview **ON 24/24 ok**, preview **OFF 22/24 ok** — the opposite direction, and both failures fell in the very first block |
+| first-write-of-session only | fresh socket per attempt, write immediately, 3 sessions | **12/12 ok**, twice (24 writes, 0 refusals) |
+
+After a reboot the refusal did not reproduce at all: 24 consecutive shutter writes across six fresh
+sessions, every one returning `ret:0` and every one traced as reaching the driver
+(`[stage2] setCameraConfig key=3 … ret=0`). So `-2110` is transient, and **the refusing layer is still
+unattributed** — no refusal occurred once the rig was clean, so there was nothing to correlate against
+the trace. Do not record "pgphoto refuses before the driver" as established: that was inferred from a
+comment in `stage2_loader.c`, and the comment's configType explanation is itself refuted (see #4).
+
+The reboot-safe trace hook (`STAGE2_SET_TRACE` via `/var/run/openpolaris-stage2.env`, see
+`container/ondisk/pgphoto.wrapper.in`) is what makes catching one possible without wedging the body:
+it arms at boot, so no pgphoto restart is needed. Next time a `-2110` appears, correlate by counting
+trace occurrences before and after that single write — `scripts/shutter-refusal-layer.py` does this.
