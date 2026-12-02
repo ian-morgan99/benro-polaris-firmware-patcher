@@ -49,6 +49,14 @@
           "source_commit": "e572f7f6fc0db32090c103a0cf9bcde4a57e7c60",
           "note": "Bytes as staged by out/astro-v122-config-name-fix-refusal-log-20261130 and verified against the live head on 2026-12-02. Carries the issue #362 companion reporting (stage2_report_extra_capture_files, introduced f867a20 on 2026-11-28), which is the call site that triggers the pc->used leak in gp_camera_get_extra_capture_files on any driver older than libgphoto2 b60d0e0a5. This binary plus the v122 driver is therefore the exact combination that wedges the camera after one successful capture; see out/release-change-summary-v123-astro.json.",
           "build": "same as shipped-astro-v117"
+        },
+        {
+          "build": "astro-v123-pc-used-leak-fix-20261202",
+          "label": "shipped-astro-v123",
+          "md5": "5f6658cc40f62af16a1cdd9c603bb5c6",
+          "note": "stage2 loader: STAGE2_NATIVE_GATE diagnostic kill-switch (default on), wait clamp, camera_claim; delivery-retry shim retained default-off",
+          "source_commit": "b60d0e0a5",
+          "status": "RELEASED"
         }
       ]
     },
@@ -81,6 +89,14 @@
           "source_commit": "276ef74378e812237d3cbbaae86088c7387781bc",
           "note": "Attributed to the libgphoto2 pin recorded at source.libgphoto2_commit in out/astro-v122-config-name-fix-refusal-log-20261130/astro-candidate-manifest.json (276ef74378..., which names candidate_id astro-v122-config-name-fix-refusal-log-20261130), and corroborated by docs/RELEASE-VERSION-STATE.md for 6.0.0.54.122. Unlike the v117 row these bytes are therefore attributable to a source tree. Verified against the live head on 2026-12-02. Differs from the v117 bytes while libgphoto2.so.6 is byte-identical, which means the camlib changed between v117 and v122 without the core: worth noting because the v117 gap text treats ptp2.so attribution as unresolved. CAVEAT: release-change-manifest.json in the same directory records baseline.libgphoto2_commit 089ae66c74f02f8b0305ffd5847ef18f56d880c4, which is v121's baseline (astro-v121-companion-reporting-complete-kit-20261128), not this build's. The two manifests disagree; astro-candidate-manifest.json is taken as authoritative because it names this candidate_id and agrees with RELEASE-VERSION-STATE.md, and install-manifest.json records no driver commit at all. See the releases['6.0.0.54.122'].gap field.",
           "build": "libgphoto2 meson build at pin 276ef74378 with -Dcamlibs=ptp2,directory"
+        },
+        {
+          "build": "astro-v123-pc-used-leak-fix-20261202",
+          "label": "shipped-astro-v123",
+          "md5": "0684682cd55eb0e1f4388b6c06f862f6",
+          "note": "Pentax stale-session recovery deadlock broken (0c55915d3); built from the pin that also releases pc->used",
+          "source_commit": "b60d0e0a5",
+          "status": "RELEASED"
         }
       ]
     },
@@ -105,6 +121,14 @@
           "status": "OBSERVED-NOT-PUBLISHED",
           "source_commit": null,
           "note": "Hash read from the live head on 2026-11-26. No local build in out/ matches it, so no source tree can currently be attributed to these bytes: libgphoto2 core"
+        },
+        {
+          "build": "astro-v123-pc-used-leak-fix-20261202",
+          "label": "shipped-astro-v123",
+          "md5": "7fe0c8eea5da4008c6c5f9a298921378",
+          "note": "core: gp_camera_get_extra_capture_files releases camera->pc->used on every exit path -- the capture-delivery -110 wedge fix",
+          "source_commit": "b60d0e0a5",
+          "status": "RELEASED"
         }
       ]
     },
@@ -203,6 +227,31 @@
       "provenance_basis": "Hashes computed 2026-12-02 with md5sum from the staged package under out/astro-v122-config-name-fix-refusal-log-20261130/stage2-ondisk/, not read back from a device. The zip SHA-256 above matches the value verified during installation (docs/evidence/rig-install-v122-20261130/pass1.log: 'zip SHA-256 a733d2bd728e8065... matched install-manifest.json'), so these bytes are traceable to a gated build rather than merely observed on a head. This is why the row is CERTIFIED where 6.0.0.54.117 is OBSERVED-NOT-PUBLISHED.",
       "note": "libgphoto2.so.6, pgphoto.stage2ondisk, pentax.so, libgphoto2_port.so.12, usb1.so and usbscsi.so are byte-identical to the 6.0.0.54.117 row: v122 was a patcher-only rebuild that did not move the driver pin. Only libpolaris_stage2.so and ptp2.so differ. Consequence recorded in out/release-change-summary-v123-astro.json: the pc->used leak in gp_camera_get_extra_capture_files shipped in this same libgphoto2.so.6 as far back as v117, but stayed dormant until patcher commit f867a20 (2026-11-28, issue #362) began calling it after every capture. Releases predating f867a20 carry the defective driver and do not wedge.",
       "gap": "docs/release-change-summary-v122-astro.json contains no component hashes (verified: no md5/sha256 substring). The authoritative hash source is the install manifest named in release_record. pgphoto.wrapper (md5 7014022c6bf10ff0dcd88c9fd4ebdac6) is staged by this package but has no components{} entry, so device-identity.py cannot certify it; recorded here rather than inventing a component key. UNRESOLVED DISCREPANCY: the two build manifests in out/astro-v122-config-name-fix-refusal-log-20261130 disagree on the driver pin. astro-candidate-manifest.json says 276ef74378e812237d3cbbaae86088c7387781bc; release-change-manifest.json baseline.libgphoto2_commit says 089ae66c74f02f8b0305ffd5847ef18f56d880c4, which is the v121 candidate's baseline. install-manifest.json records no driver commit. The pin used here is astro-candidate-manifest.json's value because it names this candidate_id and agrees with docs/RELEASE-VERSION-STATE.md, but release-change-manifest.json should be corrected or its baseline field explained before this row is treated as fully reconciled."
+    },
+    "6.0.0.54.123": {
+      "expected": {
+        "libpolaris_stage2.so": "5f6658cc40f62af16a1cdd9c603bb5c6",
+        "pgphoto.stage2ondisk": "79d4454fe2a674b32127698d0ee7aac1",
+        "libgphoto2/2.5.34/ptp2.so": "0684682cd55eb0e1f4388b6c06f862f6",
+        "libgphoto2/2.5.34/pentax.so": "88d9c00abdeb48ae5c67733c48487f9c",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "5b1d68cfbdc4253bc0c879eeae728e86"
+      },
+      "release_record": "out/astro-v123-pc-used-leak-fix-20261202/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "INSTALLED-IDENTITY-VERIFIED-NOT-HW-QUALIFIED",
+      "status_note": "Read live from the head on 2026-12-02 after a two-pass install (release-fwpkt.sh then install-astro-kit.sh --reboot); every hash corroborated against the staged package. NOT CERTIFIED: no camera was on the bus at install time (canary state:-2), so no capture/delivery run has been performed on this build. Promote to CERTIFIED only after a hardware round proves the pc->used fix.",
+      "candidate_id": "astro-v123-pc-used-leak-fix-20261202",
+      "fwver_content": "FwVer:6.0.0.54.123;date:2026.12.02;",
+      "zip_sha256": "1fadb4a673bc951eb59a9a5c2e0ab5a71a8edf939f86d2b76c98264858c14b0e",
+      "appfs_md5": "14ca6fbc04cecd44700b2adf397882a7",
+      "source": {
+        "libgphoto2_commit": "b60d0e0a5f072dfbcb353855205a5ba0b414fd59",
+        "patcher_commit": "5287b63f491d1f572bd11a82bf8d8bd1d2983f2c"
+      },
+      "evidence": "docs/evidence/rig-install-v123-20261202/"
     }
   }
 }
