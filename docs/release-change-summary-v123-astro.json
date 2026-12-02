@@ -1,0 +1,65 @@
+{
+ "baseline": {
+  "candidate_id": "astro-v123-pc-used-leak-fix-20261201",
+  "libgphoto2_commit": "b60d0e0a5f072dfbcb353855205a5ba0b414fd59",
+  "libgphoto2_ref": "main. MOVED from v122's 276ef74378e812237d3cbbaae86088c7387781bc. This candidate is driver-led, not patcher-only: the root cause of the delivery failure is a libgphoto2 defect, so the fix lives in the core and the pin must move. Verified superset by scripts/pin-divergence-check.sh: ancestry OK (baseline is an ancestor of candidate), patch-equiv 0 already present / 0 genuinely missing. Reachable from origin/main as of 2026-12-02 (pushed); build-astro-candidate.sh:114 requires this and previously refused to build.",
+  "patcher_commit": "a82671f137abd807f35ac955cf3c35563881b61e",
+  "patcher_ref": "main. Carries the loader-side companion reporting (issue #362) that made the driver leak fire on the ordinary capture path, plus the default-off delivery-retry shim retained as a diagnostic only.",
+  "previous_candidate_pins": {
+   "astro-v122-config-name-fix-refusal-log-20261130": "libgphoto2=276ef74378e812237d3cbbaae86088c7387781bc patcher=e572f7f6fc0db32090c103a0cf9bcde4a57e7c60"
+  },
+  "why_this_is_a_cut_and_not_another_increment": "v122 delivers zero captured files to the head on a physical K-1 II: the exposure succeeds (captureImageEvent:0 Path:K1II8859.JPG), pgphoto reports ARG_CAPTURE_IMAGE 0, then getImageToBuffer's first call is refused instantly and captureImage returns -110, which pgphoto collapses to -1005 for the app. Nothing lands on /app/sd/normal. The cause is a libgphoto2 core defect (gp_camera_get_extra_capture_files leaks camera->pc->used), so the shipped libgphoto2.so.6 must be rebuilt from a new pin. A driver rebuild is therefore mandatory, which makes this a cut rather than a docs or packaging increment.",
+  "supersedes": {
+   "document": "out/release-change-summary-v123-astro.json (revision 1, patcher-only delivery-retry)",
+   "why_replaced": "Revision 1 attributed the -110 to pgphoto's event thread transiently holding camera->pc->used across gp_camera_wait_for_event, and claimed a bounded download retry would land in the gaps between polls. Both premises are refuted by evidence already on file: the retry was run directly on the head and delivered nothing, and unrelated guarded calls (viewfinder 8m46s later, shutter/format/quality 11 minutes on) returned -110 for the rest of the session. A permanent leak has no gaps to land in. The holder is now identified statically and fixed in the driver.",
+   "revision": 2
+  }
+ },
+ "purpose": "Close the capture-delivery failure on the K-1 II at its actual cause. gp_camera_get_extra_capture_files() ran CHECK_INIT (which does pc->used++) and returned on both of its paths without CAMERA_UNUSED, so the counter was never released. Once it is non-zero, CHECK_INIT returns GP_ERROR_CAMERA_BUSY (-110) immediately and permanently for every guarded entry point -- capture, get_config, set_config, set_single_config, wait_for_event. Our loader calls that function after every successful capture to report dual-format companions (issue #362), and the gate defaults on, so the leak fired on the ordinary path rather than an error path: the exposure succeeds, its files exist on the camera, delivery is refused, and every later control call is refused for the rest of the session. Driver commit b60d0e0a5 releases the counter on both exits.",
+ "changes": [
+  {
+   "component": "driver",
+   "summary": "libgphoto2/gphoto2-camera.c gp_camera_get_extra_capture_files: both return paths now run CAMERA_UNUSED (camera, NULL), matching gp_camera_trigger_capture, which already releases on both of its exits. CHECK_INIT increments pc->used exactly once (gphoto2-camera.c:199) and CAMERA_UNUSED decrements it exactly once (:47), so nothing outside the core's own guarded entry points can set that counter -- which is what makes the attribution airtight. The context argument stays NULL, as it already was; gp_context_error() null-checks context before use (gphoto2-context.c), and the ptp2 implementation only does SET_CONTEXT_P(params, context). Guard: tests/test-camera-used-contract.py asserts the invariant across every guarded function in gphoto2-camera.c (51 return paths) rather than pinning one; verified to fail against the pre-fix source and registered in tests/meson.build.",
+   "issues": [
+    "capture-delivery-camera-busy"
+   ]
+  },
+  {
+   "component": "driver",
+   "summary": "camlibs/ptp2 Pentax stale-session recovery deadlock (K-3 III camera-path-dead): the recovery demanded a readable idle observation before performing the close/reset/reopen that restores a readable session, so its precondition and its remedy were mutually exclusive and the camera stayed dead until reboot. Now distinguishes unreadable from positively observed busy. Default OFF via LIBGPHOTO2_PENTAX_RECOVER_UNREADABLE_SESSION=1; unsafe activity, active exposure, pending candidate, live view in use, unreadable d035 and any pre-armed barrier still refuse, and an earlier positive-evidence barrier is never discharged. Driver commit 0c55915d3. test-pentax-session grew 84 to 108 cases.",
+   "issues": [
+    "k3iii-camera-path-dead"
+   ]
+  },
+  {
+   "component": "loader",
+   "summary": "container/stage2_loader.c delivery-retry shim RETAINED AS DEFAULT-OFF DIAGNOSTIC ONLY. It is no longer the intended fix and must not be described as one: a bounded retry cannot decrement a counter someone else failed to decrement, which is precisely why it delivered nothing when tried on the head. Kept because it is a useful negative control -- with STAGE2_CAPTURE_DELIVERY_RETRY enabled on a fixed driver it should never need to retry at all. gp_camera_capture is still never retried (an initiate retry could double-expose), and only -110 is retryable, so no other error path changes behaviour.",
+   "issues": []
+  },
+  {
+   "component": "loader",
+   "summary": "Issue #362 companion reporting (stage2_report_extra_capture_files) is unchanged and remains default-on. It is the call that made the driver leak fire, so it doubles as the reproduction: with the fix absent, one successful capture wedges the camera; with the fix present, the same capture must leave pc->used at zero. Do not disable it to dodge the defect -- that would hide the symptom and lose the companion-DNG reporting.",
+   "issues": [
+    "362"
+   ]
+  }
+ ],
+ "known_limits": [
+  "NOT device-qualified. Both driver fixes are static and host-tested only (30/30 with -Dcamlibs=ptp2,directory --no-suite no-ci; offline pre-release gate 23 passed / 0 failed / 1 skipped). Nothing has run against a camera on a head, so neither is claimed fixed in the field.",
+  "CAMERA_UNUSED can now fire gp_camera_exit/gp_camera_free when the counter reaches zero from this call site, which never happened before. That matches every other guarded entry point and is the correct behaviour, but it is the specific thing to watch during device qualification.",
+  "The recovery fix (0c55915d3) is lower-confidence than the leak fix: it reconnects an unobservable session, which is why it ships default-off. Treat it as genuinely open until a K-3 III round exercises it with the env var set.",
+  "pgphoto still collapses -110 to -1005 at SP_SendMsgToApp (gphoto error identity lost at that boundary). Extending the issue #181 mapping so real codes survive is an error-reporting fix and does NOT fix delivery; do not ship it as one. It should land BEFORE the qualification round so the canary log reports the actual code where it matters.",
+  "v122 (6.0.0.54.122) is still absent from docs/component-identity.json; device-identity.py exits 4 for it, so no candidate built on it can be certified yet.",
+  "issue #251 remains release-blocking for the standard camera owner.",
+  "Blast radius is bounded by the loader, not the driver. libgphoto2.so.6 md5 e3f295b3124396e00d961e159be4f1ea is byte-identical in v117 and v122 (registry labels installed-with-astro-v117 / shipped-astro-v117), so the leaking function shipped in both. But the trigger -- stage2_report_extra_capture_files calling gp_camera_get_extra_capture_files -- was introduced by patcher commit f867a20 on 2026-11-28 (#362). Releases before f867a20 carry the defective driver but never call it, so they do not wedge. This is a v122-era regression caused by our own reporting call meeting a long-standing driver defect; earlier -110 reports under issue #160 are NOT explained by this leak and must not be closed by it."
+ ],
+ "validation_focus": [
+  "Hardware correlation already observed on v122 (no fix installed): 8 exposures, 8 extra-capture reports, 21 delivery -110s. On the fixed pin this must become 8 exposures, 8 reports, 0 delivery -110s and 8 delivered files.",
+  "PRIMARY: after one successful K-1 II capture, assert camera->pc->used returns to 0 and the NEXT guarded call succeeds. This is the direct assertion of the fix; delivery success is the downstream consequence.",
+  "Control case from the surviving evidence: the viewfinder refusal (updateCameraViewFinder enable:0 ret:-110, 8m46s after delivery) must now succeed. It reaches the core only via get_config/set_config/set_single_config, none of which is routed through the preview shim, so it was provably a core CHECK_INIT refusal.",
+  "A still capture delivers a file to /app/sd/normal; exactly one captureImageEvent per initiated capture (no double-exposure).",
+  "The delivery-retry diagnostic logs zero retries on the fixed driver. Any retry count above zero means the leak is not fully closed and the candidate must not ship.",
+  "Non-BUSY failures unchanged: a full card still surfaces -115 via the existing storefull remap, not retried.",
+  "Preview and control reads unaffected; the loader changes touch no guarded symbol other than the reporting call."
+ ]
+}
