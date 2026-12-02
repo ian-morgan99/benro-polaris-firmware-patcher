@@ -106,3 +106,26 @@ count showed shutter/EV never returning `ret:0`. Both are true — they measure 
 
 Do not treat either dataset as a capability verdict on its own. A control result is only valid if the
 body was healthy at that moment (proven per rule 2) and the value written was an advertised index.
+
+### Shutter `-2110` is intermittent, not permanent — measured 2026-12-02
+
+Ten consecutive shutter writes on a **healthy** body (`state:1 storage:2`, capture proven), alternating
+two advertised indices:
+
+```text
+s:25 -> -2110    s:20 -> 0        s:25 -> -2110    s:20 -> 0
+s:25 -> -2110    s:20 -> -2110    s:25 -> -2110    s:20 -> 0
+s:25 -> -2110    s:20 -> 0
+SUMMARY {'-2110': 6, '0': 4}
+```
+
+So shutter **does** work; it fails ~60% of the time on an otherwise healthy body. My earlier claim that
+shutter "never returns ret:0" was an artifact of small samples and wedged-body runs, and Codex's
+passing round trip is equally real. `-2110` here is **transient and retryable**, which matches the
+handover note that the WebUI suite already expects automatic retry of `-2110`.
+
+Value format matters: `s:20` and `s:00-20` are accepted (indices), while `s:1/20` — the human-readable
+name from the advertised list — returns `-2110` every time. Do not send display names as write values.
+
+Zero `camera admission refused` lines were present during this test, so Codex's K-3 III admission-owner
+storm is **not** the cause of these shutter refusals. The transient cause is still unidentified.
