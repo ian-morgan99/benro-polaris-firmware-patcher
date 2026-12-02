@@ -78,12 +78,13 @@ qualification run should re-check `boundary=initiate-return` rather than assume.
 ## Still not qualified
 
 - **The #170 delete fallback.** There is no app-level delete opcode — code 258/259/260/
-  261/262/264/268/276 are iso/wb/ev/shutter/mode/capture/shutter-list/aperture, and
-  `delete_file_func` is not reachable from the 9090 protocol. Testing it requires either
-  flashing v124 and calling `gp_camera_delete_file` directly, or a gphoto2 call on the
-  rig — which returns `-53` because pgphoto holds interface 0. **Unverified.**
-- **v124 itself.** Everything above is v123 (`b60d0e0a5`). v124 carries that same fix plus
-  six more, and has never been flashed.
+  261/262/264/268/276 are iso/wb/ev/shutter/mode/capture/shutter-list/aperture, so
+  `delete_file_func` is not reachable from the 9090 protocol. A gphoto2 call while pgphoto
+  runs returns `-53`; stopping pgphoto does let a CLI client in, but the A/B run against it
+  was inconclusive and wedged the body — see `v124-flash-and-qualification-20261202.md` §3–4.
+  **Still unverified on hardware**; evidence is unit-test/mutation only.
+- **v124 itself.** Everything above is v123 (`b60d0e0a5`). v124 was flashed later the same
+  day and its capture path qualified independently — see `v124-flash-and-qualification-20261202.md`.
 - Five of the six new fixes are in `camlibs/pentax`, which this body does not load.
 
 ## Reproduce

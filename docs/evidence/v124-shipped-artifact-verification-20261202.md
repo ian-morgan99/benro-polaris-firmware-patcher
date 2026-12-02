@@ -142,13 +142,16 @@ Physical qualification on a real camera is still required.
 
 Specifically unproven:
 
-- **The #170 delete fallback has never run against a K-1 II.** It is unit-tested and
-  mutation-controlled (removing it fails `test-pentax-utils.c` line 2193 exactly; the
-  suite is 34 ok / 0 fail), but whether `gp_camera_delete_file` now succeeds after the
-  vendor-mode transition on a live body is unobserved. It cannot be reached from the rig
-  without flashing: there is no app-level delete opcode (258/259/260/261/262/264/268/276
-  are iso/wb/ev/shutter/mode/capture/shutter-list/aperture), and a direct gphoto2 call on
-  the head returns `-53` because pgphoto holds interface 0.
+- **The #170 delete fallback has never been demonstrated on a K-1 II.** It is unit-tested and
+  mutation-controlled (removing it fails `test-pentax-utils.c` line 2193 exactly; the suite is
+  34 ok / 0 fail). There is no app-level delete opcode (258/259/260/261/262/264/268/276 are
+  iso/wb/ev/shutter/mode/capture/shutter-list/aperture), and a gphoto2 call while pgphoto runs
+  returns `-53`. v124 was subsequently flashed and an A/B against a stopped pgphoto was attempted
+  — it was **inconclusive** and wedged the body. See `v124-flash-and-qualification-20261202.md`
+  §3–4 for why, and for the conclusive test still needed.
+- **v124 is now flashed and its capture path is qualified on hardware** —
+  `docs/evidence/v124-flash-and-qualification-20261202.md`. Three consecutive captures on rig
+  `d13e86`, all `captureImage ret 0`, zero `-110`, `MULTI-SHOT PASS shots=3`.
 - **v123's `pc->used` fix IS qualified on hardware** — see
   `docs/evidence/v123-capture-qualification-20261202.md`. Two consecutive captures on rig
   `d13e86`, no `gp_camera_init` between them, both `captureImage ret 0`, with
