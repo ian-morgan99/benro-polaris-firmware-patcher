@@ -35,10 +35,38 @@ close if you want public records, not as open work.
 | §2 shutter `ret:-1` / `-2110` / `-6` | **#314** (K-1 II), **#316** (K-3 III), #235 |
 | §3 live view stops when no client consumes it | **#377**, #376 |
 | §9 per-frame preview cost (~6.1 s) | **#374**, #376 |
-| §11 code 291 *is* sent, reconnect starts preview | **#376** — this finding *contradicts* #376's premise; correct the issue rather than filing a new one |
+| §11 code 291 *is* sent, reconnect starts preview | **#376** — **DO NOT correct #376 on this finding: it is confounded by our own probe.** See below. |
 | §5 stage-2 admission gate hot, `owner_held_ms` 931–4750 ms self-reentrant | **#175**, #177 (adjacent: pending-state with no path back to zero) |
 | §6 / §14 capture refused, store full `-115` | **#182** (supervisor health), #146 (session lifecycle) |
 | §12 our preview throttle not the cause | evidence note for #374/#376, not a defect |
+
+#### §11 / #376: the "291 is sent" finding is confounded (checked 2026-12-02)
+
+The triage row above originally said this finding contradicts #376's premise and that the issue should
+be corrected. It should not be, because the evidence cannot distinguish the WebUI from our own probe:
+
+- `experiment-source/liveview-off.py` does `p.send(291, payload="state:0;")` followed by
+  `p.wait_code(291, 15)`. That is exactly the shape of the logged hits —
+  `code[291],val[state:0;ret:0;` reads as our request plus its ack.
+- `logs/31-preview-traffic.txt`, captured **before** the probe ran, has an empty
+  "=== code 291 (set preview) traffic ===" section — zero hits — while the very next line reports
+  204 hits for code 292. So 291 was absent at that point.
+- The hits in `logs/62-preview-trigger.txt` and `logs/63-preview-interval.txt` appear only later in
+  the round, after the liveview experiment had run.
+
+FINDINGS §11 does not account for this: it concludes "the WebUI never sends code 291 needs correcting"
+without separating probe-originated traffic from app/WebUI-originated traffic. The `start-PC-LV` line
+it cites is a *ptp2-side* preview stage transition, which proves preview ran but not who requested it.
+
+Two details argue against a clean refutation of #376 rather than for one: the hits include both
+`state:0` and `state:1`, and the probe only ever sends `state:0`, so some 291 traffic did not come from
+the probe — but nothing in these logs attributes it to the WebUI either. #376's own reproduction was
+against a different host (`192.168.68.25`) and reports three frames in 39.7 s, which is consistent with
+preview running at all.
+
+**What would settle it:** send nothing from the probe, open the WebUI stream, and grep for 291 with the
+requester identified (source socket or httpd request log). Until then #376 stands as filed and §11 is
+not evidence against it.
 
 ### C. Not product defects — exclude from any fix count
 | Finding | Why excluded |
