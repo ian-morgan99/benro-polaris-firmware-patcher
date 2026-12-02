@@ -167,6 +167,12 @@ writes — 67 lines in the current log, zero from the other tids. The `tid=18632
 appear in the aggregate come from **pre-reboot pgphoto instances**, not concurrent clients. So current
 measurements are uncontaminated.
 
+Counting clients: BusyBox `netstat -tn` lists **each** localhost connection twice (one line per end),
+so `grep :9090 | grep ESTABLISHED | wc -l` returning 4 means **two** connections, not four. Measured
+2026-12-02: those two were both `127.0.0.1` (internal `polestar_app` <-> pgphoto) and 8080 had zero
+clients, so there was no external client and no live-view consumer competing. Reading that "4" as four
+clients would manufacture a contention story out of nothing.
+
 Two things this does *not* license:
 - It is **not** proof that concurrent clients caused the earlier `-2110` storm. Those tids are undated
   relative to my failures, so contention remains a hypothesis. If it recurs, this same per-file `tid=`
