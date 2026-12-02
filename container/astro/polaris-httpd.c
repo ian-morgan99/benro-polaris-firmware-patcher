@@ -567,6 +567,22 @@ static void respond_400(int fd, const char *why) {
     respond(fd, 400, "text/plain", body, (size_t)n);
 }
 
+/* #396: upload failures must be machine-readable. The Gallery client parsed the
+ * response as JSON, so a text/plain error body was discarded and the user saw
+ * only "Upload failed." with no reason -- a broken feature that was also
+ * undiagnosable from the browser. Callers must not put a double quote in `why`;
+ * none of them do. */
+static void respond_err_json(int fd, int code, const char *why) {
+    char body[320];
+    const char *fallback = "{\"ok\":false,\"error\":\"request rejected\"}";
+    int n = snprintf(body, sizeof body, "{\"ok\":false,\"error\":\"%s\"}", why);
+    if (n < 0 || n >= (int)sizeof body) {
+        respond(fd, code, "application/json", fallback, strlen(fallback));
+        return;
+    }
+    respond(fd, code, "application/json", body, (size_t)n);
+}
+
 static int parse_bool_strict(const char *v, int *out) {
     if (!strcmp(v, "True")  || !strcmp(v, "true"))  { *out = 1; return 1; }
     if (!strcmp(v, "False") || !strcmp(v, "false")) { *out = 0; return 1; }
@@ -1262,16 +1278,61 @@ static int media_resolve(const char *rel, char *abs, size_t abscap) {
  * writes it under test-input, validates SOI/EOI, and publishes it atomically.
  * It is intentionally not a generic file upload: basename-only JPEG names and a
  * 32 MiB ceiling keep the SD and the media resolver's trust boundary narrow. */
+/* #396: accept real-world JPEG filenames.
+ *
+ * The old rule was isalnum plus "._-", which rejected a space, parentheses,
+ * commas and every non-ASCII byte. "IMG_20261129 (1).jpg" came back 400, so
+ * Gallery upload was unusable for most files a camera actually produces.
+ *
+ * What still has to be refused, because the name is concatenated into a path:
+ *   - '/' and '\\'. param() URL-decodes BEFORE this runs, so %2F arrives here as
+ *     a literal '/' and is caught; that ordering is load-bearing and must not
+ *     be moved in front of param().
+ *   - "..", kept even though separators are already blocked.
+ *   - control bytes and 0x7f: they corrupt the JSON echo and terminal listings.
+ *   - a leading '.', which would drop a hidden file into the media root.
+ *   - ? * < > : | and ". /app/sd is vfat (codepage=437, shortname=mixed) and
+ *     refuses these outright -- verified on the rig, where "q?.jpg" failed at
+ *     touch(). Accepting them here would only move the failure to open() and
+ *     surface it as a 507 with no reason attached.
+ *
+ * Non-ASCII bytes are allowed: verified on the rig that a UTF-8 name written to
+ * /app/sd reads back byte-for-byte (303 251 for "cafe" with an accented e), so
+ * the name round-trips rather than being mangled by the codepage.
+ *
+ * At least one alphanumeric must appear in the stem -- the part before the
+ * extension -- so " .jpg" or "( ).jpg" cannot land as an effectively anonymous
+ * file in the gallery listing. Checking alnum anywhere in the name is not enough:
+ * the ".jpg" suffix itself supplies letters, which is how "( ).jpg" slipped through
+ * the first version of this fix.
+ */
 static int test_upload_name_ok(const char *name) {
-    size_t i;
-    if (!name || !name[0] || strlen(name) > 120 || strstr(name, "..") ||
-        strchr(name, '/') || strchr(name, '\\')) return 0;
+    size_t i, stem;
+    int alnum_seen = 0;
+    if (!name || !name[0] || strlen(name) > 120) return 0;
+    if (strstr(name, "..") || strchr(name, '/') || strchr(name, '\\')) return 0;
+    if (name[0] == '.') return 0;
     if (!ends_jpg(name)) return 0;
+    /* ends_jpg() has already matched a ".jpg"/".jpeg" suffix, so the last '.'
+     * is that suffix's dot and everything before it is the stem. */
+    stem = strlen(name);
+    while (stem > 0 && name[stem - 1] != '.') stem--;
+    if (stem == 0) return 0;
     for (i = 0; name[i]; i++) {
         unsigned char c = (unsigned char)name[i];
-        if (!isalnum(c) && c != '.' && c != '_' && c != '-') return 0;
+        if (c < 0x20 || c == 0x7f) return 0;
+        if (c >= 0x80) { if (i < stem) alnum_seen = 1; continue; }
+        if (isalnum(c)) { if (i < stem) alnum_seen = 1; continue; }
+        switch (c) {
+            case '.': case '_': case '-': case ' ': case '(': case ')':
+            case '[': case ']': case ',': case '#': case '+': case '@':
+            case '!': case '~': case '\'':
+                break;
+            default:
+                return 0;
+        }
     }
-    return 1;
+    return alnum_seen;
 }
 
 static int test_write_all(int fd, const unsigned char *buf, size_t len) {
@@ -1307,16 +1368,23 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
     long remaining, total = 0;
     struct timeval tv = {30, 0};
     if (content_length <= 0 || content_length > TEST_MAX_UPLOAD) {
-        respond(fd, 413, "text/plain", "JPEG body must be 1..33554432 bytes\n", sizeof("JPEG body must be 1..33554432 bytes\n") - 1);
+        respond_err_json(fd, 413, "JPEG body must be 1..33554432 bytes");
         return;
     }
+    /* param() decodes percent-escapes first, so this sees the real name. */
     if (param(qs, "name", name, sizeof name) && !test_upload_name_ok(name)) {
-        respond_400(fd, "name must be a JPEG basename"); return;
+        respond_err_json(fd, 400,
+            "name must be a JPEG basename: no path separators, .. or control "
+            "characters; vfat forbids ? * < > : |"); return;
     }
-    if (!test_upload_name_ok(name)) { respond_400(fd, "name must be a JPEG basename"); return; }
+    if (!test_upload_name_ok(name)) {
+        respond_err_json(fd, 400,
+            "name must be a JPEG basename: no path separators, .. or control "
+            "characters; vfat forbids ? * < > : |"); return;
+    }
     snprintf(dir, sizeof dir, "%s/test-input", g_media_root);
     if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
-        respond(fd, 507, "text/plain", "cannot create test-input\n", 25); return;
+        respond_err_json(fd, 507, "cannot create test-input directory"); return;
     }
     snprintf(base, sizeof base, "upload-%ld-%ld-%s", (long)time(NULL), (long)getpid(), name);
     snprintf(rel, sizeof rel, "test-input/%s", base);
@@ -1326,7 +1394,7 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
         outfd = open(tmp, O_WRONLY | O_CREAT | O_EXCL, 0644);
         if (outfd >= 0) break;
     }
-    if (outfd < 0) { respond(fd, 507, "text/plain", "cannot create upload\n", sizeof("cannot create upload\n") - 1); return; }
+    if (outfd < 0) { respond_err_json(fd, 507, "cannot create upload file"); return; }
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     remaining = content_length;
     if (initial_len > (size_t)remaining) initial_len = (size_t)remaining;
@@ -1345,14 +1413,14 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
     close(outfd);
     if (!ok || remaining != 0) {
         unlink(tmp);
-        respond(fd, 400, "text/plain", "upload was not a complete JPEG\n", 31);
+        respond_err_json(fd, 400, "upload was not a complete JPEG");
         return;
     }
     {
         char final_path[PATH_MAX];
         snprintf(final_path, sizeof final_path, "%s/%s", dir, base);
         if (rename(tmp, final_path) != 0) {
-            unlink(tmp); respond(fd, 507, "text/plain", "cannot publish upload\n", sizeof("cannot publish upload\n") - 1); return;
+            unlink(tmp); respond_err_json(fd, 507, "cannot publish upload"); return;
         }
     }
     json_escape(rel, esc, sizeof esc);
