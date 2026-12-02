@@ -120,6 +120,35 @@ with `awk`/`sed`, and number lines with `awk '{print NR": "$0}'`. `sed -i` on th
 changes ownership to root — capture `stat -c "%a"` first, restore mode after, and `chown 1000:1000`
 back. Always `sh -n` a spliced wrapper before installing it over the live launcher.
 
+## 11. A shutter write during an exposure times out — that is the #306 race, not a defect
+
+A stress run showed shutter writes timing out immediately after `264` subtype 4. It is not a fault:
+issue #306 measured a ~39 s gap between `will captureImage` and `captureImageEvent` on a K-1 II, so a
+SET issued while the body is mid-exposure is answered late. Measured directly
+(`scripts/shutter-after-capture-ab.py`):
+
+```text
+trial0 shutter-during-exposure -> TIMEOUT ; capture terminal=0 after  5.2s ; shutter-after-completion -> ret:0
+trial1 shutter-during-exposure -> TIMEOUT ; capture terminal=0 after 34.8s ; shutter-after-completion -> ret:0
+```
+
+Trial 1's 34.8 s matches #306. So write settings **after** the capture lifecycle reaches a terminal
+state, or expect timeouts. Rapid back-to-back SETs (12 writes with no delay) and SETs during live-view
+all returned `ret:0`, so there is no rate limit to work around.
+
+### Unresolved measurement artifact — do not treat as evidence
+
+That script reported `driver_calls=0` for both the timed-out write and the successful post-completion
+write, while a direct test shows pgphoto *does* call the driver for a repeat of an already-current
+value (`s:0` twice → `driver_calls=1` both times; a different value → 1). The likely cause is windowing:
+a request that times out client-side is executed by pgphoto later, outside the before/after count
+window. So `driver_calls=0` there means "not observed inside the window", **not** "pgphoto
+short-circuited without entering libgphoto2". Do not conclude short-circuiting from it.
+
+Related: `/app/Clog.txt` rotates to 0 bytes while new lines land in `/app/sd/system/log/Clog_NNNNNN.log`
+(pgphoto's fd 2 points at `/app/Clog.txt`). Count trace lines across **all** Clog files; counting only
+`Clog.txt` returns 0 and makes a write that did reach the driver look like it never left pgphoto.
+
 ---
 
 ## Reconciled camera status, 2026-12-02

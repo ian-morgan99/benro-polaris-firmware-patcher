@@ -29,10 +29,17 @@ WRITES_PER_SESSION = 4
 
 
 def trace_count() -> int:
-    """Number of traced setCameraConfig calls currently in the live Clog."""
+    """Total traced SET calls across every Clog file.
+
+    /app/Clog.txt rotates to 0 bytes and new lines land in /app/sd/system/log/Clog_NNNNNN.log, so
+    counting only Clog.txt returns 0 and makes a write that DID reach the driver look like it never
+    left pgphoto. Count occurrences across all files; a negative delta means rotation dropped files
+    mid-measurement, which is unknown rather than zero.
+    """
     out = subprocess.run(
-        SSH + ["grep -ahc -- 'setCameraConfig key=' /app/Clog.txt 2>/dev/null || echo 0"],
-        capture_output=True, text=True, timeout=30).stdout
+        SSH + ["grep -rah -- 'setCameraConfig key=' /app/Clog.txt "
+               "/app/sd/system/log/Clog_*.log 2>/dev/null | wc -l"],
+        capture_output=True, text=True, timeout=45).stdout
     m = re.search(r"(\d+)", out)
     return int(m.group(1)) if m else 0
 
@@ -104,6 +111,11 @@ def main() -> int:
             el = round(time.monotonic() - t0, 2)
             time.sleep(0.5)
             delta = trace_count() - before
+            if delta < 0:
+                # Rotation dropped files between the two counts: unknown, not "no driver call".
+                delta = max(delta, 0)
+                print("  note: Clog rotated during measurement; driver_calls is unreliable here",
+                      flush=True)
             print(f"  t={el:5.2f}s s:{v} -> ret={r:<7} driver_calls={delta}", flush=True)
             if r == "0":
                 ok += 1
