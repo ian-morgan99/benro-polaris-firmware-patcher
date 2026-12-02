@@ -68,6 +68,31 @@ if [ -r "$STAGE2_ENV_FILE" ]; then
             echo "[stage2] keep-lv: ignoring STAGE2_PENTAX_KEEP_LV='$KLV_VAL' in $STAGE2_ENV_FILE (must be 0 or 1); using loader default ON" >&2
             ;;
     esac
+
+    # SET tracing (key/value/ret at the pgphoto<->libgphoto2 boundary). The loader reads
+    # STAGE2_SET_TRACE, but pgphoto is launched by the vendor watchdog with a fixed environment, so
+    # exporting it from a shell never reaches the process -- every attempt to arm it on a live rig has
+    # had to restart pgphoto, and restarting pgphoto against a live Pentax body wedges it (state:-2).
+    # That made the trace effectively unusable for catching a transient -2110 in the act. Reading it
+    # from the allowlisted file arms it across a reboot instead, with no extra restart.
+    #
+    # Off unless explicitly requested, and the applied value is logged on every start so a trace left
+    # enabled by a diagnostic run cannot become a silent accident: it prints once per SET, and a SET is
+    # a real camera write.
+    SET_TRACE_LINE=$(grep -m1 '^STAGE2_SET_TRACE=' "$STAGE2_ENV_FILE" 2>/dev/null || true)
+    SET_TRACE_VAL=${SET_TRACE_LINE#STAGE2_SET_TRACE=}
+    case "$SET_TRACE_VAL" in
+        0|1)
+            export STAGE2_SET_TRACE="$SET_TRACE_VAL"
+            echo "[stage2] set-trace: override from $STAGE2_ENV_FILE -> STAGE2_SET_TRACE=$SET_TRACE_VAL" >&2
+            ;;
+        "")
+            # Key absent: leave the loader default (off) in place and say nothing.
+            ;;
+        *)
+            echo "[stage2] set-trace: ignoring STAGE2_SET_TRACE='$SET_TRACE_VAL' in $STAGE2_ENV_FILE (must be 0 or 1); using loader default off" >&2
+            ;;
+    esac
 fi
 # On-demand preview gate interval (seconds). Pin it ONLY when the operator
 # explicitly set it; otherwise leave it unset so the Stage-2 loader applies its

@@ -49,16 +49,20 @@ def ssh(user_host: str, cmd: str, timeout: int = 45) -> str:
                           capture_output=True, text=True, timeout=timeout).stdout
 
 
+# The marker begins with '[stage2]'. Without -F, grep treats that as a character
+# class matching one of s/t/a/g/2, so the literal marker is never found and the
+# check reports "marker absent" for a build that emits it constantly. Measured on
+# the device 2026-12-02: as a regex the count is 0; with -F it is 8.
 def count(user_host: str, marker: str) -> int:
     out = ssh(user_host,
-              f"grep -ahc -- {shlex.quote(marker)} {LOG_GLOB} 2>/dev/null "
+              f"grep -ahFc -- {shlex.quote(marker)} {LOG_GLOB} 2>/dev/null "
               "| awk '{s+=$1} END {print s+0}'")
     return int(re.sub(r"\D", "", out) or 0)
 
 
 def samples(user_host: str, marker: str, n: int = 5) -> list[str]:
     out = ssh(user_host,
-              f"grep -ah -- {shlex.quote(marker)} {LOG_GLOB} 2>/dev/null | tail -{n}")
+              f"grep -ahF -- {shlex.quote(marker)} {LOG_GLOB} 2>/dev/null | tail -{n}")
     return [re.sub(r"\x1b\[[0-9;]*m", "", ln)[:140] for ln in out.splitlines()]
 
 

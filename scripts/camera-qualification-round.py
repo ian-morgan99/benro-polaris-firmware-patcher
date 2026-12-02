@@ -659,7 +659,16 @@ def case_wbs_04_6(recorder: Recorder, host: str, user_host: str,
     checker.arm()
     states: list[str] = []
     try:
-        p.send(OPCODES["capture"], payload="-100")
+        # A read-style `264/-100` is not a capture request. On Pentax the 264
+        # handler parses `state:%d;bulb:%d;c:%d;`, so `-100` matches nothing and
+        # the command falls through to the Bulb-stop path: Clog records
+        # "Pentax Bulb stop has no matching active start" and captureImage returns
+        # -110. That was being reported as a camera capture failure (#279) when it
+        # was a protocol defect in this runner. The normal (non-Bulb) request is
+        # subtype 4 with bulb:0, which is what the Benro app itself sends and what
+        # passed twice on a live K-1 II on 2026-12-02.
+        p.send(OPCODES["capture"], subtype=4,
+               payload=cp.bulb_capture_payload(None))
         deadline = time.monotonic() + cp.MAX_TEST_EXPOSURE_SECONDS
         while time.monotonic() < deadline:
             try:

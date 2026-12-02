@@ -375,16 +375,27 @@ static int native_set_camera_config(int key, char *value)
     int ret = ((config_fn)(uintptr_t)STAGE2_CONFIG_COMMAND)(key, value, 31);
     native_setting--;
 
-    /* Opt-in SET tracing (STAGE2_SET_TRACE=1). pgphoto rejects parameter writes on
-     * the K-1 II with -2110 before issuing any PTP set-property: disassembly of the
-     * shipped binary shows getLocalCameraParamInfo accepting only configType <= 3, 7
-     * and 8 (movw/movt #0xfffff7c2 at +0x40) and returning -2110 otherwise, and
-     * getCameraConfig testing that sentinel explicitly. So the open question is not
-     * whether the camera refused -- it is which configType pgphoto was asked for and
-     * whether the request ever reached libgphoto2 at all. This shim is the only
-     * boundary between pgphoto and the core, so logging key/value/ret here answers
-     * that directly. Off by default: it prints once per SET, and a SET is a real
-     * camera write. */
+    /* Opt-in SET tracing (STAGE2_SET_TRACE=1).
+     *
+     * An earlier version of this comment claimed pgphoto rejects K-1 II writes with -2110 because
+     * getLocalCameraParamInfo accepts only configType <= 3, 7 and 8. That is refuted by measurement:
+     * the traced keys are EV=2, shutter=3 and aperture=7 AND 8 -- every one inside that accepted set,
+     * so that gate rejects none of them. Do not re-derive it; see docs/KNOWN-FALSE-ALARMS.md.
+     *
+     * What this shim does answer is whether a request reached the core at all: the fprintf sits AFTER
+     * the call, so a refusal with no corresponding line was rejected by pgphoto before entering
+     * libgphoto2, and a refusal WITH a line came from below. Trace lines repeat verbatim, so correlate
+     * by counting occurrences -- diffing sets of identical strings silently reports "no new line" for
+     * a write that did reach the driver.
+     *
+     * Measured on a healthy K-1 II (health proven by a real capture, not --probe): shutter writes do
+     * succeed. They are not value-specific (index 25 failed 5/5 in one session and succeeded 5/5 in
+     * another) and not preview-state dependent in the direction the 21 Nov handover claimed (interleaved
+     * sweep: preview ON 24/24 ok, preview OFF 22/24 ok). The one reliable pattern is that failures
+     * cluster at the start of a fresh session, and after a device reboot three consecutive fresh
+     * sessions ran 12/12 with every write traced. So -2110 is transient, not a permanent refusal.
+     *
+     * Off by default: it prints once per SET, and a SET is a real camera write. */
     if (getenv("STAGE2_SET_TRACE"))
         fprintf(stderr, "[stage2] setCameraConfig key=%d value=\"%s\" ret=%d tid=%d\n",
                 key, value ? value : "(null)", ret, (int)syscall(SYS_gettid));
