@@ -145,11 +145,22 @@ Specifically unproven:
 - **The #170 delete fallback has never run against a K-1 II.** It is unit-tested and
   mutation-controlled (removing it fails `test-pentax-utils.c` line 2193 exactly; the
   suite is 34 ok / 0 fail), but whether `gp_camera_delete_file` now succeeds after the
-  vendor-mode transition on a live body is unobserved.
-- **v123's `pc->used` fix is still unqualified and carries forward unchanged.** It
-  manifests as `-110` on delivery after a successful exposure, and no exposure completes:
-  the attached K-1 II rejects `InitiateCapture` with PTP `0x200c` (StoreFull) on its own
-  card. Until that card is freed, the capture path cannot be exercised at all.
+  vendor-mode transition on a live body is unobserved. It cannot be reached from the rig
+  without flashing: there is no app-level delete opcode (258/259/260/261/262/264/268/276
+  are iso/wb/ev/shutter/mode/capture/shutter-list/aperture), and a direct gphoto2 call on
+  the head returns `-53` because pgphoto holds interface 0.
+- **v123's `pc->used` fix IS qualified on hardware** — see
+  `docs/evidence/v123-capture-qualification-20261202.md`. Two consecutive captures on rig
+  `d13e86`, no `gp_camera_init` between them, both `captureImage ret 0`, with
+  `stage2_report_extra_capture_files` (the leaking call) running after each. v124 carries
+  that same fix forward unchanged.
+
+  **Erratum:** this file originally claimed the K-1 II rejects `InitiateCapture` with PTP
+  `0x200c` so no exposure completes, and that the fix therefore could not be observed. That
+  was wrong. `0x200c` is the store-full case, which the operator resolved on 2026-12-01 and
+  which is intermittent anyway — today it returned `0x200c` at 00:49/09:46/10:19/10:22 and
+  `0x2001` at 14:20/14:25. I read the "before" column of an existing A/B table as current
+  state.
 - **Five of the six fixes are in `camlibs/pentax`, the legacy SCSI driver.** Neither
   attached body uses it — K-1 II and K-3 III are PTP/MTP and load `ptp2.so`. Those five
   have unit-test and mutation evidence only, and no attached hardware can exercise them.
@@ -157,6 +168,18 @@ Specifically unproven:
   in `DEVELOPMENT_PLAN.md` (`test-gp-port`, `test-gphoto2` "Unknown model") did not
   reproduce; that note was written against a different tree and is not treated as
   evidence about this cut.
+
+## Erratum on the built change summary
+
+`docs/release-change-summary-v124-astro.json` contains the same false store-full claim,
+and **it was deliberately left uncorrected.** Its SHA-256
+`32e4b2c6dc1878ad535fcd51f68eed007d7674d8b90cb58651c4d351c5f59414` is bound into the
+built kit as `artifact.change_summary_sha256`, and `verify-candidate-identity.py:91`
+compares the manifest hash against provenance. Editing a build input after the build
+would make the artifact disagree with its own provenance — exactly the v95 failure this
+file exists to prevent. The summary describes what was believed at build time; this file
+is the correction. If v124 is ever rebuilt, fix the summary first so the new cut ships
+accurate text.
 
 ## Reproduce
 

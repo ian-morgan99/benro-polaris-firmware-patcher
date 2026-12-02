@@ -1,8 +1,9 @@
 # Capture delivery fails with CAMERA_BUSY (-110), reported to the app as -1005
 
-Status: **root cause found and fixed in the driver (libgphoto2 `b60d0e0a5`); device
-qualification still required — see "Root cause" below. The four suggested next steps at the
-end of this document are superseded.**
+Status: **root cause found and fixed in the driver (libgphoto2 `b60d0e0a5`), and now
+QUALIFIED ON HARDWARE (2026-12-02, rig `d13e86`, v123) — see
+`docs/evidence/v123-capture-qualification-20261202.md`. The four suggested next steps at
+the end of this document are superseded.**
 Found: 2026-12-01 on rig `d13e86`, build `astro-v122-config-name-fix-refusal-log-20261130`
 (`FwVer:6.0.0.54.122;date:2026.11.30;`), Pentax K-1 II, driver pin `276ef7437`, patcher `e572f7f6f`.
 Evidence: `docs/evidence/k1ii-v122-full-round-plan-20261201/k1ii-v122-full-round-20261201-115753/`
