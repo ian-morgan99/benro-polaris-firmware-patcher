@@ -1,0 +1,22 @@
+{
+  "evidence": {
+    "backoff_env": "STAGE2_PENTAX_PREVIEW_BACKOFF=1",
+    "default": {
+      "ack_state": "0",
+      "error": null,
+      "frames_after": 468,
+      "frames_before": 468,
+      "new_frames_after_off": 0
+    },
+    "keep_lv_env": "unset"
+  },
+  "issues": [
+    "#275",
+    "#274"
+  ],
+  "next_action": "A/B not run here: it needs pgphoto restarted with STAGE2_PENTAX_KEEP_LV=0, which tears down the live session and would invalidate this round's other cases. Run it as a separate round: restart_gphoto.sh with that variable exported, then re-run this tool and compare new_frames_after_off between the two bundles.",
+  "reason": "state after off=0, 0 new get-frame lines in 5 s, unset",
+  "status": "DEVICE_VERIFIED",
+  "title": "Preview stops after liveview off, camera becomes idle",
+  "wbs": "WBS-04.2"
+}

@@ -1,0 +1,11 @@
+{
+  "evidence": null,
+  "issues": [
+    "#147",
+    "#146"
+  ],
+  "reason": "frame integrity must be hashed at camera->pgphoto->transport->iOS and the iPad crash reproduced separately; not automatable from the PC side alone. See #147.",
+  "status": "CODE_COMPLETE_UNVERIFIED",
+  "title": "Live view frames are uncorrupted end to end",
+  "wbs": "WBS-04.3"
+}

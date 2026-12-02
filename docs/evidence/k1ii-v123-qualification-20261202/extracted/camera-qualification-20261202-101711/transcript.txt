@@ -1,0 +1,121 @@
+2026-12-02T10:10:02Z ROUND START host=192.168.0.1 ssh=root@192.168.0.1
+2026-12-02T10:10:02Z device reachable=True (FwVer:6.0.0.54.123;date:2026.12.02;)
+2026-12-02T10:10:25Z snapshot logs BEFORE: {"label": "before", "captured": 40, "files": [{"name": "Clog_000001.log", "bytes": 786, "sha256": "bb4aa39f58b395c13e32082701eb6e7baae8878bc8bb254e3ba1f83a921dfef9"}, {"name": "Clog_000002.log", "bytes": 9299, "sha256": "64c0be19e0a854f44e7af51c6c04405a40a39ab6b62e50d44445242f025a4350"}, {"name": "Clog_000003.log", "bytes": 3661657, "sha256": "a39d093ffc8f367a444cb0d4c8491d5c811eb7ea0a182029c797c7c6c9dbb624"}, {"name": "Clog_000004.log", "bytes": 169627, "sha256": "d1b747b62d646cbe7239fa76dd426d6e5c04601d247fce9a0ca72773850f374e"}, {"name": "Clog_000005.log", "bytes": 141484, "sha256": "d2bfbdf2e918223fa6e5a10b4431e56384596422e446cf0dd9998ae881de112d"}, {"name": "Clog_000006.log", "bytes": 138750, "sha256": "a0bba576bb2d3bbbfcc18a2950a0ea2594a393001bc5c8b66490d22b2e733d10"}, {"name": "Clog_000007.log", "bytes": 100441, "sha256": "bcdb8495820cfb919f3b1d8c058785afa004e7cf071fc78f07f7176daae8e7e2"}, {"name": "Clog_000008.log", "bytes": 147971, "sha256": "cf5e6b352c0956af22aef20c1edf76e7e8e958d4e70d40d43de0bebbd52ad39b"}, {"name": "Clog_000009.log", "bytes": 150489, "sha256": "d2e47bbbff9a16308012d0e9c4380c49da892176d96741351f90c2b88dfa77df"}, {"name": "Clog_000010.log", "bytes": 152045, "sha256": "2689c3be573b852caf1ab0b7c7589bbad7384e1011cb6576d22a215f6746ab70"}, {"name": "Clog_000011.log", "bytes": 137759, "sha256": "dd28c2c3b597e24a20ef82124251a2087670a136f7bcbcecb341b1fe986d159c"}, {"name": "Clog_000012.log", "bytes": 151566, "sha256": "46fd4ba338648abdb4e0f727e694580e5229ebc3a377ca9f0c57bc331418588e"}, {"name": "Clog_000013.log", "bytes": 137536, "sha256": "2a34717257c4374be5fd144263a365ae8eba32c849eed1f87735a6fe6cfc80c6"}, {"name": "Clog_000014.log", "bytes": 154384, "sha256": "20a0a1ec21795e680b6f42b69f45a9c8a06f3f191b75d52d7f2a0c09af7258ab"}, {"name": "Clog_000015.log", "bytes": 333826, "sha256": "f1c9b94679c6b3b5a143e301ac01a2f579b4c82bc1648f5890c21f702df50ab4"}, {"name": "Clog_000016.log", "bytes": 714902, "sha256": "03711565240f94e34ab96a5c9bd31d924ebab9dbeb26675dfda563f1b2e8dbc3"}, {"name": "Clog_000017.log", "bytes": 137648, "sha256": "350242a113f742d1abb2d1eaef55e0de9245a54b14d7054a2320aa117361fe36"}, {"name": "Clog_000018.log", "bytes": 85560, "sha256": "cc21cad361efed77e9ecbf166ef207665d6f2223cabf3a042bd0cbe55098b524"}, {"name": "Clog_000019.log", "bytes": 9905, "sha256": "f21816065cca3576638e60a4197b660b4a152259651f6b0ff6c8ec90c736090e"}, {"name": "Clog_000020.log", "bytes": 582712, "sha256": "d27cc992c6205d50a7eb3de930ed1aa1e44c94b6f77ec7fdcd8fcfcbf56305f2"}, {"name": "Mlog_000001.log", "bytes": 20250, "sha256": "d406277a01d0e2726cde2cbb82976941a8ad42d5fe9635b7b28f0344661f88d6"}, {"name": "Mlog_000002.log", "bytes": 203864, "sha256": "18762a83f16151ed6bb194a77d7b805f998c7cc4228b9af25397dd7926acd837"}, {"name": "Mlog_000003.log", "bytes": 7268100, "sha256": "b9c035803d6acd0e56ea514a16e891f4edfd6e89c97baa285e7c2f2366957ee4"}, {"name": "Mlog_000004.log", "bytes": 238424, "sha256": "cce88cc01b76724f852a0400a4a04ffad19cdfc02a5ea668c2fea8c6cd168048"}, {"name": "Mlog_000005.log", "bytes": 66850, "sha256": "3a419431a978f70885bd6a254776955b6557fbe5421d03940da9a4f59a0c6497"}, {"name": "Mlog_000006.log", "bytes": 63240, "sha256": "f43bd88b5389e3e442a922103ef437b3d660288074ff0a0499b5327720e7230d"}, {"name": "Mlog_000007.log", "bytes": 161502, "sha256": "e9d09e733a88c5a0ac14dadd97ec7acc3a94cb0657d47be65edbc6fc8a73ef97"}, {"name": "Mlog_000008.log", "bytes": 194310, "sha256": "7fd09c5f2b509286251f3e32d5571653e01351ee29e92613b76a3f9d33c4b238"}, {"name": "Mlog_000009.log", "bytes": 142813, "sha256": "cafd353a1f6fb067f47b01b7b86ea489e1ce6a0ff8c5db9938e08212fedea49e"}, {"name": "Mlog_000010.log", "bytes": 107629, "sha256": "db6bf086137004e642c3fd3b297782af3a66f8cbc7579904100a39f3a2226170"}, {"name": "Mlog_000011.log", "bytes": 326248, "sha256": "6a3c7af51b39afa7b2fb5bf0962d84cbef0c35d7e50a216beaf8a0c4a1edab02"}, {"name": "Mlog_000012.log", "bytes": 104538, "sha256": "4c8f8078e4e2b64956800d070c571231d8a755ae50e5eff245dda1407c3e600e"}, {"name": "Mlog_000013.log", "bytes": 224104, "sha256": "3d1175d430f49df1be4a8d994460f8d6507921d57e01d21f51f70377c45de869"}, {"name": "Mlog_000014.log", "bytes": 114790, "sha256": "1109e991d662e79516182bde6af413ffd9d2f60fe43f0b68cf091156ca38cc38"}, {"name": "Mlog_000015.log", "bytes": 2250714, "sha256": "5759e7dc4a4e8fae91245aec3830c28859d27f5aef491d53064a3fdc50fdf142"}, {"name": "Mlog_000016.log", "bytes": 6286344, "sha256": "61433c1f6c74cd9175660aecf63783f7ac717e2fcf527be1ded4e59f21bf9d8a"}, {"name": "Mlog_000017.log", "bytes": 192134, "sha256": "9878c203774981008c37ead0b3cf4295c65a1c97b243c006813a10fa7d8972b4"}, {"name": "Mlog_000018.log", "bytes": 1016801, "sha256": "4eb3ab303947e0ae8ae3b5ad97cef97325d80a59de96ff60355f5fc9b8c249d7"}, {"name": "Mlog_000019.log", "bytes": 20913, "sha256": "be0c2d3722dd6d1e7079a7c23e037cefb0ec8158f9fd785c969bc00c2ad3ead5"}, {"name": "Mlog_000020.log", "bytes": 615738, "sha256": "836772ff7eee54d1d2e65dbb881a31af435926d819ebf70db26908278485d081"}], "failed": []}
+2026-12-02T10:10:28Z WBS-04.1 DEVICE_VERIFIED :: pgphoto pids=3, 9090 reachable
+2026-12-02T10:10:30Z PREVIEW initial_state=1
+2026-12-02T10:10:35Z PREVIEW stop_ack=state:0;ret:0;
+2026-12-02T10:10:41Z WBS-04.2 DEVICE_VERIFIED :: state after off=0, 0 new get-frame lines in 5 s, unset
+2026-12-02T10:10:41Z WBS-04.3 CODE_COMPLETE_UNVERIFIED :: frame integrity must be hashed at camera->pgphoto->transport->iOS and the iPad crash reproduced separately; not automatable from the PC side alone. See #147.
+2026-12-02T10:10:42Z ISO attempt=1 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:43Z ISO attempt=2 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:45Z ISO attempt=3 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:46Z ISO attempt=4 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:48Z ISO attempt=5 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:49Z ISO attempt=6 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:51Z ISO attempt=7 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:52Z ISO attempt=8 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:54Z ISO attempt=9 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:56Z ISO attempt=10 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:57Z ISO attempt=11 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:10:59Z ISO attempt=12 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:00Z ISO attempt=13 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:02Z ISO attempt=14 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:03Z ISO attempt=15 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:05Z ISO attempt=16 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:07Z ISO attempt=17 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:08Z ISO attempt=18 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:10Z ISO attempt=19 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:11Z ISO attempt=20 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:13Z ISO attempt=21 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:14Z ISO attempt=22 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:16Z ISO attempt=23 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:17Z ISO attempt=24 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:19Z ISO attempt=25 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:20Z ISO attempt=26 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:22Z ISO attempt=27 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:23Z ISO attempt=28 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:25Z ISO attempt=29 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:11:26Z EV attempt=1 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:28Z EV attempt=2 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:29Z EV attempt=3 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:30Z EV attempt=4 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:31Z EV attempt=5 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:33Z EV attempt=6 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:34Z EV attempt=7 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:35Z EV attempt=8 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:37Z EV attempt=9 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:38Z EV attempt=10 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:39Z EV attempt=11 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:41Z EV attempt=12 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:42Z EV attempt=13 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:43Z EV attempt=14 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:44Z EV attempt=15 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:45Z EV attempt=16 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:47Z EV attempt=17 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:48Z EV attempt=18 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:49Z EV attempt=19 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:51Z EV attempt=20 ret=-2110 raw=ev:0;ret:-2110;
+2026-12-02T10:11:54Z EV attempt=21 ret=-2110 raw=ev:0;ret:-2110;
+2026-12-02T10:11:56Z EV attempt=22 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:57Z EV attempt=23 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:58Z EV attempt=24 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:11:59Z EV attempt=25 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:01Z EV attempt=26 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:02Z EV attempt=27 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:03Z EV attempt=28 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:05Z EV attempt=29 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:06Z EV attempt=30 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:07Z EV attempt=31 ret=-6 raw=ev:0;ret:-6;
+2026-12-02T10:12:09Z EV attempt=32 ret=-2110 raw=ev:0;ret:-2110;
+2026-12-02T10:12:12Z SHUTTER list_size=56 current=0
+2026-12-02T10:12:15Z SHUTTER attempt=1 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:18Z SHUTTER attempt=2 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:22Z SHUTTER attempt=3 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:25Z SHUTTER attempt=4 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:29Z SHUTTER attempt=5 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:32Z SHUTTER attempt=6 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:36Z SHUTTER attempt=7 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:39Z SHUTTER attempt=8 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:43Z SHUTTER attempt=9 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:46Z SHUTTER attempt=10 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:50Z SHUTTER attempt=11 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:53Z SHUTTER attempt=12 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:57Z SHUTTER attempt=13 ret=-1 raw=s:1;ret:-1;
+2026-12-02T10:12:58Z WBS-04.4 FAIL :: applied=[] not-applied=['ev', 'iso', 'shutter'] first_errors={'iso': None, 'ev': 'ret:-6', 'shutter': 'ret:-1'}
+2026-12-02T10:12:59Z REAPPLY before={'iso': None, 'ev': None, 'shutter': '0'}
+2026-12-02T10:12:59Z ISO attempt=1 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:01Z ISO attempt=2 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:02Z ISO attempt=3 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:04Z ISO attempt=4 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:05Z ISO attempt=5 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:07Z ISO attempt=6 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:08Z ISO attempt=7 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:10Z ISO attempt=8 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:11Z ISO attempt=9 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:13Z ISO attempt=10 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:15Z ISO attempt=11 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:16Z ISO attempt=12 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:18Z ISO attempt=13 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:19Z ISO attempt=14 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:21Z ISO attempt=15 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:22Z ISO attempt=16 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:24Z ISO attempt=17 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:25Z ISO attempt=18 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:27Z ISO attempt=19 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:28Z ISO attempt=20 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:30Z ISO attempt=21 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:32Z ISO attempt=22 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:33Z ISO attempt=23 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:35Z ISO attempt=24 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:36Z ISO attempt=25 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:38Z ISO attempt=26 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:39Z ISO attempt=27 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:41Z ISO attempt=28 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:42Z ISO attempt=29 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:44Z ISO attempt=30 ret=0 raw=iso:0;ret:0;
+2026-12-02T10:13:45Z REAPPLY after={'iso': None, 'ev': None, 'shutter': '0'}
+2026-12-02T10:13:45Z WBS-04.4b UNKNOWN :: a control readback was unavailable, so re-apply cannot be distinguished from an unreadable camera
+2026-12-02T10:13:46Z WBS-04.5 CODE_COMPLETE_UNVERIFIED :: AF requires a mounted lens and physical observation of focus change; no automated proxy can prove lens movement. Needs the operator to watch the lens while this case runs.
+2026-12-02T10:16:46Z WBS-04.6 FAIL :: capture produced no 264 state at all
+2026-12-02T10:16:46Z WBS-04.7 BLOCKED :: not run: Bulb requires --with-bulb. #293 forbids unattended Bulb tests; cancellation is a safety release blocker.
+2026-12-02T10:17:11Z snapshot logs AFTER: {"label": "after", "captured": 40, "files": [{"name": "Clog_000001.log", "bytes": 786, "sha256": "bb4aa39f58b395c13e32082701eb6e7baae8878bc8bb254e3ba1f83a921dfef9"}, {"name": "Clog_000002.log", "bytes": 9299, "sha256": "64c0be19e0a854f44e7af51c6c04405a40a39ab6b62e50d44445242f025a4350"}, {"name": "Clog_000003.log", "bytes": 3661657, "sha256": "a39d093ffc8f367a444cb0d4c8491d5c811eb7ea0a182029c797c7c6c9dbb624"}, {"name": "Clog_000004.log", "bytes": 169627, "sha256": "d1b747b62d646cbe7239fa76dd426d6e5c04601d247fce9a0ca72773850f374e"}, {"name": "Clog_000005.log", "bytes": 141484, "sha256": "d2bfbdf2e918223fa6e5a10b4431e56384596422e446cf0dd9998ae881de112d"}, {"name": "Clog_000006.log", "bytes": 138750, "sha256": "a0bba576bb2d3bbbfcc18a2950a0ea2594a393001bc5c8b66490d22b2e733d10"}, {"name": "Clog_000007.log", "bytes": 100441, "sha256": "bcdb8495820cfb919f3b1d8c058785afa004e7cf071fc78f07f7176daae8e7e2"}, {"name": "Clog_000008.log", "bytes": 147971, "sha256": "cf5e6b352c0956af22aef20c1edf76e7e8e958d4e70d40d43de0bebbd52ad39b"}, {"name": "Clog_000009.log", "bytes": 150489, "sha256": "d2e47bbbff9a16308012d0e9c4380c49da892176d96741351f90c2b88dfa77df"}, {"name": "Clog_000010.log", "bytes": 152045, "sha256": "2689c3be573b852caf1ab0b7c7589bbad7384e1011cb6576d22a215f6746ab70"}, {"name": "Clog_000011.log", "bytes": 137759, "sha256": "dd28c2c3b597e24a20ef82124251a2087670a136f7bcbcecb341b1fe986d159c"}, {"name": "Clog_000012.log", "bytes": 151566, "sha256": "46fd4ba338648abdb4e0f727e694580e5229ebc3a377ca9f0c57bc331418588e"}, {"name": "Clog_000013.log", "bytes": 137536, "sha256": "2a34717257c4374be5fd144263a365ae8eba32c849eed1f87735a6fe6cfc80c6"}, {"name": "Clog_000014.log", "bytes": 154384, "sha256": "20a0a1ec21795e680b6f42b69f45a9c8a06f3f191b75d52d7f2a0c09af7258ab"}, {"name": "Clog_000015.log", "bytes": 333826, "sha256": "f1c9b94679c6b3b5a143e301ac01a2f579b4c82bc1648f5890c21f702df50ab4"}, {"name": "Clog_000016.log", "bytes": 714902, "sha256": "03711565240f94e34ab96a5c9bd31d924ebab9dbeb26675dfda563f1b2e8dbc3"}, {"name": "Clog_000017.log", "bytes": 137648, "sha256": "350242a113f742d1abb2d1eaef55e0de9245a54b14d7054a2320aa117361fe36"}, {"name": "Clog_000018.log", "bytes": 85560, "sha256": "cc21cad361efed77e9ecbf166ef207665d6f2223cabf3a042bd0cbe55098b524"}, {"name": "Clog_000019.log", "bytes": 9905, "sha256": "f21816065cca3576638e60a4197b660b4a152259651f6b0ff6c8ec90c736090e"}, {"name": "Clog_000020.log", "bytes": 810305, "sha256": "d6b574f74e919b9cf4c038c5ed6cd62677975216b7a85596fc54c0984c38e874"}, {"name": "Mlog_000001.log", "bytes": 20250, "sha256": "d406277a01d0e2726cde2cbb82976941a8ad42d5fe9635b7b28f0344661f88d6"}, {"name": "Mlog_000002.log", "bytes": 203864, "sha256": "18762a83f16151ed6bb194a77d7b805f998c7cc4228b9af25397dd7926acd837"}, {"name": "Mlog_000003.log", "bytes": 7268100, "sha256": "b9c035803d6acd0e56ea514a16e891f4edfd6e89c97baa285e7c2f2366957ee4"}, {"name": "Mlog_000004.log", "bytes": 238424, "sha256": "cce88cc01b76724f852a0400a4a04ffad19cdfc02a5ea668c2fea8c6cd168048"}, {"name": "Mlog_000005.log", "bytes": 66850, "sha256": "3a419431a978f70885bd6a254776955b6557fbe5421d03940da9a4f59a0c6497"}, {"name": "Mlog_000006.log", "bytes": 63240, "sha256": "f43bd88b5389e3e442a922103ef437b3d660288074ff0a0499b5327720e7230d"}, {"name": "Mlog_000007.log", "bytes": 161502, "sha256": "e9d09e733a88c5a0ac14dadd97ec7acc3a94cb0657d47be65edbc6fc8a73ef97"}, {"name": "Mlog_000008.log", "bytes": 194310, "sha256": "7fd09c5f2b509286251f3e32d5571653e01351ee29e92613b76a3f9d33c4b238"}, {"name": "Mlog_000009.log", "bytes": 142813, "sha256": "cafd353a1f6fb067f47b01b7b86ea489e1ce6a0ff8c5db9938e08212fedea49e"}, {"name": "Mlog_000010.log", "bytes": 107629, "sha256": "db6bf086137004e642c3fd3b297782af3a66f8cbc7579904100a39f3a2226170"}, {"name": "Mlog_000011.log", "bytes": 326248, "sha256": "6a3c7af51b39afa7b2fb5bf0962d84cbef0c35d7e50a216beaf8a0c4a1edab02"}, {"name": "Mlog_000012.log", "bytes": 104538, "sha256": "4c8f8078e4e2b64956800d070c571231d8a755ae50e5eff245dda1407c3e600e"}, {"name": "Mlog_000013.log", "bytes": 224104, "sha256": "3d1175d430f49df1be4a8d994460f8d6507921d57e01d21f51f70377c45de869"}, {"name": "Mlog_000014.log", "bytes": 114790, "sha256": "1109e991d662e79516182bde6af413ffd9d2f60fe43f0b68cf091156ca38cc38"}, {"name": "Mlog_000015.log", "bytes": 2250714, "sha256": "5759e7dc4a4e8fae91245aec3830c28859d27f5aef491d53064a3fdc50fdf142"}, {"name": "Mlog_000016.log", "bytes": 6286344, "sha256": "61433c1f6c74cd9175660aecf63783f7ac717e2fcf527be1ded4e59f21bf9d8a"}, {"name": "Mlog_000017.log", "bytes": 192134, "sha256": "9878c203774981008c37ead0b3cf4295c65a1c97b243c006813a10fa7d8972b4"}, {"name": "Mlog_000018.log", "bytes": 1016801, "sha256": "4eb3ab303947e0ae8ae3b5ad97cef97325d80a59de96ff60355f5fc9b8c249d7"}, {"name": "Mlog_000019.log", "bytes": 20913, "sha256": "be0c2d3722dd6d1e7079a7c23e037cefb0ec8158f9fd785c969bc00c2ad3ead5"}, {"name": "Mlog_000020.log", "bytes": 876063, "sha256": "30c1c68063b2d9398332b637373362eb068b5f70adf99dd1474674c0e0ded93c"}], "failed": []}

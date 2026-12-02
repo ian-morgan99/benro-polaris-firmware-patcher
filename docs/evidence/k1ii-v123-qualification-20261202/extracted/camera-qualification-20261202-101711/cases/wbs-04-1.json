@@ -1,0 +1,22 @@
+{
+  "evidence": {
+    "crash_signatures_in_logs": 0,
+    "pgphoto_pids": [
+      "1541",
+      "19006",
+      "1"
+    ],
+    "port_8080_listener_lines": [
+      "1"
+    ],
+    "transport": "reachable"
+  },
+  "issues": [
+    "#285",
+    "#253"
+  ],
+  "reason": "pgphoto pids=3, 9090 reachable",
+  "status": "DEVICE_VERIFIED",
+  "title": "K-1 II process crash and connection readiness",
+  "wbs": "WBS-04.1"
+}

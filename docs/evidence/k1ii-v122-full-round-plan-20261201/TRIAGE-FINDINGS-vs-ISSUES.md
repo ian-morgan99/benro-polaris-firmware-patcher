@@ -124,10 +124,25 @@ not evidence against it.
    marker with a monotonic counter to persistent storage under `/app/sd/polaris-astro/`, and record
    whether each boot followed an explicit installer reboot. Without that, every future spontaneous
    reboot is equally unanswerable.
-   Observation from the v123 install: no spontaneous reboot occurred in ~22 minutes after the kit
-   reboot (boot 04:00:36Z, uptime advanced monotonically to 1308 s by 04:22:23Z; `printk=1`, zero
-   `tdata_psh_info` lines in `dmesg`, HTTP 200 on 8090). That is one clean data point, not a
-   refutation of the Nov 30 event.
+   Observation from the v123 install: no spontaneous reboot in the first ~22 minutes after the kit
+   reboot (boot 04:00:32Z, uptime monotonic to 1308 s at 04:22:23Z; `printk=1`, zero
+   `tdata_psh_info` lines in `dmesg`, HTTP 200 on 8090).
+
+   **Superseded 2026-12-02 — a spontaneous reboot DID occur later on v123.** Boot time is derived
+   from two independent uptime samples agreeing to the second (`10:08:37Z − 1447 s` and
+   `10:24:12Z − 2382 s`, both = **09:44:30Z**, computed against `date +%s` on the head). Nothing of
+   mine rebooted it in that window. So this is a **second instance, on a different build**, and the
+   "operator-side action" hypothesis is weaker than the v122 summary assumed. Full detail and the
+   live protocol trace in `docs/evidence/k1ii-v123-qualification-20261202/SUMMARY.md`.
+
+   Also corrected: I wrote that `/tmp/polaris-astro-boot.log` holds "exactly one entry per boot, no
+   history". Wrong — it held 30 lines with three entries when re-checked. I had generalised from a
+   single early reading. It is a capped buffer, newest first, but unreliable as a record: some entries
+   carry pre-NTP timestamps (a `1970` row), its mtime (`2025-05-09`) is older than the newest line it
+   contains (`Dec 2 2026`), and it has **no entry at all** for the 09:44 boot. The core D5 conclusion
+   stands — no pstore, no `/dev/watchdog`, so a reboot's *cause* is unattributable — but the *fact* of
+   recent boots is partly recoverable, which is exactly what the proposed monotonic-counter follow-up
+   would make dependable.
 6. **#183 empty-path guard coverage gap** — the *structural* point stands on its own: the guard
    tests `ret == 0` from the real call (`stage2_loader.c:2309`), so a pgphoto that returns success
    without ever entering libgphoto2 gives it nothing to intercept. That is an argument about code,

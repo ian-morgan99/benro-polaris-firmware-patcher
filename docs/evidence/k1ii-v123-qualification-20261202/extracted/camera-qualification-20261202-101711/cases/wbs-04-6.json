@@ -1,0 +1,18 @@
+{
+  "evidence": {
+    "complete_output_set": false,
+    "device_output_dir": "/app/sd/normal",
+    "file_inventory_observed": true,
+    "files_produced": [],
+    "states_observed": []
+  },
+  "issues": [
+    "#279",
+    "#305",
+    "#306"
+  ],
+  "reason": "capture produced no 264 state at all",
+  "status": "FAIL",
+  "title": "Capture separates queued-command success from physical exposure",
+  "wbs": "WBS-04.6"
+}

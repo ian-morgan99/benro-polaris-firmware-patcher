@@ -26,12 +26,34 @@ KEYED = re.compile(r"(password|securityA|passwd|pwd)(\s*[:=]\s*)([A-Za-z0-9+/]{4
 BARE = re.compile(r"\b(MTIzNA==|Q2hyaXN0b3BoZXI=)\b")
 
 TOTAL = 0
-for rel in FILES:
-    p = Path(rel)
+
+# Optional arguments: files or directories to scan. Directories are walked recursively.
+# With no arguments the historical FILES list is used, so existing invocations are unchanged.
+def iter_targets():
+    if len(sys.argv) > 1:
+        for arg in sys.argv[1:]:
+            p = Path(arg)
+            if p.is_dir():
+                for f in sorted(p.rglob("*")):
+                    if f.is_file():
+                        yield f
+            elif p.is_file():
+                yield p
+    else:
+        for rel in FILES:
+            yield Path(rel)
+
+
+for p in iter_targets():
+    rel = str(p)
     if not p.exists():
         print(f"MISSING {rel}")
         continue
-    text = p.read_text(errors="replace")
+    try:
+        text = p.read_text(errors="replace")
+    except OSError as exc:            # binary or unreadable; nothing to redact
+        print(f"SKIP {rel}: {exc}")
+        continue
     n1 = len(KEYED.findall(text))
     n2 = len(BARE.findall(text))
     new = KEYED.sub(lambda m: f"{m.group(1)}{m.group(2)}[REDACTED-B64]", text)
@@ -39,7 +61,8 @@ for rel in FILES:
     if new != text:
         p.write_text(new)
     TOTAL += n1 + n2
-    print(f"{rel}: keyed={n1} bare={n2}")
+    if n1 or n2:
+        print(f"{rel}: keyed={n1} bare={n2}")
 
 print(f"TOTAL redactions: {TOTAL}")
 sys.exit(0)
