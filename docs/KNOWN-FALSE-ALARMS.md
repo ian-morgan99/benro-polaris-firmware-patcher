@@ -250,6 +250,14 @@ One measurement trap here: comparing `dial_state()` before/after by tuple equali
 because the age field changes every call. Compare `(raw, mode, tv)` and check that the age delta equals
 elapsed wall time — that is what distinguishes "same old dump" from "new dump with the same values".
 
+**The decisive A/B cannot be run remotely.** No 9090 command sets exposure mode: grepping every `send(2xx)`
+in `scripts/` for mode/exposure writes returns only shutter (261) and capture (264). There is no writer for
+the dial, and reading it needs gphoto2, which cannot claim interface 0 while pgphoto holds the camera. So
+testing Bulb-vs-Manual requires physically moving the dial — this item is operator-blocked, not something
+to keep re-probing. Everything needed to run it is already in place: `scripts/shutter-refusal-layer.py`
+reports `exposure-mode`, `Tv-changeable` and dump age per write, so two runs (dial on M, then on B) settle
+it without any further instrumentation.
+
 ---
 
 ## Reconciled camera status, 2026-12-02
