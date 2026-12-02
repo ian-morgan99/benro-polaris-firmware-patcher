@@ -14,9 +14,12 @@ b["candidate_id"] = "astro-v124-all-driver-fixes-20261202"
 b["libgphoto2_commit"] = "a4d4ce0e433ed9d55cc743c515b69087ebc86a47"
 b["libgphoto2_ref"] = ("main. This is v124's shipped pin and is UNCHANGED in this build. "
                        "v125 is a rebuild of the same driver pin, not a pin advance.")
-b["patcher_commit"] = "d8717e72 (patcher main at the time of writing)"
-b["patcher_ref"] = ("main. No shipped behaviour change; the delta is documentation and "
-                    "qualification evidence recorded after v124 was flashed.")
+# create-release-change-manifest.py:152 requires a full 40-char lower-case SHA here, and
+# commit_inventory() then requires it to be an ancestor of the patcher HEAD the build runs from.
+b["patcher_commit"] = "e532b4ae3dc74d32ca2d923d331e8a7fde5e2031"
+b["patcher_ref"] = ("main. This is v124's shipped patcher pin. No shipped behaviour change is "
+                    "part of this build; the delta is documentation and qualification evidence "
+                    "recorded after v124 was flashed.")
 b["previous_candidate_pins"]["astro-v124-all-driver-fixes-20261202"] = (
     "libgphoto2=a4d4ce0e433ed9d55cc743c515b69087ebc86a47 patcher=e532b4ae3dc74d32ca2d923d331e8a7fde5e2031")
 b["why_this_is_a_cut_and_not_another_increment"] = (

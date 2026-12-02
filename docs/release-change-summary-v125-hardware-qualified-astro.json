@@ -3,8 +3,8 @@
   "candidate_id": "astro-v124-all-driver-fixes-20261202",
   "libgphoto2_commit": "a4d4ce0e433ed9d55cc743c515b69087ebc86a47",
   "libgphoto2_ref": "main. This is v124's shipped pin and is UNCHANGED in this build. v125 is a rebuild of the same driver pin, not a pin advance.",
-  "patcher_commit": "d8717e72 (patcher main at the time of writing)",
-  "patcher_ref": "main. No shipped behaviour change; the delta is documentation and qualification evidence recorded after v124 was flashed.",
+  "patcher_commit": "e532b4ae3dc74d32ca2d923d331e8a7fde5e2031",
+  "patcher_ref": "main. This is v124's shipped patcher pin. No shipped behaviour change is part of this build; the delta is documentation and qualification evidence recorded after v124 was flashed.",
   "previous_candidate_pins": {
    "astro-v123-pc-used-leak-fix-20261202": "libgphoto2=b60d0e0a5f072dfbcb353855205a5ba0b414fd59 patcher=5287b63f491d1f572bd11a82bf8d8bd1d2983f2c",
    "astro-v122-config-name-fix-refusal-log-20261130": "libgphoto2=276ef74378e812237d3cbbaae86088c7387781bc patcher=e572f7f6fc0db32090c103a0cf9bcde4a57e7c60",
