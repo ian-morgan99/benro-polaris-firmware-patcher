@@ -62,6 +62,49 @@ A shorter probe is a trap here. `strings ptp2.so | grep -cF "still busy after"` 
 A substring check would have reported the instrumentation as present. Match on markers
 unique to the new code, not on a phrase that happens to be a substring of something else.
 
-Until that camlib is on the head, the cause stays narrowed-by-elimination rather than
-measured: `GP_ERROR` is `-1`, and only two AF paths can yield it, both via
-`translate_ptp_result`'s default branch. See `../af-iterations-20261203/FINDINGS.md`.
+## Caveat: pgphoto can return -1 without ever reaching the camlib
+
+Reading `updateCameraAutoFocus` (`gpManager.decompiled.c:5432`, address `0x102fa0`) shows
+`-1` producers **before** any AF putfunc runs:
+
+```c
+iVar2 = waitCameraIdle(500);
+if (iVar2 == -1) { ret = -1; }              /* lease not acquired */
+...
+ret = _find_widget_by_name(p,name,&child,&rootconfig);
+if (ret == 0) {
+  ret = gp_widget_get_readonly(child,&ro);
+  if (ret == 0) {
+    if (ro == 1) { ret = -1; gp_context_error(context,format,name); }   /* readonly */
+    else { ... gp_camera_set_config(...) }                              /* only here */
+  }
+}
+...
+return ret;                                  /* returned verbatim */
+```
+
+So `ret:-1` is ambiguous between "the camlib refused" and "pgphoto never called it". Two
+consequences:
+
+1. The new camlib status lines only fire if execution reaches `_put_Pentax_AutofocusDrive`.
+   If AF is failing at the readonly or widget-lookup stage, the instrumented build still
+   prints nothing — and *that* is itself the answer. A silent run after deployment must be
+   read as "not reached", not "logging failed".
+2. The readonly branch reports through `gp_context_error`, which pgphoto does not wire up,
+   so it is invisible today for the same reason AF's own diagnostics are.
+
+Ruling some out by timing: the `waitCameraIdle` and readonly branches return immediately.
+The observed duration is 2.028–2.080 s over 88 samples, a 52 ms spread. A lease timeout
+would vary with load and a readonly rejection would be near-instant, so the tight ~2.03 s
+cluster points at work inside the camlib — most likely `ptp_pentax_initiate_capture` plus
+the two-sample preflight (10 × 10 ms) rather than the settle loop, which returns
+`GP_ERROR_TIMEOUT` = `-10`, not `-1`. That is still inference from timing.
+
+One thing this cannot rule out: `_find_widget_by_name`'s body is **not** in our decompile
+(no definition in `gpManager.decompiled.c`, no entry in the address table), so if it fails
+and returns non-zero we do not know what it costs. If it walks the config tree via
+`gp_camera_get_config`, it could itself account for seconds. Deployment settles it.
+
+Layer A (camera attached directly to a PC at the exact libgphoto2 SHA) would separate these
+without touching the head, but no Pentax/Ricoh device is attached to this workstation —
+`lsusb | grep -iE "25fb|pentax|ricoh"` returns nothing. That path is operator-blocked.
