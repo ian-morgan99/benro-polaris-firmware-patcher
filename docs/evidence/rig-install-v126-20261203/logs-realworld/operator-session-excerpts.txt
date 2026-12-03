@@ -1,0 +1,37 @@
+# Operator session excerpts (post clock-jump, 2026-12-03 15:33:46 onward)
+# Source: Mlog_000034.log from line 19600, Clog_000034.log from line 3641.
+# ANSI stripped. Raw logs are gitignored (docs/evidence/**/*.log).
+
+## AF: 8 ret:-1 replies, each preceded by a gate refusal at site=102ff0 kind=0
+[15:34:04:406 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:34:04:407 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:37:59:508 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:37:59:509 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:38:05:446 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:38:05:446 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:38:11:291 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[15:38:11:291 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+
+## Gate refusals (46 total in window) - first 12
+[stage2] camera admission refused: site=102cd4 kind=0 owner_site=102ba0 last_owner_kind=1 generation=1 camera_present=1 budget=500 tid=2675 owner_tid=2673 depth=1 held_ms=1116 stolen=0 t=15:33:48
+[stage2] camera admission refused: site=102ff0 kind=0 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2474 stolen=0 t=15:34:02
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=1852 stolen=0 t=15:34:33
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2892 stolen=0 t=15:34:34
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=3936 stolen=0 t=15:34:35
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=4221 stolen=0 t=15:35:18
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=1875 stolen=0 t=15:35:22
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=1762 stolen=0 t=15:35:27
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2810 stolen=0 t=15:35:28
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=3852 stolen=0 t=15:35:29
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2058 stolen=0 t=15:35:33
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=3110 stolen=0 t=15:35:34
+
+## Refusal breakdown by site/kind
+     28 admission refused: site=100540 kind=2
+     11 admission refused: site=100540 kind=3
+      1 admission refused: site=102cd4 kind=0
+      6 admission refused: site=102ff0 kind=0
+
+## AF enable calls with NO autofocus drive line (camlib never entered)
+camera_autoFocus_enable 1 count: 4
+autofocus drive count:   0

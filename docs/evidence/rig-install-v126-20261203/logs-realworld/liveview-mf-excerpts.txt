@@ -1,0 +1,27 @@
+# MF stampede (#403): 162 requests in 18s, median gap 0s
+162
+window: 15:34:13:254 -> 15:34:31:012
+
+## MF send failures
+[15:34:14:047 ERROR-sp_msgComm]:SP_sendMsg[81]:SP_sendMsg Fail; key[1003],type[1],code[262],val[mod:1;f:6;]
+[15:34:14:096 ERROR-sp_msgComm]:SP_sendMsg[81]:SP_sendMsg Fail; key[1003],type[1],code[262],val[mod:1;f:6;]
+[15:34:15:056 ERROR-sp_msgComm]:SP_sendMsg[81]:SP_sendMsg Fail; key[1003],type[1],code[262],val[mod:1;f:6;]
+[15:34:15:100 ERROR-sp_msgComm]:SP_sendMsg[81]:SP_sendMsg Fail; key[1003],type[1],code[262],val[mod:1;f:6;]
+[15:34:19:563 ERROR-sp_msgComm]:SP_sendMsg[81]:SP_sendMsg Fail; key[1003],type[1],code[262],val[mod:1;f:6;]
+[15:34:20:188 ERROR-sp_msgComm]:SP_sendMsg[81]:SP_sendMsg Fail; key[1003],type[1],code[262],val[mod:1;f:6;]
+
+# Liveview (#402): lighttpd clock-jump restart, from error_000034.log
+2025-05-09 14:49:58: (server.c.2057) server stopped by UID = 0 PID = 1
+2025-05-09 14:50:04: (server.c.1551) server started (lighttpd/1.4.63)
+2025-05-09 17:31:51: (server.c.256) warning: clock jumped 49500115 secs
+2025-05-09 17:31:51: (server.c.262) attempting graceful restart in < ~5 seconds, else hard restart
+2026-12-03 15:33:46: (server.c.1012) [note] graceful shutdown started
+2026-12-03 15:33:46: (server.c.2057) server stopped by UID = 0 PID = 313
+2026-12-03 15:33:46: (server.c.1551) server started (lighttpd/1.4.63)
+
+## Preview is fast - the 11s is setup, not capture
+Pentax preview stage get-frame returned 0x2001 (24094 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (23636 bytes, 1 attempts, 1 ms).
+[stage2] K-1 II preview ret=0 elapsed_ms=3 next_interval_s=2
+Pentax preview stage get-frame returned 0x2001 (21569 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (21913 bytes, 1 attempts, 2 ms).

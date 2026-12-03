@@ -1,0 +1,51 @@
+# Settings failures: every -2110 preceded by gate refusal at site=100540 kind=3
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=1875 stolen=0 t=15:35:22
+[15:35:22:072 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 3  value: 19 ret -2110 
+--
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=1762 stolen=0 t=15:35:27
+[15:35:27:305 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 7  value: 19 ret -2110 
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2810 stolen=0 t=15:35:28
+[15:35:28:353 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 8  value: 19 ret -2110 
+[15:35:28:353 INFO-]:camera_set_aperture[790]:----camera_set_aperture configType 8  value: 19 ret -2110 
+--
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2058 stolen=0 t=15:35:33
+[15:35:33:430 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 7  value: 18 ret -2110 
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=3110 stolen=0 t=15:35:34
+[15:35:34:481 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 8  value: 18 ret -2110 
+[15:35:34:481 INFO-]:camera_set_aperture[790]:----camera_set_aperture configType 8  value: 18 ret -2110 
+--
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=1792 stolen=0 t=15:35:38
+[15:35:38:365 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 7  value: 18 ret -2110 
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2838 stolen=0 t=15:35:39
+[15:35:39:410 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 8  value: 18 ret -2110 
+[15:35:39:410 INFO-]:camera_set_aperture[790]:----camera_set_aperture configType 8  value: 18 ret -2110 
+--
+[stage2] camera admission refused: site=100540 kind=3 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=4314 stolen=0 t=15:36:32
+[15:36:32:303 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 2  value: 17 ret -2110 
+--
+
+## Client-visible SET outcomes in operator window
+      2 SP_SET_EV FAIL
+      3 SP_SET_FNUM FAIL
+      1 SP_SET_ISO FAIL
+      1 SP_SET_ISO OK
+      1 SP_SET_SHUTTER FAIL
+      1 SP_SET_SHUTTER OK
+      1 SP_SET_WB FAIL
+
+## Capture format error preceding 'camera failed' (#404)
+[15:37:22:845 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[282],val[format:0;]
+[15:37:22:846 INFO-]:SP_MsgFromCameraProc[1461]:camera img format:0
+[15:37:22:846 ERROR-]:SP_MsgFromCameraProc[1464]:camera format no include jpg
+[15:37:22:846 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:0;]
+
+## Capture lifecycle (SP_0028 valid on card; state:5 empty path is normal, also seen for SP_0027)
+[15:37:24:837 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0028.jpg;c:-1]
+[15:37:26:862 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0028.jpg]
+[15:37:26:862 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+[15:37:34:101 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:4;K1II8890.JPG]
+[15:37:34:101 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:4;]
+[15:37:40:225 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:2;/app/sd/normal/SP_0028.jpg]
+[15:37:40:236 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0028.jpg]
+[15:37:40:239 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:5; ]
+[15:37:40:239 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:0;]
