@@ -25,7 +25,8 @@
 #   --preflight-attempts N  preflight / post-reboot proof probes (default 6,
 #                      10 s apart). Retries only; never turns unreachable into
 #                      a pass.
-#   --allow-busy       proceed even if a camera is present/busy (code 286 state:1)
+#   --allow-busy       proceed even on an unrecognised 286 frame (state:1 now warns
+#                      and proceeds on its own; see the preflight for why)
 #   --no-kit           do not install the astro kit afterwards (default: install
 #                      it whenever the candidate carries one)
 #   --allow-same-version  flash even when the device already reports the target
@@ -304,40 +305,29 @@ wire_send() { # $1 = wire frame; prints the device reply (may be empty)
   # socket open, which is normal here.
   [ "$rc" -eq 0 ] || [ "$rc" -eq 124 ]
 }
-CAMSTATE_RAW="$(wire_send '1&286&0&#' | tr -d '\r')"
+# sub=2 payload=-100 is the read form that reliably returns a 286 frame. The bare
+# '1&286&0&#' this used to send returned one frame in eight seconds against the same
+# head (measured 2026-12-03 with scripts/poll-camera-state.py), so the check below
+# almost always saw no 286 frame at all and fell through to "Idle - OK" whatever the
+# camera was doing. A gate that cannot see the state it is guarding is not a gate.
+CAMSTATE_RAW="$(wire_send '1&286&2&-100#' | tr -d '\r')"
 # The wire port multiplexes the device's continuous telemetry onto any socket it
-# accepts, so a bare 286 query usually returns whatever is already buffered: 284
-# gimbal state and 517 attitude frames. That noise is not a camera answer. Read
-# only the 286 frame; if there is none, nothing answered the camera query, which
-# means idle. Only an explicit 286 state:1 is a camera in capture.
+# accepts, so a 286 query also returns whatever is already buffered: 284 gimbal
+# state and 517 attitude frames. That noise is not a camera answer. Read only the
+# 286 frame; if there is none, nothing answered the camera query.
 CAMSTATE="$(printf '%s' "$CAMSTATE_RAW" | tr '#' '\n' | { grep -E '^286@' || true; } | head -1)"
 echo "Camera state (286 frame): ${CAMSTATE:-<none; telemetry-only reply>}"
-case "$CAMSTATE" in
-  *state:1*)
-    if [ "$ALLOW_BUSY" = "1" ]; then
-      echo "  WARN: camera present (state:1) — proceeding because --allow-busy"
-    else
-      echo "ERROR: camera present/busy (286 state:1) — refusing to reboot mid-exposure." >&2
-      echo "       Re-run with --allow-busy only after confirming no exposure is in flight." >&2
-      exit 3
-    fi ;;
-  *state:-5*|*state:-1*) echo "  Idle (camera absent or failed) — OK" ;;
-  "")
-    # No 286 frame. If the reply was pure telemetry (284/517) the socket is fine
-    # and the camera simply has nothing to report; an empty reply means the same.
-    if [ -n "$CAMSTATE_RAW" ]; then
-      echo "  Idle (no 286 answer; reply was device telemetry) — OK"
-    else
-      echo "  Idle (no reply to 286) — OK"
-    fi ;;
-  *)
-    if [ "$ALLOW_BUSY" = "1" ]; then
-      echo "  WARN: unrecognised 286 frame '$CAMSTATE' — proceeding because --allow-busy"
-    else
-      echo "ERROR: unrecognised 286 frame '$CAMSTATE' — refusing (--allow-busy to override)" >&2
-      exit 3
-    fi ;;
-esac
+# The decision itself lives in camera-state-gate.sh so tests/test-camera-state-gate.sh
+# can exercise every branch with synthetic frames. It gates a NAND reflash.
+GATE_SH="$(dirname "$0")/camera-state-gate.sh"
+if [ ! -f "$GATE_SH" ]; then
+  echo "ERROR: camera preflight helper missing at $GATE_SH — refusing to flash." >&2
+  echo "       Without it there is no way to check the camera state, and continuing" >&2
+  echo "       would reboot the head blind. Restore the script before retrying." >&2
+  exit 3
+fi
+. "$GATE_SH"
+camera_state_gate "$CAMSTATE" "$CAMSTATE_RAW" "$ALLOW_BUSY" || exit 3
 
 # --- 2. Stage ----------------------------------------------------------------
 echo "--- [2/6] Staging FwPkt/ tree to /app/sd/FwPkt/ ---"
