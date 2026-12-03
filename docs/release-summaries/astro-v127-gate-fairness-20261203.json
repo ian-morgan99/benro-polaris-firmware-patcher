@@ -1,0 +1,40 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v126-af-attribution-20261203",
+    "libgphoto2_commit": "a7e9fc38b4b0fa83d4e8ffb2d62d60f2f3c9c466",
+    "patcher_commit": "784957e585d5b76b92152c3a74c06037acb706a1"
+  },
+  "purpose": "Fix issue #399: on the K-1 II a legitimate config read reliably starves autofocus and every settings SET, because CONFIG never yields to queued AF/capture work and AF's wait window is far shorter than the hold it must wait out. Real-world use on v126 produced 46 admission refusals in one session, 45 of them last_owner_kind=2 (CONFIG), stolen=0, with AF reaching libgphoto2 zero times.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "has_priority() now refuses to BEGIN a CONFIG claim while CONTROL (AF/capture) work is queued. Previously CONFIG yielded only to setters, so a UI polling settings could start the next config read the instant the previous one released and an AF request queued behind it never won, however long it waited. This is fairness, not preemption: no claim is stolen mid-read, so mutual exclusion is unchanged. The check uses a new waiting_control_ops counter that counts CONTROL only; waiting_controls cannot be reused because every non-preview claim including CONFIG itself increments it, which would make a config read refuse itself and wedge the gate on first use."
+    },
+    {
+      "component": "patcher",
+      "summary": "The CONFIG yield is bounded by stage2_config_fairness_cap_polls (1500 polls, ~3 s at the 2 ms poll interval). Without a cap the rule inverts: MF polling arrives as CONTROL at roughly 9 Hz on the K-1 II (issue #403, measured 162 requests in 18 s), so an unbounded yield would starve config reads, which the UI needs continuously to display state. Both directions of starvation are now bounded."
+    },
+    {
+      "component": "patcher",
+      "summary": "CONTROL and SET claims get a minimum wait floor of 2500 polls (~5 s). budget is a poll count, not milliseconds: pause_poll() sleeps 2 ms per poll, so pgphoto's 500 for AF is about 1 s while a single config read was measured holding the gate 2838 ms median and 4693 ms max. Even with CONFIG yielding, AF gave up before the read in progress could release. Larger caller budgets are never reduced. STAGE2_GATE_WAIT_FLOOR_POLLS overrides the floor for diagnostics only."
+    }
+  ],
+  "expected_effects": [
+    "AF requests that were refused with ret:-1 and zero 'Pentax autofocus drive' lines should now acquire once the config read in progress releases, producing drive lines in Clog.",
+    "'camera admission refused: site=102ff0 kind=0 ... last_owner_kind=2' lines during an AF attempt should drop sharply; refusals at site=100540 kind=3 preceding -2110 settings failures should likewise drop.",
+    "Config reads must still succeed continuously. A regression here would show as config reads refusing themselves, which is the failure mode the new counter was chosen to avoid.",
+    "No change to AF ret:-8 responses. That is a separate defect (#405): the body answers PTP_RC_StoreFull (0x200c) to InitiateCapture and our fork maps it to GP_ERROR_FIXED_LIMIT_EXCEEDED. This candidate does not touch libgphoto2."
+  ],
+  "known_limits": [
+    "This fixes only one of two observed AF failure modes. Issue #405 (AF reaching libgphoto2 and the camera returning StoreFull) is unaffected and must be verified separately.",
+    "The wait floor raises the worst-case latency before an AF or SET request reports failure from ~1 s to ~5 s when the gate is genuinely wedged. The lease at 120000 ms still bounds a permanent wedge.",
+    "Fairness is bounded, so under sustained ~9 Hz MF polling a config read can still proceed after ~3 s with AF queued. Reducing MF polling rate (#403) remains worthwhile."
+  ],
+  "verification_plan": [
+    "Confirm FwVer and build_id after reboot match this candidate.",
+    "Run scripts/af-iteration-harness.py (now corrected to require a camlib drive line before PASS and to exit non-zero on failure) and assert af_drive_count_in_clog > 0 with af_ret == 0, not acceptance alone.",
+    "Count 'camera admission refused' lines in the harness window and compare against v126's 46 refusals / 45 CONFIG-owned.",
+    "Confirm config reads still succeed continuously: getCameraConfig ret 0 with no self-refusal at site=100540 kind=2 owner_site=100540.",
+    "Re-test settings delivery (shutter/ISO/aperture/EV/WB) and record per-setting OK/FAIL rather than pass/fail per session."
+  ]
+}
