@@ -99,3 +99,34 @@ def test_exit_code_is_zero_only_when_every_iteration_passed():
 def test_verdict_text_names_the_outcome():
     _, text = H.verdict_exit_code({"FAIL_AF_NOT_DRIVEN": 4}, 4)
     assert "no iteration reached the camlib" in text
+
+
+def test_camlib_reached_but_camera_rejects_is_not_reported_as_a_gate_failure():
+    """The v127 run (#399 fixed, #405 open) must not read as a gate failure.
+
+    Measured on the rig after v127 installed: 5 of 6 iterations logged
+    'Pentax autofocus drive' with zero admission refusals, and every one still failed
+    because the body answered PTP_RC_StoreFull. The tally-only verdict reported that run
+    as "no iteration reached the camlib", which points the reader straight back at the
+    admission gate that had just been proven working -- sending the next debugging session
+    to the wrong component entirely.
+    """
+    code, text = H.verdict_exit_code({"FAIL_AF_ONLY": 6}, 6, [4, 4, 4, 4, 0, 4])
+    assert code == 1, "a run where nothing completed must still exit non-zero"
+    assert "reached the camlib in 5/6" in text
+    assert "no iteration reached the camlib" not in text
+    assert "not a gate failure" in text
+
+
+def test_zero_drive_counts_still_report_the_gate_as_the_culprit():
+    """The inverse control: with no drive lines at all, the gate IS the suspect."""
+    code, text = H.verdict_exit_code({"FAIL_AF_ONLY": 4}, 4, [0, 0, 0, 0])
+    assert code == 1
+    assert "no iteration reached the camlib" in text
+
+
+def test_missing_counts_are_not_guessed_at():
+    """Without drive counts the verdict must say it cannot tell, not pick a culprit."""
+    _, text = H.verdict_exit_code({"FAIL_BOTH": 4}, 4)
+    assert "camlib reach unknown" in text
+    assert "reached the camlib" not in text

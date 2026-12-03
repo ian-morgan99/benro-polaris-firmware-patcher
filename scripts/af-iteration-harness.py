@@ -113,7 +113,8 @@ AF_REFUSE_SITE = "site=102ff0"
 CONFIG_OWNER_SITE = "owner_site=100540"
 
 
-def verdict_exit_code(tally: dict[str, int], total: int) -> tuple[int, str]:
+def verdict_exit_code(tally: dict[str, int], total: int,
+                      drives: list[int] | None = None) -> tuple[int, str]:
     """Exit status for a whole run (#400).
 
     This used to return 0 unconditionally, so a run in which every iteration failed still
@@ -121,9 +122,32 @@ def verdict_exit_code(tally: dict[str, int], total: int) -> tuple[int, str]:
     gate already records for the python suite. Only PASS counts as success. BLOCKED is
     inconclusive, not a pass, and must not read as one to a script looking only at the exit
     status.
+
+    drives is the per-iteration camlib drive-line count. It is needed because the tally
+    alone cannot say which half of the path failed: FAIL_AF_ONLY covers both "the gate
+    refused the claim so libgphoto2 was never called" and "libgphoto2 drove the camera and
+    the body rejected the command", and those need entirely different fixes. Reporting the
+    former when the latter happened sends the reader to the admission gate. Measured on
+    v127: 5 of 6 iterations logged 'Pentax autofocus drive' with zero gate refusals, and
+    all six still failed because the body answered PTP_RC_StoreFull (#405). The old text
+    described that run as never reaching the camlib.
     """
     passed = tally.get("PASS", 0)
     if passed == 0:
+        if drives is None:
+            # FAIL_AF_NOT_DRIVEN is only returned when af_ret==0 and drives==0, so for that
+            # status the tally alone does establish that libgphoto2 was never reached. Any
+            # other status without counts cannot be attributed either way, and guessing
+            # would repeat the mistake this branch exists to fix.
+            if tally.get("FAIL_AF_NOT_DRIVEN") == total - tally.get("BLOCKED", 0):
+                return 1, "FAIL (no iteration reached the camlib)"
+            return 1, "FAIL (no iteration completed; camlib reach unknown -- pass drive counts)"
+        reached = sum(1 for d in drives if d > 0)
+        if reached:
+            return 1, (f"FAIL (AF reached the camlib in {reached}/{total} iteration(s), "
+                       f"{sum(drives)} marker line(s) total, but no iteration completed; "
+                       f"check af_ret and the Clog delta -- this is downstream of the "
+                       f"admission gate, not a gate failure)")
         return 1, "FAIL (no iteration reached the camlib)"
     if passed < total:
         return 1, f"PARTIAL ({passed}/{total} driven)"
@@ -465,7 +489,9 @@ def main() -> int:
     print(f"{stamp()} tally: {tally}")
     print(f"{stamp()} bundle: {args.outdir}")
 
-    code, verdict = verdict_exit_code(tally, len(summary))
+    code, verdict = verdict_exit_code(
+        tally, len(summary),
+        [int(r.get("af_drive_count_in_clog") or 0) for r in summary])
     print(f"{stamp()} verdict: {verdict}")
     return code
 
