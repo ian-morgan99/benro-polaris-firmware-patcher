@@ -1,5 +1,21 @@
 # Current repository state
 
+**K-1 II on v127 (`6.0.0.54.127`) — #399 gate starvation FIXED and verified on hardware;
+AF now fails downstream on `PTP_RC_StoreFull` (#405), which is not ours. 2026-12-03.**
+Evidence: `docs/evidence/rig-install-v127-20261203/` (`install.log`, `af-iter/summary.json`).
+
+Measured on the rig after flashing v127: 5 of 6 AF iterations logged
+`Pentax autofocus drive: af-mode=2 release_mode=0 focus_mode=1.` with **zero**
+`camera admission refused` lines, versus 46 refusals (45 `last_owner_kind=2`) and zero drive
+lines in the v126 real-world session. AF therefore reaches libgphoto2 again. Every iteration
+still returns `ret:-8` because the body answers `0x200c` (`PTP_RC_StoreFull`) to
+`InitiateCapture`; our fork maps that to `GP_ERROR_FIXED_LIMIT_EXCEEDED` in
+`translate_ptp_result`. The same body performed 40 AF drives at `ret:0` earlier the same day,
+so StoreFull is state-dependent, not permanent. Camera-side storage was never read — pgphoto
+holds the PTP session and `code[775]` in Mlog is the Polaris card, not the body's.
+
+---
+
 **K-1 II on v122 — capture delivery: no fix shipped; leading hypothesis is a stuck
 `pc->used` counter, not a transient holder. 2026-12-01.** Authoritative record:
 `docs/evidence/k1ii-v122-full-round-plan-20261201/k1ii-v122-full-round-20261201-115753/HANDOVER.md`.
