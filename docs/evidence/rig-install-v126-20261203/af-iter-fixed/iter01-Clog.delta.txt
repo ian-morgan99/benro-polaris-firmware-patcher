@@ -1,0 +1,30 @@
+[m[16:26:51:226 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg success; msg_id [131076] type[2],code[262],val[mod:0;f:0;]
+[m[spc_ipc_message_handler]     [1;33m--- spc_ipc_message_handler --- type: 2 command: 262  data: mod:0;f:0;   --_isInit 1 
+--- change focus mode ret 0
+[m[16:26:51:226 [1;32mINFO[m-]:camera_autoFocus_enable[797]:[0;32;31m----camera_autoFocus_enable  1
+[m[16:26:51:226 [1;32mINFO[m-]:updateCameraAutoFocus[3633]:[0;32;31m----updateCameraAutoFocus 1
+Pentax autofocus drive: af-mode=1 release_mode=0 focus_mode=1.
+Pentax autofocus drive InitiateCapture failed with response 0x200c.
+[m[16:26:51:587 [1;32mINFO[m-]:updateCameraAutoFocus[3703]:----updateCameraAutoFocus enable:1  ret:-8 
+[m[16:26:57:596 [1;32mINFO[m-]:updateCameraAutoFocus[3633]:[0;32;31m----updateCameraAutoFocus 0
+[m[16:26:57:596 [1;32mINFO[m-]:updateCameraAutoFocus[3703]:----updateCameraAutoFocus enable:0  ret:0 
+[m[16:26:57:596 [1;32mINFO[m-]:camera_autoFocus_enable[797]:[0;32;31m----camera_autoFocus_enable  0
+[m[16:26:57:596 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-8;]
+[mPentax preview stage get-frame returned 0x2001 (27871 bytes, 1 attempts, 2 ms).
+[m[16:26:58:607 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg success; msg_id [131076] type[2],code[268],val[-100]
+[m[spc_ipc_message_handler]     [1;33m--- spc_ipc_message_handler --- type: 2 command: 268  data: -100   --_isInit 1 
+[stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=659 stolen=0 t=16:26:59
+[m[16:26:59:651 [1;32mINFO[m-]:getCameraConfig[724]:[0;32;31m----getCameraConfig from local configType 3  ret 0 
+[m[16:26:59:651 [1;32mINFO[m-]:getCameraConfig[734]:[0;32;31m----getCameraConfig configType 3  ret 0 
+[m[16:26:59:651 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:19;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+[m[m[16:27:00:665 [1;32mINFO[m-]:recv_ipc_msg[129]:[0;32;32m------ recv_ipc_msg success; msg_id [131076] type[2],code[262],val[mod:0;f:0;]
+[m[spc_ipc_message_handler]     [1;33m--- spc_ipc_message_handler --- type: 2 command: 262  data: mod:0;f:0;   --_isInit 1 
+--- change focus mode ret 0
+[m[16:27:00:665 [1;32mINFO[m-]:camera_autoFocus_enable[797]:[0;32;31m----camera_autoFocus_enable  1
+[m[16:27:00:665 [1;32mINFO[m-]:updateCameraAutoFocus[3633]:[0;32;31m----updateCameraAutoFocus 1
+[stage2] camera admission refused: site=102ff0 kind=0 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=2717 stolen=0 t=16:27:01
+[m[16:27:03:711 [1;32mINFO[m-]:updateCameraAutoFocus[3633]:[0;32;31m----updateCameraAutoFocus 0
+[m[16:27:03:858 [1;32mINFO[m-]:updateCameraAutoFocus[3703]:----updateCameraAutoFocus enable:0  ret:0 
+[m[16:27:03:858 [1;32mINFO[m-]:camera_autoFocus_enable[797]:[0;32;31m----camera_autoFocus_enable  0
+[m[16:27:03:858 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+[mPentax preview stage get-frame returned 0x2001 (28504 bytes, 1 attempts, 2 ms).

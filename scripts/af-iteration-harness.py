@@ -87,6 +87,13 @@ DEVICE_MLOG = "/app/Mlog.txt"
 # Strings that must be searched in the per-iteration delta, never the whole file.
 AF_ENABLE_LINE = "updateCameraAutoFocus 1"
 AF_RESULT_LINE = "updateCameraAutoFocus enable:1"
+# The line ptp2.so prints from inside libgphoto2's Pentax drive path. This is the
+# only marker that proves AF left pgphoto and reached the camera driver at all.
+# Added after real-world testing on v126 (#400): an iteration can return ret:0 and
+# log nothing here, because a gate refusal returns -1 to waitCameraIdle before
+# libgphoto2 is entered -- and in that same session pgphoto still answered, so
+# acceptance proved nothing. See docs/evidence/rig-install-v126-20261203/logs-realworld.
+AF_DRIVE_LINE = "Pentax autofocus drive"
 SHUTTER_LIST_LINE = "get_current_shutter"
 IDLE_BUSY_LINE = "--- waitCameraIdle busy"
 ADMISSION_LINE = "camera admission refused"
@@ -104,6 +111,53 @@ AF_GATE_MESSAGE = "requires the body to be in an AF mode"
 # turns exactly that into ret:-1 without ever reaching libgphoto2.
 AF_REFUSE_SITE = "site=102ff0"
 CONFIG_OWNER_SITE = "owner_site=100540"
+
+
+def verdict_exit_code(tally: dict[str, int], total: int) -> tuple[int, str]:
+    """Exit status for a whole run (#400).
+
+    This used to return 0 unconditionally, so a run in which every iteration failed still
+    exited 0 and any caller checking $? saw success -- the same class of bug the prerelease
+    gate already records for the python suite. Only PASS counts as success. BLOCKED is
+    inconclusive, not a pass, and must not read as one to a script looking only at the exit
+    status.
+    """
+    passed = tally.get("PASS", 0)
+    if passed == 0:
+        return 1, "FAIL (no iteration reached the camlib)"
+    if passed < total:
+        return 1, f"PARTIAL ({passed}/{total} driven)"
+    return 0, f"PASS ({passed}/{total} accepted and driven)"
+
+
+def classify_iteration(af_ret: str | None, ctl_ret: str | None, drives: int,
+                       refusals: int = 0, af_site_refusals: int = 0,
+                       config_owner_refusals: int = 0) -> tuple[str, str]:
+    """Decide one iteration's status. Pure, so it is testable without a camera (#400).
+
+    drives is the number of AF_DRIVE_LINE occurrences in the iteration's Clog delta --
+    the only evidence that AF left pgphoto and reached libgphoto2's Pentax drive path.
+    ret:0 on its own means pgphoto accepted the request, which it does even when our
+    gate refuses the claim and the camera is never touched. Real-world testing on v126
+    produced ret:0 with drives=0 while AF was completely dead, and the previous inline
+    logic reported PASS for it.
+    """
+    if af_ret is None or ctl_ret is None:
+        return "BLOCKED", "no reply frame for AF or control leg"
+    if af_ret == "0" and drives == 0:
+        return "FAIL_AF_NOT_DRIVEN", (
+            f"AF accepted (ret=0) but libgphoto2 logged no '{AF_DRIVE_LINE}' line in the "
+            f"delta -- pgphoto answered without driving the camera. "
+            f"gate_refusals={refusals} af_site_refusals={af_site_refusals} "
+            f"config_owner_refusals={config_owner_refusals}"
+        )
+    if af_ret == "0":
+        return "PASS", (f"AF accepted and driven this iteration "
+                        f"(ret=0, {drives} camlib drive line(s), control ret={ctl_ret})")
+    if ctl_ret == "0":
+        return "FAIL_AF_ONLY", (f"AF ret={af_ret} while shutter-list control ret=0 on the "
+                                "same session -- session is healthy, failure is AF-specific")
+    return "FAIL_BOTH", f"AF ret={af_ret} and control ret={ctl_ret}; control failed too"
 
 
 def stamp() -> str:
@@ -344,6 +398,10 @@ def run_iteration(idx: int, host: str) -> dict:
     rec["af_gate_message_in_delta"] = AF_GATE_MESSAGE in clog_delta
     rec["af_enable_line_in_delta"] = AF_ENABLE_LINE in clog_delta
     rec["af_attempt_count_in_clog"] = clog_delta.count(AF_RESULT_LINE)
+    # Count of lines ptp2.so printed from inside the Pentax drive path. Distinct from
+    # af_attempt_count_in_clog, which only proves pgphoto reached its own enable result.
+    # A gate refusal produces the latter without the former (#400).
+    rec["af_drive_count_in_clog"] = clog_delta.count(AF_DRIVE_LINE)
     rec["stage2_af_refusals_in_delta"] = sum(
         1 for ln in clog_delta.splitlines()
         if ADMISSION_LINE in ln and AF_REFUSE_SITE in ln)
@@ -355,19 +413,11 @@ def run_iteration(idx: int, host: str) -> dict:
     af_ret = af.get("ret")
     af2_ret = af_again.get("ret")
     ctl_ret = ctl.get("ret")
-    if af_ret is None or ctl_ret is None:
-        rec["status"] = "BLOCKED"
-        rec["reason"] = "no reply frame for AF or control leg"
-    elif af_ret == "0":
-        rec["status"] = "PASS"
-        rec["reason"] = f"AF accepted this iteration (control ret={ctl_ret})"
-    elif ctl_ret == "0":
-        rec["status"] = "FAIL_AF_ONLY"
-        rec["reason"] = (f"AF ret={af_ret} while shutter-list control ret=0 on the "
-                         "same session -- session is healthy, failure is AF-specific")
-    else:
-        rec["status"] = "FAIL_BOTH"
-        rec["reason"] = f"AF ret={af_ret} and control ret={ctl_ret}; control failed too"
+    rec["status"], rec["reason"] = classify_iteration(
+        af_ret, ctl_ret, rec["af_drive_count_in_clog"],
+        refusals=rec["admission_refusals_in_delta"],
+        af_site_refusals=rec["stage2_af_refusals_in_delta"],
+        config_owner_refusals=rec["config_owner_refusals_in_delta"])
     rec["af_second_attempt_ret"] = af2_ret
 
     rec["_clog_delta"] = clog_delta
@@ -414,7 +464,10 @@ def main() -> int:
         tally[r.get("status")] = tally.get(r.get("status"), 0) + 1
     print(f"{stamp()} tally: {tally}")
     print(f"{stamp()} bundle: {args.outdir}")
-    return 0
+
+    code, verdict = verdict_exit_code(tally, len(summary))
+    print(f"{stamp()} verdict: {verdict}")
+    return code
 
 
 if __name__ == "__main__":

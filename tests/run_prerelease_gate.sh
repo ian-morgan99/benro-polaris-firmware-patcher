@@ -660,6 +660,17 @@ PY_TESTS=(
     # script text and runs the deprecated installers with no device present -- their
     # refusal precedes any ssh/tcp call, which is what makes executing them here safe.
     tests/test_install_path_is_enforced.py
+    # #400 -- scripts/af-iteration-harness.py reported "tally: {'PASS': 8}" minutes before
+    # real-world testing proved AF was completely dead. It keyed PASS on the control leg's
+    # ret and never asserted that AF reached libgphoto2, so "accepted" was reported as
+    # "worked"; it also returned exit 0 unconditionally, so a run where every iteration
+    # failed still looked green to anything checking $?. The device evidence is 4 AF enable
+    # calls with 0 "Pentax autofocus drive" lines in the operator's window, against 40
+    # enables and 40 drives in my own -- ret:0 in both. The verdict logic was extracted into
+    # pure functions so it can be tested without a camera. Both fixes verified non-vacuous
+    # by negative control: dropping the drive requirement fails two tests, and restoring the
+    # unconditional exit 0 fails two more. Offline-safe: no camera, no rig, 0.02 s.
+    tests/test_af_harness_verdict.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then

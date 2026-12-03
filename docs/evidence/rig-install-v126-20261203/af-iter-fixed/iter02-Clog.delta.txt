@@ -1,0 +1,6 @@
+[stage2] camera admission refused: site=102ff0 kind=0 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1391 owner_tid=2673 depth=1 held_ms=3062 stolen=0 t=16:27:18
+[m[16:27:21:040 [1;32mINFO[m-]:updateCameraAutoFocus[3633]:[0;32;31m----updateCameraAutoFocus 0
+[m[16:27:21:040 [1;32mINFO[m-]:updateCameraAutoFocus[3703]:----updateCameraAutoFocus enable:0  ret:0 
+[m[16:27:21:040 [1;32mINFO[m-]:camera_autoFocus_enable[797]:[0;32;31m----camera_autoFocus_enable  0
+[m[16:27:21:040 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+[mPentax preview stage get-frame returned 0x2001 (28127 bytes, 1 attempts, 2 ms).
