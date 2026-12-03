@@ -214,6 +214,31 @@ static void json_escape(const char *in, char *out, size_t cap) {
     out[o] = 0;
 }
 
+/* Append to a JSON buffer being built in place, keeping the cursor inside the buffer.
+ *
+ * snprintf() returns the length it WOULD have written. The idiom
+ *     n += snprintf(out + n, sizeof out - n, ...)
+ * therefore lets n exceed sizeof out once anything is truncated, after which
+ * sizeof out - n wraps to a huge size_t and the very next call writes past the end of
+ * the array. Every /api/link-style dump used that idiom; adding the recent-frame ring
+ * (up to 64 more entries) makes truncation realistic rather than theoretical, so the
+ * loops now go through here instead.
+ *
+ * Returns the new cursor, always clamped to cap - 1 so a truncated response is still
+ * NUL-terminated and still safe to pass back to snprintf.
+ */
+static int json_append(char *out, size_t cap, int n, const char *fmt, ...) {
+    va_list ap;
+    int wrote;
+    if (n < 0 || n >= (int)cap - 1) return n < 0 ? 0 : (int)cap - 1;
+    va_start(ap, fmt);
+    wrote = vsnprintf(out + n, (size_t)(cap - (size_t)n), fmt, ap);
+    va_end(ap);
+    if (wrote < 0) return n;
+    if (n + wrote >= (int)cap - 1) return (int)cap - 1;
+    return n + wrote;
+}
+
 /* Run a command, capture stdout (blocking, bounded).
  *
  * Returns 0 if we got ANY output, -1 otherwise -- deliberately NOT pclose()'s
@@ -4017,10 +4042,11 @@ static void handle(int fd) {
         n += snprintf(out + n, sizeof out - n,
             "{\"status\":\"%s\",\"wanted\":%s,\"connects\":%lu,\"drops\":%lu,"
             "\"rx\":%lu,\"tx\":%lu,\"parse_errors\":%lu,\"evictions\":%lu,"
+            "\"recent_dropped\":%lu,"
             "\"up_ms\":%.0f,\"last_rx_age_ms\":%.0f,\"error\":\"%s\",\"opcodes\":{",
             status, link_wanted() ? "true" : "false",
             st->connects, st->drops, st->rx_msgs, st->tx_msgs,
-            st->parse_errors, st->slot_evictions,
+            st->parse_errors, st->slot_evictions, st->recent_dropped,
             st->up_since_ms ? now - st->up_since_ms : 0.0,
             st->last_rx_ms ? now - st->last_rx_ms : -1.0,
             esc);
@@ -4032,12 +4058,43 @@ static void handle(int fd) {
             char aesc[PLINK_ARGS_MAX * 2];
             if (!sl) continue;
             json_escape(sl->args, aesc, sizeof aesc);
-            n += snprintf(out + n, sizeof out - n,
+            n = json_append(out, sizeof out, n,
                 "%s\"%d\":{\"args\":\"%s\",\"age_ms\":%.0f,\"count\":%lu}",
                 first ? "" : ",", sl->cmd, aesc, now - sl->when_ms, sl->count);
             first = 0;
         }
-        n += snprintf(out + n, sizeof out - n, "}}");
+        /* Close the opcodes object only. The outer object stays open until the recent
+         * array below has been appended -- closing here used to emit "...}} ,\"recent\""
+         * which is not valid JSON and broke the whole endpoint. */
+        n = json_append(out, sizeof out, n, "}");
+        /* Then the newest frames in arrival order, newest first.
+         *
+         * The opcodes object above keeps ONE payload per opcode, so an opcode reused with
+         * different requests overwrites its own answer. That is exactly how #407 lost an AF
+         * failure: the head answered mod:0;f:0;ret:-8 and a mod:1 reply 5 ms later replaced
+         * it, before the UI's next 500 ms poll. A caller that needs "the answer to the
+         * request I just sent" scans this array instead.
+         *
+         * seq is the cumulative rx count when the frame arrived, so it orders frames without
+         * asking three clocks to agree. Bounded by the same byte guard as the opcode dump;
+         * telemetry (284/517) shares the ring, so the newest frames are what a poll would
+         * have missed, not an archive.
+         */
+        n = json_append(out, sizeof out, n, ",\"recent\":[");
+        {
+            int k, firstf = 1;
+            for (k = 0; k < PLINK_RECENT && n < (int)sizeof out - 512; k++) {
+                const plink_frame_t *fr = plink_recent_index(k);
+                char fesc[PLINK_ARGS_MAX * 2];
+                if (!fr) break;
+                json_escape(fr->args, fesc, sizeof fesc);
+                n = json_append(out, sizeof out, n,
+                    "%s{\"cmd\":%d,\"args\":\"%s\",\"age_ms\":%.0f,\"seq\":%lu}",
+                    firstf ? "" : ",", fr->cmd, fesc, now - fr->when_ms, fr->seq);
+                firstf = 0;
+            }
+        }
+        n = json_append(out, sizeof out, n, "]}");
         respond_json(fd, out);
         return;
     }
@@ -4090,9 +4147,15 @@ static void handle(int fd) {
             return;
         }
         {
-            char msg[128];
-            snprintf(msg, sizeof msg, "{\"ok\":true,\"cmd\":%ld,\"name\":\"%s\"}",
-                     cmd, pol->name);
+            char msg[160];
+            /* rx_seq is the correlation key for #407. The opcode cache holds one frame per
+             * opcode, so a reply can be replaced by a later request on the same opcode before
+             * the UI's next poll -- which is how an AF failure came back as "no response".
+             * A caller remembers this number and accepts only frames for its opcode with a
+             * higher seq, which cannot be satisfied by a reply to an earlier request. */
+            snprintf(msg, sizeof msg,
+                     "{\"ok\":true,\"cmd\":%ld,\"name\":\"%s\",\"rx_seq\":%lu}",
+                     cmd, pol->name, plink_stats()->rx_msgs);
             respond_json(fd, msg);
         }
         return;

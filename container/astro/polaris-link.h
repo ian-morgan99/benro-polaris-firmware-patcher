@@ -67,6 +67,22 @@
 #define PLINK_SLOTS         128
 #define PLINK_ARGS_MAX      512
 
+/* The last frames to arrive, newest first, regardless of opcode.
+ *
+ * Why this exists (#407): plink_get() keeps ONE frame per opcode, but several opcodes
+ * carry different requests -- 262 is SP_SET_FOCUS for both AF (mod:0) and MF (mod:1).
+ * Measured on the rig 2026-12-03: the head answered an AF request with
+ * mod:0;f:0;ret:-8 at 21:32:03.333, and a mod:1 reply arrived 5 ms later and overwrote
+ * it. The UI polls /api/link every 500 ms, so it never saw its own answer and reported
+ * "no reply" after 20 s -- an AF failure that really happened looked like a dead link.
+ *
+ * Bounded by rate, not just size: the head pushes telemetry continuously (284 gimbal,
+ * 517 attitude, MF polling at ~9 Hz per #403), so 64 frames is roughly six seconds of
+ * traffic -- comfortably longer than the 500 ms poll. A ring that is too small to outlast
+ * one poll interval would not fix the race it exists for.
+ */
+#define PLINK_RECENT        64
+
 typedef enum {
     PLINK_DOWN = 0,      /* no socket; backoff timer running          */
     PLINK_CONNECTING,    /* connect() in flight (non-blocking)        */
@@ -79,6 +95,21 @@ typedef struct {
     double when_ms;                  /* monotonic ms it arrived        */
     unsigned long count;             /* how many have been seen        */
 } plink_slot_t;
+
+/* One received frame, kept so a reply can be matched to the request that caused it
+ * even after a later frame on the same opcode has replaced the slot.
+ *
+ * seq is the link's cumulative rx count at the moment the frame arrived. It is the
+ * correlation key: a caller records the rx count when it sends, then accepts the first
+ * frame for its opcode with a higher seq. That needs no clock agreement between the head,
+ * this process and the browser -- which matters because age_ms alone cannot tell "the reply
+ * to my request" from "an older reply to the same opcode that I had not yet polled". */
+typedef struct {
+    int    cmd;
+    char   args[PLINK_ARGS_MAX];
+    double when_ms;
+    unsigned long seq;
+} plink_frame_t;
 
 /* Open (or re-open) the link. Idempotent: calling it while UP is a no-op.
  * Returns 0 if the attempt started, -1 on a configuration error. Connection
@@ -112,8 +143,16 @@ int  plink_request(int cmd, int type, const char *args,
                    int timeout_ms, char *out, size_t outcap);
 
 /* The latest payload seen for an opcode, or NULL if none has arrived.
- * The pointer is owned by the link and stays valid until the next pump. */
+ * The pointer is owned by the link and stays valid until the next pump.
+ *
+ * This is NOT the reply to a request you just sent. An opcode reused with different
+ * payloads (262 focus mode, 311 focus jog) overwrites its own slot, so a slow answer can
+ * be replaced before the UI polls. Use plink_recent_index() to find a specific answer. */
 const plink_slot_t *plink_get(int cmd);
+
+/* The last PLINK_RECENT frames to arrive, index 0 newest. Returns NULL for an unused
+ * slot or an out-of-range index. Owned by the link; valid until the next pump. */
+const plink_frame_t *plink_recent_index(int index);
 
 /* Iterate the cache by slot index, 0..PLINK_SLOTS-1. Returns NULL for an
  * empty or never-populated slot, so a caller can walk the whole range without
@@ -136,6 +175,7 @@ typedef struct {
     unsigned long  tx_msgs;         /* frames written                     */
     unsigned long  parse_errors;    /* frames dropped as malformed        */
     unsigned long  slot_evictions;  /* opcode cache overflow              */
+    unsigned long  recent_dropped;  /* frames pushed out of the recent ring */
     double         up_since_ms;     /* 0 when down                        */
     double         last_rx_ms;      /* 0 when nothing has ever arrived    */
     char           last_error[128];

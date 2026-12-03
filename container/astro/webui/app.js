@@ -62,6 +62,12 @@ var S = {
      label, sentAt, tries, state, lastRead }. */
   expoPending: {},
   focusPending: null,
+  /* Newest frames first, straight from /api/link: [{cmd,args,age_ms,seq}].
+     S.ops keeps ONE payload per opcode, so an opcode reused with different requests
+     overwrites its own answer. This array is what lets a pending request find the reply
+     that belongs to it. Empty against a server too old to provide it, in which case the
+     reconcilers fall back to S.ops and behave as before (#407). */
+  recent: [],
   /* A shutter press the head has not yet confirmed: { sentAt, countBefore, state }.
      The POST only queues the command; the answer arrives later on opcode 264. */
   shotPending: null
@@ -93,6 +99,7 @@ function poll() {
 function render(d) {
   S.link = d.status;
   S.ops = d.opcodes || {};
+  S.recent = d.recent || [];
   paintLink(d);
   paintStatus();
   paintMount();
@@ -908,19 +915,66 @@ function focusSlot() {
    mod:1 returns ret:0. The mode VALUE is still unverified (see the note above),
    so this does not flip the mapping on a guess -- it reports the head's answer
    instead of assuming success, which is what lets the guess be checked at all. */
+/* Find the reply to a request we sent, by sequence rather than by opcode.
+ *
+ * plink keeps one frame per opcode. Opcode 262 carries both AF (mod:0) and MF (mod:1), so
+ * reading S.ops['262'] returns whichever arrived LAST -- measured on the rig 2026-12-03, an
+ * AF request was answered mod:0;f:0;ret:-8 and a mod:1 reply 5 ms later replaced it before
+ * the next 500 ms poll, so a real camera failure was reported as "no response".
+ *
+ * seq is the head's cumulative rx count when the frame arrived. A caller records the rx
+ * count at send time and takes the newest frame for its opcode with seq greater than that,
+ * which no reply to an EARLIER request can satisfy. Returns null if nothing has arrived yet
+ * or the server predates the recent array.
+ */
+function findReply(cmd, afterSeq, matches) {
+  var i, fr;
+  if (!S.recent || !S.recent.length) return null;
+  for (i = 0; i < S.recent.length; i++) {
+    fr = S.recent[i];
+    if (fr.cmd !== cmd) continue;
+    if (typeof fr.seq !== 'number' || fr.seq <= afterSeq) continue;
+    if (matches && !matches(fr.args || '')) continue;
+    return fr;
+  }
+  return null;
+}
+
 function setFocusMode(m) {
   var want = FM_MODE[m];
   paintFocusMode(m);
   try { localStorage.setItem('polaris-focusmode', m); } catch (_) {}
-  S.focusPending = { mode: m, want: want, sentAt: Date.now() };
+  S.focusPending = { mode: m, want: want, sentAt: Date.now(), rxSeq: -1 };
   var slot = focusSlot();
   if (slot) markControl(slot, 'pending', 'applying…');
-  send(262, 'mod:' + want + ';f:0;');
+  send(262, 'mod:' + want + ';f:0;').then(function (r) {
+    /* The head may answer before this response lands, so a frame with seq 0 is still
+       accepted: rxSeq -1 means "unknown", and reconcileFocus falls back to S.ops then. */
+    if (S.focusPending && S.focusPending.mode === m && r && typeof r.rx_seq === 'number')
+      S.focusPending.rxSeq = r.rx_seq;
+  }).catch(function () {});
 }
 function reconcileFocus() {
   var p = S.focusPending, slot = focusSlot();
   if (!p) return;
-  var rep = S.ops['262'];
+  /* Prefer the sequence-correlated reply. Fall back to the last frame for the opcode ONLY
+     when we never got a seq at all (server too old to supply one). When we do have a seq
+     and no matching frame has arrived, falling back would read S.ops -- which is exactly
+     the last-write-wins slot that lost the AF answer in #407 -- and could report the result
+     of some earlier request on the same opcode as if it were ours. Waiting is correct. */
+  var rep = null;
+  if (p.rxSeq >= 0) {
+    rep = findReply(262, p.rxSeq, function (a) {
+      var e = /(?:^|;)mod:(\d+)/.exec(a);
+      return e && parseInt(e[1], 10) === p.want;
+    });
+    /* No return here on purpose: with rep still null the block below is skipped and we fall
+       through to the deadline, so a reply that never arrives still reports "no reply" at
+       20 s instead of hanging in 'applying…' forever. */
+  } else {
+    var legacy = S.ops['262'];
+    if (legacy) rep = { args: legacy.args };
+  }
   if (rep) {
     var r = retOf(rep.args);
     var echoed = /(?:^|;)mod:(\d+)/.exec(rep.args || '');

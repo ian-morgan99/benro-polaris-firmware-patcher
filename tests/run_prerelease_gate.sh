@@ -492,6 +492,12 @@ PY_TESTS=(
     # own drift guard is what caught this: the suite existed but was not listed here,
     # so it would have run on nothing at all.
     tests/test_astro_shutter_node.py
+    # #407 -- polaris-link keeps one frame per opcode, and 262 carries both AF (mod:0) and
+    # MF (mod:1). On the rig an AF answer of mod:0;f:0;ret:-8 was replaced by a mod:1 reply
+    # 5 ms later, before the UI's next poll, so a real camera failure was reported as "no
+    # response". This runs findReply() out of the real app.js under node, and fails loudly on
+    # a skip rather than passing silently when node is absent.
+    tests/test_webui_reply_correlation_node.py
     # #273: the auto-join toggle posted a parameter the handler never read,
     # so every flip was a silent no-op reported as success. This suite compiles
     # polaris-httpd for the host and issues real HTTP requests against it, because

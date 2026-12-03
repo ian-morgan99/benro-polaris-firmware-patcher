@@ -68,6 +68,13 @@ static plink_slot_t  g_slots[PLINK_SLOTS];
 static int           g_nslots = 0;
 static plink_stats_t g_stats;
 
+/* Newest-first ring of received frames. See PLINK_RECENT in the header: an opcode reused
+ * with different payloads overwrites its own slot, so the slot cache cannot answer "what
+ * did the head say to the request I just sent". (#407) */
+static plink_frame_t g_recent[PLINK_RECENT];
+static int           g_recent_head = 0;   /* index of the most recent write */
+static int           g_nrecent = 0;
+
 /* ------------------------------------------------------------------ time */
 
 double plink_now_ms(void) {
@@ -149,6 +156,34 @@ const plink_slot_t *plink_get(int cmd) {
         if (g_slots[i].cmd == cmd && g_slots[i].when_ms != 0.0)
             return &g_slots[i];
     return NULL;
+}
+
+const plink_frame_t *plink_recent_index(int index) {
+    int pos;
+    if (index < 0 || index >= g_nrecent) return NULL;
+    /* Walk backwards from the newest write. Modulo rather than shifting the array on
+     * every frame: this runs on the receive path, where copying 32 KB of payloads per
+     * frame would be absurd for a diagnostic read. */
+    pos = (g_recent_head - index + PLINK_RECENT) % PLINK_RECENT;
+    return &g_recent[pos];
+}
+
+/* Append to the recent ring. Called for every parsed frame, including telemetry, so the
+ * window it covers is bounded by traffic rate rather than by opcode. */
+static void recent_record(int cmd, const char *args, double when_ms) {
+    plink_frame_t *f;
+    g_recent_head = (g_recent_head + 1) % PLINK_RECENT;
+    if (g_nrecent < PLINK_RECENT)
+        g_nrecent++;
+    else
+        g_stats.recent_dropped++;   /* oldest frame overwritten; never silent */
+    f = &g_recent[g_recent_head];
+    f->cmd = cmd;
+    f->when_ms = when_ms;
+    /* The rx count already includes this frame: the caller incremented it before
+     * recording, so seq is strictly monotonic and unique per frame. */
+    f->seq = g_stats.rx_msgs;
+    memcpy(f->args, args, sizeof f->args);
 }
 
 /* ------------------------------------------------------------------ write */
@@ -248,6 +283,7 @@ static void rx_parse(void) {
             s->when_ms = plink_now_ms();
             s->count++;
             g_stats.rx_msgs++;
+            recent_record(cmd, s->args, s->when_ms);
             g_stats.last_rx_ms = s->when_ms;
         }
         {
