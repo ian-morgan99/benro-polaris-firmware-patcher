@@ -36,7 +36,7 @@ Rules that apply to every row:
 
 | Operation | Command | Verifies |
 | --- | --- | --- |
-| **Flash firmware** (the only supported installer script; end users without a PC use Route A in the candidate README) | `./scripts/release/release-fwpkt.sh out/<candidate>` | Six phases: gate (zip digest vs `install-manifest.json`, device identity, idle camera), stage the extracted `FwPkt/` tree, on-device MD5s vs `firmwareInfo`, reboot, `/proc/uptime` must have RESET, then exact `build_id` + both source commits + every mandatory file's SHA-256. **Phase 7 installs the astro kit** |
+| **Flash firmware** (the only supported installer script; end users without a PC use Route A in the candidate README) | `./scripts/release/release-fwpkt.sh out/<candidate>` | Six phases: gate (zip digest vs `install-manifest.json`, device identity, camera state), stage the extracted `FwPkt/` tree, on-device MD5s vs `firmwareInfo`, reboot, `/proc/uptime` must have RESET, then exact `build_id` + both source commits + every mandatory file's SHA-256. **Phase 7 installs the astro kit** |
 | Install/re-install the astro kit alone | `./scripts/release/install-astro-kit.sh out/<candidate> --no-indexes --reboot` | Stages via tar over ssh, verifies every staged byte against `ASTRO-MANIFEST.sha256`, runs `install_astro.sh`, requires the boot hook, `/app/astro/polaris-httpd`, and port 8090 actually serving |
 | Confirm what is running right now | `./scripts/verify-installed-build.sh out/<candidate>` | `build_id`, both source commits, display version, mandatory installed file hashes |
 
@@ -45,6 +45,18 @@ Rules that apply to every row:
 that starts it. `release-fwpkt.sh` does this as phase 7 by default; `--no-kit` exists
 only for deliberate camera-only work and prints a warning naming the command to fix
 it. See [FIRMWARE-INSTALL-PROCESS.md](FIRMWARE-INSTALL-PROCESS.md).
+
+**The camera gate is `scripts/release/camera-state-gate.sh`, sourced, not run.** It is the
+one preflight check that gates a NAND reflash, so its branches are pinned by
+`tests/test-camera-state-gate.sh` with synthetic 286 frames rather than only read. It reads
+`1&286&2&-100#` — the form that reliably returns a 286 frame; the bare `1&286&0&#` returned
+one frame in eight seconds and so usually saw no camera answer at all, whatever the camera
+was doing. `state:1` means present-and-ready and **warns without refusing** (#406): refusing
+it blocked every flash on an installed rig with a powered-on camera, because that is the
+normal state of such a rig. Unknown states still refuse, since which value means "exposure in
+flight" has never been observed — every 286 sample taken so far was `state:1`, including
+through a capture that failed instantly on `PTP_RC_StoreFull` (#405). A missing helper file
+aborts the flash rather than falling through.
 
 ## Two files named `build-astro.sh`
 
