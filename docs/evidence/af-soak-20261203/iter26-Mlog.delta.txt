@@ -1,0 +1,64 @@
+[m[m[06:34:48:759 [1;32mINFO[m-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=903 192.168.0.4:44466] from [1] s_u32ClientNum[3]
+[m[06:34:48:759 [1;32mINFO[m-sp_msgComm]:SP_sendMsg[77]:[1;33mSP_sendMsg success; key[1004],type[5],code[1034],val[1]
+[m[m[06:34:48:759 [1;32mINFO[m-]:EventMsgProc[2679]:SP_EVENT_APP_CONNECT
+[m[06:34:48:759 [1;32mINFO[m-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=903] start
+[m[06:34:48:759 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[903]:type:2;code:262;val:mod:0;f:0;
+[m[06:34:48:760 [1;32mINFO[m-sp_msgComm]:SP_sendMsg[77]:[1;33mSP_sendMsg success; key[1003],type[2],code[262],val[mod:0;f:0;]
+[m[m[06:34:50:897 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:4;code:286;val:
+[m[06:34:50:897 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:292;val:
+[m[06:34:50:897 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;]
+[m[m[06:34:50:897 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[292],val[state:0;]
+[m[m[06:34:51:207 [1;32mINFO[m-]:GimbalUartRxMsgProcTask[398]:[0;35mTempa509ca361f0000285a ;
+[m[06:34:51:207 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[525],val[Tempa509ca361f0000285a ;]
+[m[m[06:34:53:426 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:34:53:426 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:34:53:426 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:34:53:426 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:34:53:426 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:34:53:428 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954653;pitch:0.872725;roll:-0.006773;]
+[m[m[06:34:57:030 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:34:57:031 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:34:58:042 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[903]:type:2;code:268;val:-100
+[m[06:34:58:042 [1;32mINFO[m-sp_msgComm]:SP_sendMsg[77]:[1;33mSP_sendMsg success; key[1003],type[2],code[268],val[-100]
+[m[m[06:34:58:149 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[268],val[RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+[m[m[06:34:58:149 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[268],val[RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+[m[m[06:34:58:149 [1;32mINFO[m-]:SP_MsgFromCameraProc[1266]:shutterString[00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,]
+[m[06:34:58:149 [1;32mINFO[m-]:SP_MsgFromCameraProc[1271]:shutterString index 18
+[m[06:34:58:149 [1;32mINFO[m-]:SP_GetCameraPara[165]:index[18] para 5/10
+[m[06:34:58:149 [1;32mINFO[m-]:SP_GetCameraShutter[389]:5/10
+[m[06:34:58:149 [1;32mINFO[m-]:SP_GetCameraShutter[410]:u32ShutterUs 500000 
+[m[06:34:58:149 [1;32mINFO[m-]:SP_GetCameraShutter[412]:u32ShutterIndex 18 
+[m[06:34:58:150 [1;32mINFO[m-]:SP_GetCameraShutterSort[369]:[0;35meSortShutter = 2;
+[m[06:34:58:570 [1;31mERROR[m-]:msg_rcv_from_app_process[65]:[0;32;31mrcv msg from App[3]:type:0;code:0;val:
+[m[06:34:58:571 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:34:58:571 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:34:58:571 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:34:58:571 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:34:58:572 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:34:58:573 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954650;pitch:0.872723;roll:-0.006763;]
+[m[m[06:34:59:156 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[903]:type:2;code:262;val:mod:0;f:0;
+[m[06:34:59:157 [1;32mINFO[m-sp_msgComm]:SP_sendMsg[77]:[1;33mSP_sendMsg success; key[1003],type[2],code[262],val[mod:0;f:0;]
+[m[m[06:35:02:261 [1;32mINFO[m-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=904 192.168.0.4:41220] from [1] s_u32ClientNum[4]
+[m[06:35:02:261 [1;32mINFO[m-sp_msgComm]:SP_sendMsg[77]:[1;33mSP_sendMsg success; key[1004],type[5],code[1034],val[1]
+[m[m[06:35:02:261 [1;32mINFO[m-]:EventMsgProc[2679]:SP_EVENT_APP_CONNECT
+[m[06:35:02:261 [1;32mINFO[m-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=904] start
+[m[06:35:02:261 [1;31mERROR[m-]:msg_rcv_from_app_process[65]:[0;32;31mrcv msg from App[904]:type:0;code:266;val:
+[m[06:35:02:261 [1;32mINFO[m-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=904] s_u32ClientNum[3]
+[m[06:35:02:262 [1;31mERROR[m-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[904]
+[m[06:35:03:646 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:35:03:646 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:35:03:647 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:35:03:647 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:35:03:647 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:35:03:649 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954648;pitch:0.872725;roll:-0.006774;]
+[m[m[06:35:07:400 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:35:07:400 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:35:07:408 [1;32mINFO[m-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=903] s_u32ClientNum[2]
+[m[06:35:07:408 [1;31mERROR[m-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[903]
+[m[06:35:08:717 [1;31mERROR[m-]:msg_rcv_from_app_process[65]:[0;32;31mrcv msg from App[3]:type:0;code:0;val:
+[m[06:35:08:717 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:35:08:717 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:35:08:717 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:35:08:717 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:35:08:718 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:35:08:720 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954652;pitch:0.872722;roll:-0.006765;]

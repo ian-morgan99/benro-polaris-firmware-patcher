@@ -1,0 +1,10 @@
+[m[m[06:47:31:429 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:47:31:430 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:47:31:430 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:47:31:430 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:47:31:430 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:47:31:432 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954650;pitch:0.872725;roll:-0.006773;]
+[m[m[06:47:32:869 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:47:32:869 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:47:32:880 [1;32mINFO[m-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=951] s_u32ClientNum[2]
+[m[06:47:32:880 [1;31mERROR[m-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[951]

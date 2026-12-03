@@ -260,6 +260,65 @@ it without any further instrumentation.
 
 ---
 
+## 14. `-2110` is not a body refusal — most of it is our own admission gate
+
+Item 12's follow-up left this open: "`-2110` is transient, and **the refusing layer is
+still unattributed**". It is now attributed, offline, from logs already in this repo.
+
+`-2110` is `-0x83e`. That literal occurs at exactly one place in the shipped daemon
+(`pr-publish/pgphoto-re/decompiled/gpManager.decompiled.c`,
+`deal_camera_control_handler` @ `0x1004e0`):
+
+```c
+iVar1 = waitCameraIdle(500);
+if (iVar1 == -1) {
+  cbParams.p.r = -0x83e;      /* -0x83e == -2110 */
+}
+```
+
+So `-2110` means only "`waitCameraIdle(500)` returned -1" — the caller could not take
+the camera lease inside 500 ms. It says nothing about the body, the property or the
+value. There is no second producer in pgphoto.
+
+`container/stage2_loader.c` hooks that same function (`native_wait_camera_idle` →
+`native_claim_from`) and returns `-1` on refusal, so **our gate manufactures `-2110`**.
+Measured with `scripts/analyze-2110-attribution.py docs/evidence` (72 files, 1677
+refusals, 459 `-2110` lines):
+
+| class | count | share |
+|---|---|---|
+| our gate (refusal for the same site immediately prior) | 279 | 60.8% |
+| file has no refusals at all — build predates the gate | 179 | 39.0% |
+| unexplained | 1 | 0.2% |
+
+Widened to a 50-line window across the 44 files carrying both signals: **293 of 293**
+have a prior refusal, none have one more than 50 lines earlier, none have none at all.
+The only unexplained line is `[stage2] setCameraConfig key=8 value="21" ret=-2110`, our
+own SET trace showing the value arrived from below with no gate refusal — the stock
+producer.
+
+All 1677 refusals are `tid != owner_tid`; none are re-entrant, so this is not a thread
+blocking on its own claim. The dominant shape is one `deal_camera_control_handler`
+claim at site `0x100540` excluding another (1277 of 1677).
+
+**Do not conclude the gate should be removed or widened.** It exists because of the
+v115–v117 field faults: a claim that never releases wedges the camera permanently. What
+is refuted here is the *diagnosis* — "the body refuses shutter writes" — and any fix
+aimed at that is aimed at the wrong layer. The open design question is whether a refused
+request should carry its own code instead of sharing `-2110` with stock lease timeouts.
+
+This also explains item 12's measurements without contradiction: shutter writes do
+succeed, are not value-specific and cluster at the start of a fresh session — which is
+exactly when a concurrent claim (preview) is most likely to be held. A clean rig after
+reboot has no competing claim, so nothing to correlate against, which is why it looked
+transient rather than self-inflicted.
+
+AF is unrelated: across 115 AF Clog deltas there are **0** refusals and **0** `-2110`
+lines, while all 180 `updateCameraAutoFocus enable:1` results return `-1`. See #278 and
+`docs/evidence/af-iterations-20261203/FINDINGS.md`.
+
+---
+
 ## Reconciled camera status, 2026-12-02
 
 Codex recorded K-1 II control round trips passing (shutter `00-25→00-20→00-25`, EV `5→4.7→5`,

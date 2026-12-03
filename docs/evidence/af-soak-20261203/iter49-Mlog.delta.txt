@@ -1,0 +1,24 @@
+[m[m[06:44:33:427 [1;31mERROR[m-]:msg_rcv_from_app_process[65]:[0;32;31mrcv msg from App[3]:type:0;code:0;val:
+[m[06:44:33:428 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:44:33:428 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:44:33:428 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:44:33:428 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:44:33:428 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:44:33:430 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954645;pitch:0.872723;roll:-0.006771;]
+[m[m[06:44:38:216 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:44:38:216 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[06:44:38:226 [1;32mINFO[m-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=939] s_u32ClientNum[2]
+[m[06:44:38:226 [1;31mERROR[m-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[939]
+[m[06:44:38:468 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:778;val:
+[m[06:44:38:468 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:2;code:775;val:
+[m[06:44:38:468 [1;32mINFO[m-]:msg_rcv_from_app_process[69]:[0;32;32mrcv msg from App[3]:type:3;code:517;val:
+[m[06:44:38:468 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[778],val[capacity:100;charge:2;]
+[m[m[06:44:38:468 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243878;usespace:114;]
+[m[m[06:44:38:470 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[3],code[517],val[yaw:2.954649;pitch:0.872724;roll:-0.006774;]
+[m[m[06:44:39:879 [1;32mINFO[m-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=940 192.168.0.4:41558] from [1] s_u32ClientNum[3]
+[m[06:44:39:879 [1;32mINFO[m-sp_msgComm]:SP_sendMsg[77]:[1;33mSP_sendMsg success; key[1004],type[5],code[1034],val[1]
+[m[m[06:44:39:879 [1;32mINFO[m-]:EventMsgProc[2679]:SP_EVENT_APP_CONNECT
+[m[06:44:39:879 [1;32mINFO[m-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=940] start
+[m[06:44:39:880 [1;31mERROR[m-]:msg_rcv_from_app_process[65]:[0;32;31mrcv msg from App[940]:type:0;code:266;val:
+[m[06:44:39:880 [1;32mINFO[m-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=940] s_u32ClientNum[2]
+[m[06:44:39:880 [1;31mERROR[m-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[940]

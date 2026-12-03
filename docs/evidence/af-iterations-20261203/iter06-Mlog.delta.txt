@@ -1,0 +1,4 @@
+[m[m[03:05:12:458 [1;32mINFO[m-]:SP_MsgFromCameraProc[1154]:[0;36mMsgFromCamera-->type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[03:05:12:459 [1;32mINFO[m-]:SP_SendMsgToApp[181]:[1;34mSP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+[m[m[03:05:12:461 [1;32mINFO[m-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=539] s_u32ClientNum[2]
+[m[03:05:12:461 [1;31mERROR[m-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[539]

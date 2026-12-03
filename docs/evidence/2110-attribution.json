@@ -1,0 +1,604 @@
+{
+  "stats": {
+    "our_gate": 279,
+    "no_gate_in_build": 179,
+    "unexplained": 1,
+    "neg_total": 459,
+    "refusals": 1677
+  },
+  "site_pairs": {
+    "deal_camera_control_handler|CONFIG|deal_camera_control_handler|CONFIG": 1277,
+    "102cd4|CONTROL|deal_camera_control_handler|CONFIG": 57,
+    "102cd4|CONTROL|102cd4|CONTROL": 2,
+    "deal_camera_control_handler|SET|deal_camera_control_handler|CONFIG": 133,
+    "deal_camera_control_handler|CONFIG|deal_camera_control_handler|SET": 49,
+    "updateCameraAutoFocus|CONTROL|deal_camera_control_handler|CONFIG": 42,
+    "1013ac|CONTROL|deal_camera_control_handler|CONFIG": 16,
+    "deal_camera_control_handler|CONFIG|102cd4|CONTROL": 85,
+    "deal_camera_control_handler|CONFIG|updateLivePreView|PREVIEW": 10,
+    "102cd4|CONTROL|updateLivePreView|PREVIEW": 2,
+    "102cd4|CONTROL|1013ac|CONTROL": 3,
+    "deal_camera_control_handler|CONFIG|1013ac|CONTROL": 1
+  },
+  "threads": {
+    "other-thread": 1677
+  },
+  "per_file": [
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000016.log",
+      "refusals": 2,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000017.log",
+      "refusals": 7,
+      "neg": 2,
+      "our_gate": 2,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000018.log",
+      "refusals": 1,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000019.log",
+      "refusals": 2,
+      "neg": 2,
+      "our_gate": 2,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000020.log",
+      "refusals": 9,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000021.log",
+      "refusals": 8,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000022.log",
+      "refusals": 1,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000023.log",
+      "refusals": 6,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000025.log",
+      "refusals": 20,
+      "neg": 6,
+      "our_gate": 6,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000026.log",
+      "refusals": 1,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000028.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000029.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000031.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000034.log",
+      "refusals": 93,
+      "neg": 11,
+      "our_gate": 11,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-overnight-20261126/sanitized/Clog_000035.log",
+      "refusals": 56,
+      "neg": 3,
+      "our_gate": 3,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000003.log",
+      "refusals": 109,
+      "neg": 13,
+      "our_gate": 13,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000004.log",
+      "refusals": 6,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000005.log",
+      "refusals": 4,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000007.log",
+      "refusals": 4,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000009.log",
+      "refusals": 5,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000010.log",
+      "refusals": 5,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000014.log",
+      "refusals": 3,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000015.log",
+      "refusals": 31,
+      "neg": 18,
+      "our_gate": 18,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000016.log",
+      "refusals": 23,
+      "neg": 11,
+      "our_gate": 11,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-after/Clog_000020.log",
+      "refusals": 59,
+      "neg": 16,
+      "our_gate": 16,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000003.log",
+      "refusals": 109,
+      "neg": 13,
+      "our_gate": 13,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000004.log",
+      "refusals": 6,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000005.log",
+      "refusals": 4,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000007.log",
+      "refusals": 4,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000009.log",
+      "refusals": 5,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000010.log",
+      "refusals": 5,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000014.log",
+      "refusals": 3,
+      "neg": 1,
+      "our_gate": 1,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000015.log",
+      "refusals": 31,
+      "neg": 18,
+      "our_gate": 18,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000016.log",
+      "refusals": 23,
+      "neg": 11,
+      "our_gate": 11,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k1ii-v123-qualification-20261202/extracted/camera-qualification-20261202-101711/logs-before/Clog_000020.log",
+      "refusals": 53,
+      "neg": 6,
+      "our_gate": 6,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-connect-failure-20261108/sd-logs/Clog_000373.log",
+      "refusals": 0,
+      "neg": 66,
+      "our_gate": 0,
+      "no_gate": 66,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000016.log",
+      "refusals": 2,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000017.log",
+      "refusals": 7,
+      "neg": 2,
+      "our_gate": 2,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000018.log",
+      "refusals": 1,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000019.log",
+      "refusals": 2,
+      "neg": 2,
+      "our_gate": 2,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000020.log",
+      "refusals": 9,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000021.log",
+      "refusals": 8,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000022.log",
+      "refusals": 1,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000023.log",
+      "refusals": 6,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000025.log",
+      "refusals": 20,
+      "neg": 6,
+      "our_gate": 6,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000026.log",
+      "refusals": 1,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000028.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000029.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000031.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000034.log",
+      "refusals": 93,
+      "neg": 11,
+      "our_gate": 11,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v118-20261126/sanitized/Clog_000035.log",
+      "refusals": 56,
+      "neg": 3,
+      "our_gate": 3,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload/x/system-log/Clog_000054.log",
+      "refusals": 33,
+      "neg": 21,
+      "our_gate": 21,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload/x/system-log/Clog_000055.log",
+      "refusals": 3,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload/x/system-log/Clog_000062.log",
+      "refusals": 143,
+      "neg": 14,
+      "our_gate": 14,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload2/x/Clog-current.txt",
+      "refusals": 44,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload2/x/system-log/Clog_000054.log",
+      "refusals": 33,
+      "neg": 21,
+      "our_gate": 21,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload2/x/system-log/Clog_000055.log",
+      "refusals": 3,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload2/x/system-log/Clog_000062.log",
+      "refusals": 199,
+      "neg": 14,
+      "our_gate": 14,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload3/x/system-log/Clog_000054.log",
+      "refusals": 33,
+      "neg": 21,
+      "our_gate": 21,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload3/x/system-log/Clog_000055.log",
+      "refusals": 3,
+      "neg": 0,
+      "our_gate": 0,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/k3iii-v122-live-20261130/offload3/x/system-log/Clog_000062.log",
+      "refusals": 248,
+      "neg": 14,
+      "our_gate": 14,
+      "no_gate": 0,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/o-v12g-second-shot-2026-09-23/Clog_000132.log",
+      "refusals": 0,
+      "neg": 1,
+      "our_gate": 0,
+      "no_gate": 1,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k1ii-android-20261110/Clog-android-after.txt",
+      "refusals": 0,
+      "neg": 6,
+      "our_gate": 0,
+      "no_gate": 6,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k1ii-liveview-garbled-20261110/Clog-current-2.txt",
+      "refusals": 0,
+      "neg": 4,
+      "our_gate": 0,
+      "no_gate": 4,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k1ii-liveview-garbled-20261110/Clog-current-3.txt",
+      "refusals": 0,
+      "neg": 2,
+      "our_gate": 0,
+      "no_gate": 2,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k1ii-liveview-garbled-20261110/Clog-current.txt",
+      "refusals": 0,
+      "neg": 4,
+      "our_gate": 0,
+      "no_gate": 4,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k1ii-liveview-garbled-20261110/Clog_000377.log",
+      "refusals": 0,
+      "neg": 37,
+      "our_gate": 0,
+      "no_gate": 37,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k1ii-shutter-actuation-20261110/Clog_000379.log",
+      "refusals": 0,
+      "neg": 7,
+      "our_gate": 0,
+      "no_gate": 7,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v104-k3iii-20261110/Clog-k3iii-baseline.txt",
+      "refusals": 0,
+      "neg": 2,
+      "our_gate": 0,
+      "no_gate": 2,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v117-k1ii-regression-20261125/logs/system-log/Clog_000001.log",
+      "refusals": 0,
+      "neg": 37,
+      "our_gate": 0,
+      "no_gate": 37,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/v117-k1ii-regression-20261125/logs/system-log/Clog_000012.log",
+      "refusals": 0,
+      "neg": 7,
+      "our_gate": 0,
+      "no_gate": 7,
+      "unexplained": 0
+    },
+    {
+      "file": "docs/evidence/webui-af-test-20261202/Clog_000030.log",
+      "refusals": 31,
+      "neg": 9,
+      "our_gate": 8,
+      "no_gate": 0,
+      "unexplained": 1
+    }
+  ]
+}
