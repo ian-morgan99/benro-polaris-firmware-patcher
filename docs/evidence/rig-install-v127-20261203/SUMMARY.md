@@ -21,9 +21,14 @@ durable record. Raw logs remain on disk here: `install.log`, `af-iter.log`,
 | identity re-check after kit | **PASS** |
 | receipt | `out/astro-v127-gate-fairness-20261203/install-receipt.txt` |
 
-Pre-flight refused twice with `camera present/busy (286 state:1)`. That check is wrong — see
-#406. Before overriding I confirmed no exposure was in flight by hand: direct 286 probes returned
-no frame at all, and the live log tail held only gimbal telemetry and `SP_LogPathInit` lines.
+Pre-flight refused twice with `camera present/busy (286 state:1)`. `state:1` is present-and-ready,
+not mid-exposure — `docs/CURRENT-STATE.md:2923` records it as "state:1 (ready)", and
+`scripts/settings-ab-traced.py:56` aborts when `state:1` is *absent*, treating it as the ready
+precondition for writing settings. The installer refuses a flash on that same value. Filed as #406;
+whether the check also fails to catch a live exposure is untested — there is no retained 286 frame
+from during an exposure to compare against. Before overriding I confirmed no exposure was in flight
+by hand: direct 286 probes returned no frame at all, and the live log tail held only gimbal
+telemetry and `SP_LogPathInit` lines.
 
 ## The fix is in the shipped binary, not just the source tree
 
@@ -104,5 +109,8 @@ Camera reports `storage:2`, which this repo documents as "SD card present"; free
 
 ## Not verified
 
-- Whether `state:0` means idle or no-camera (blocks a correct fix for #406).
+- Whether the installer's busy-check would catch a live exposure. There is no retained 286 frame
+  from during a capture, so `state:4/2/3/5` as camera states is unconfirmed — my original counts
+  for those came from code 284 (gimbal) and were wrong. Settling it needs one 286 frame polled
+  during a deliberate exposure.
 - MF polling rate reduction (#403) — still ~9 Hz, still the reason the fairness cap is needed.
