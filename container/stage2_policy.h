@@ -19,6 +19,10 @@ struct stage2_camera_gate {
     atomic_uint owner_site;
     atomic_uint waiting_controls;
     atomic_uint waiting_setters;
+    /* CONTROL (AF/capture) claims currently queued. Distinct from waiting_controls,
+     * which counts every non-preview claim including CONFIG itself -- reusing that for
+     * CONFIG's fairness test would make a config read refuse itself. */
+    atomic_uint waiting_control_ops;
     atomic_uint owner_kind;
     atomic_uint generation;
     /* Nested waits by the owning thread share one claim (see below), so the
@@ -49,6 +53,10 @@ extern unsigned stage2_camera_lease_ms;
  * which keeps the harness deterministic on slow and fast machines alike. */
 unsigned stage2_camera_now_ms(void);
 void stage2_camera_set_clock(unsigned (*clock)(void));
+
+/* Polls a CONFIG claim waits behind queued AF/capture work before fairness is waived.
+ * Injectable so the starvation fix can be tested without sleeping. */
+extern unsigned stage2_config_fairness_cap_polls;
 
 int stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
                        unsigned *busy_word, unsigned tid, unsigned site,

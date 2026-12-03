@@ -304,6 +304,143 @@ static void test_production_lease_recovers_a_leaked_claim(void)
 	stage2_camera_set_clock(NULL);
 }
 
+/* #399 -- CONFIG must not begin a new claim while AF/capture is queued.
+ *
+ * Field evidence (2026-12-03, K-1 II): 46 admission refusals in one session, 45 of them
+ * last_owner_kind=2 (CONFIG), stolen=0, and AF reached libgphoto2 zero times. A UI polling
+ * settings started the next config read the instant the previous one released, so an AF
+ * request queued behind it never won -- however long it waited. Yielding only to setters did
+ * not help, because AF is CONTROL, not a setter.
+ *
+ * The counter this uses must be waiting_control_ops (CONTROL only). waiting_controls is
+ * incremented by every non-preview claim including CONFIG itself, so testing that here makes
+ * a config read refuse itself and wedges the gate permanently -- which is exactly what an
+ * earlier revision of this fix did. test_lone_config_read_admits is the guard for that.
+ */
+static unsigned fairness_refusals;
+
+static void poll_fairness(void)
+{
+    /* Release the read in progress FIRST. If the gate is still held, a CONFIG claim fails
+     * on the owner_tid compare-exchange and the assertion below would pass for the wrong
+     * reason -- it would prove nothing about fairness. A negative control confirmed exactly
+     * that: with the fairness rule disabled this test still passed while the gate was busy.
+     * So the gate must be free here, and the refusal must come only from AF being queued. */
+    if (fairness_refusals == 0) {
+        stage2_camera_release(&gate, &busy, 1);
+        assert(!busy && !atomic_load(&gate.owner_tid));
+    }
+    /* Gate is free and AF is queued: the UI's next settings poll must not cut in ahead of it. */
+    assert(stage2_camera_claim(&gate, &camera, &busy, 4, 44,
+                               STAGE2_CAMERA_CONFIG, 1, config_poll) == -1);
+    fairness_refusals++;
+}
+
+static void test_config_yields_to_queued_control(void)
+{
+    camera = 1;
+    busy = 0;
+    fairness_refusals = 0;
+    stage2_camera_gate_reset(&gate, &busy);
+
+    /* A config read is in progress on tid 1. */
+    assert(stage2_camera_claim(&gate, &camera, &busy, 1, 11,
+                               STAGE2_CAMERA_CONFIG, 1, unexpected_poll) == 0);
+
+    /* AF arrives on tid 2 and waits. Its first poll frees the read in progress; from there
+     * every attempt by the UI to start a new config read is refused while AF is queued, and
+     * AF acquires when its budget runs out. */
+    assert(stage2_camera_claim(&gate, &camera, &busy, 2, 22,
+                               STAGE2_CAMERA_CONTROL, 500, poll_fairness) == 0);
+    assert(fairness_refusals >= 1);
+    assert(atomic_load(&gate.owner_tid) == 2);
+    assert(atomic_load(&gate.owner_kind) == STAGE2_CAMERA_CONTROL);
+
+    stage2_camera_release(&gate, &busy, 2);
+    assert(!busy && !atomic_load(&gate.owner_tid));
+    /* Counters must unwind exactly. A leaked waiting_control_ops would make every later
+     * config read refuse itself forever -- the same permanent wedge this fix removes. */
+    assert(!atomic_load(&gate.waiting_control_ops));
+    assert(!atomic_load(&gate.waiting_controls));
+    assert(!atomic_load(&gate.waiting_setters));
+}
+
+/* A lone config read with nothing queued must admit immediately, repeatedly. Negative
+ * control for the self-deadlock: if CONFIG's fairness test consults a counter that CONFIG
+ * itself increments, these claims return -1 and the gate is wedged from the first use. The
+ * field fault is a UI polling config in a loop, so a self-refusal would surface on the
+ * second read rather than the first -- hence the loop. */
+static void test_lone_config_read_admits(void)
+{
+    camera = 1;
+    busy = 0;
+    stage2_camera_gate_reset(&gate, &busy);
+
+    assert(stage2_camera_claim(&gate, &camera, &busy, 1, 11,
+                               STAGE2_CAMERA_CONFIG, 500, unexpected_poll) == 0);
+    assert(busy == 1 && atomic_load(&gate.owner_tid) == 1);
+    stage2_camera_release(&gate, &busy, 1);
+
+    for (int i = 0; i < 3; i++) {
+        assert(stage2_camera_claim(&gate, &camera, &busy, 1, 11,
+                                   STAGE2_CAMERA_CONFIG, 500, unexpected_poll) == 0);
+        stage2_camera_release(&gate, &busy, 1);
+    }
+    assert(!atomic_load(&gate.waiting_control_ops) && !atomic_load(&gate.waiting_controls));
+}
+
+/* The yield must be bounded. MF polling arrives as CONTROL at ~9 Hz on the K-1 II (#403,
+ * measured 162 requests in 18 s), so an unbounded "CONFIG yields to CONTROL" rule would
+ * simply invert the starvation onto config reads, which the UI needs continuously to show
+ * state. Past the cap, CONFIG proceeds even with a control queued. */
+static unsigned bound_polls;
+
+static void poll_bound(void)
+{
+    bound_polls++;
+    if (bound_polls == 1) {
+        /* The read in progress finishes, and an AF request becomes queued behind it.
+         * The counter is set directly because a single-threaded harness cannot hold a
+         * second claim open while this one polls; the counter is what has_priority reads. */
+        stage2_camera_release(&gate, &busy, 1);
+        atomic_fetch_add(&gate.waiting_control_ops, 1);
+    }
+}
+
+static void test_config_fairness_is_bounded(void)
+{
+    camera = 1;
+    busy = 0;
+    bound_polls = 0;
+    stage2_camera_gate_reset(&gate, &busy);
+
+    unsigned saved_cap = stage2_config_fairness_cap_polls;
+    stage2_config_fairness_cap_polls = 3;
+
+    /* CONFIG on tid 1 holds the gate first. */
+    assert(stage2_camera_claim(&gate, &camera, &busy, 1, 11,
+                               STAGE2_CAMERA_CONFIG, 1, unexpected_poll) == 0);
+
+    /* A second CONFIG on tid 4 waits. Its first poll frees tid 1 and queues AF; from there
+     * it must be refused for exactly cap polls and then admitted despite AF still queued.
+     * Claiming while the gate is still held matters: with an already-idle gate this claim
+     * would admit at poll 0 and the cap would never be exercised. */
+    assert(stage2_camera_claim(&gate, &camera, &busy, 4, 44,
+                               STAGE2_CAMERA_CONFIG,
+                               (int)stage2_config_fairness_cap_polls + 5,
+                               poll_bound) == 0);
+
+    assert(bound_polls == stage2_config_fairness_cap_polls);
+    assert(atomic_load(&gate.owner_tid) == 4);
+    assert(atomic_load(&gate.owner_kind) == STAGE2_CAMERA_CONFIG);
+
+    atomic_fetch_sub(&gate.waiting_control_ops, 1);
+    stage2_camera_release(&gate, &busy, 4);
+    stage2_config_fairness_cap_polls = saved_cap;
+    assert(!busy && !atomic_load(&gate.owner_tid));
+    assert(!atomic_load(&gate.waiting_control_ops));
+}
+
 int
 main(void)
 {
@@ -313,6 +450,9 @@ main(void)
 	test_lease_expires_a_leaked_claim();
 	test_production_lease_recovers_a_leaked_claim();
 	test_idle_admission_is_immediate();
+	test_config_yields_to_queued_control();
+	test_lone_config_read_admits();
+	test_config_fairness_is_bounded();
 	assert(stage2_model_uses_r5_shims("Canon:EOS R5m2"));
 	assert(stage2_model_uses_r5_shims("Canon:EOS 5Rm2"));
 	assert(!stage2_model_uses_r5_shims("Pentax:K-3 Mark III"));

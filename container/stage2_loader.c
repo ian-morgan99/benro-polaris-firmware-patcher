@@ -269,6 +269,29 @@ static int native_claim_from(unsigned site, int budget)
         op = STAGE2_CAMERA_PREVIEW;
     else if (site == STAGE2_CONFIG_WAIT_RETURN)
         op = native_setting ? STAGE2_CAMERA_SET : STAGE2_CAMERA_CONFIG;
+
+    /* budget is a poll count, not milliseconds: the loop sleeps pause_poll() once per
+     * poll and pause_poll() is 2 ms. pgphoto passes 500 for AF, which is ~1 s -- while a
+     * single config read was measured holding the gate for 2838 ms median / 4693 ms max on
+     * the K-1 II (2026-12-03). So even with CONFIG now yielding to queued controls, AF can
+     * still give up before the read in progress releases. Give CONTROL and SET a floor that
+     * outlasts the longest observed legitimate config read; pgphoto's own larger budgets are
+     * never reduced. STAGE2_GATE_WAIT_FLOOR_POLLS overrides it for diagnostics only.
+     *
+     * This does not weaken mutual exclusion: no claim is stolen here, the waiter simply
+     * keeps polling instead of returning -1. The cost of a wrong guess is a slower failure,
+     * never two threads driving the camera at once. */
+    if (op == STAGE2_CAMERA_CONTROL || op == STAGE2_CAMERA_SET) {
+        static int floor_polls = -1;
+        if (floor_polls < 0) {
+            const char *e = getenv("STAGE2_GATE_WAIT_FLOOR_POLLS");
+            long v = e ? strtol(e, NULL, 10) : 0;
+            floor_polls = (v > 0) ? (int)v : 2500;   /* 2500 * 2 ms = 5 s */
+        }
+        if (budget < floor_polls)
+            budget = floor_polls;
+    }
+
     int ret = stage2_camera_claim(&native_gate, (uintptr_t *)STAGE2_NATIVE_CAMERA_WORD,
                                   (unsigned *)STAGE2_NATIVE_BUSY_WORD, syscall(SYS_gettid),
                                   site, op, budget, native_poll_pause);

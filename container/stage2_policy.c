@@ -129,12 +129,39 @@ stage2_model_is_k1_mark_ii(const char *model)
 	return model_contains_ci(model, "k-1 mark ii");
 }
 
-static int has_priority(struct stage2_camera_gate *gate, enum stage2_camera_operation op)
+/* Polls a CONFIG claim waits behind queued AF/capture work before fairness is waived.
+ * At 2 ms per poll this is ~3 s. Without a cap the rule inverts: MF polling arrives as
+ * CONTROL at ~9 Hz on the K-1 II (issue #403, measured 162 requests in 18 s), so an
+ * unbounded "CONFIG yields to CONTROL" rule would starve config reads forever instead of
+ * starving AF. Both directions must be bounded. */
+unsigned stage2_config_fairness_cap_polls = 1500;
+
+static int has_priority(struct stage2_camera_gate *gate, enum stage2_camera_operation op,
+                        int polls)
 {
     if (op == STAGE2_CAMERA_PREVIEW)
         return !atomic_load(&gate->waiting_controls);
-    if (op == STAGE2_CAMERA_CONFIG)
-        return !atomic_load(&gate->waiting_setters);
+    if (op == STAGE2_CAMERA_CONFIG) {
+        /* CONFIG used to yield only to setters. It did not look at queued AF/capture
+         * work, so a UI that polls settings continuously could start a fresh CONFIG claim
+         * the instant the previous one released -- and an AF request queued behind it would
+         * never win, however long it waited. Field evidence (2026-12-03, K-1 II,
+         * docs/evidence/rig-install-v126-20261203/logs-realworld): 46 refusals, 45 of them
+         * `last_owner_kind=2` (CONFIG), `stolen=0`, and AF reached libgphoto2 zero times.
+         *
+         * This must NOT reuse waiting_controls: every non-preview claim increments that
+         * counter, CONFIG included, so testing it here would make a config read refuse
+         * itself and deadlock the gate outright. waiting_control_ops counts CONTROL only.
+         *
+         * Fairness, not preemption: CONFIG is never stolen mid-read, it just does not begin
+         * a new claim while AF/capture is queued -- up to the cap above. */
+        if (atomic_load(&gate->waiting_setters))
+            return 0;
+        if (atomic_load(&gate->waiting_control_ops) &&
+            (unsigned)polls < stage2_config_fairness_cap_polls)
+            return 0;
+        return 1;
+    }
     return 1;
 }
 
@@ -169,6 +196,8 @@ stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
 
     if (op == STAGE2_CAMERA_SET)
         atomic_fetch_add(&gate->waiting_setters, 1);
+    if (op == STAGE2_CAMERA_CONTROL)
+        atomic_fetch_add(&gate->waiting_control_ops, 1);
     if (op != STAGE2_CAMERA_PREVIEW)
         atomic_fetch_add(&gate->waiting_controls, 1);
     for (int polls = 0; ; polls++) {
@@ -203,12 +232,12 @@ stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
             }
         }
 
-        if (has_priority(gate, op) &&
+        if (has_priority(gate, op, polls) &&
             atomic_compare_exchange_strong(&gate->owner_tid, &free_tid, tid)) {
             if (!__atomic_load_n(busy_word, __ATOMIC_ACQUIRE) &&
                 atomic_load(&gate->generation) == generation &&
                 __atomic_load_n(camera_word, __ATOMIC_ACQUIRE) == camera &&
-                has_priority(gate, op)) {
+                has_priority(gate, op, polls)) {
                 atomic_store(&gate->owner_site, site);
                 atomic_store(&gate->owner_kind, op);
                 atomic_store(&gate->owner_depth, 1);
@@ -229,6 +258,8 @@ stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
         atomic_fetch_sub(&gate->waiting_controls, 1);
     if (op == STAGE2_CAMERA_SET)
         atomic_fetch_sub(&gate->waiting_setters, 1);
+    if (op == STAGE2_CAMERA_CONTROL)
+        atomic_fetch_sub(&gate->waiting_control_ops, 1);
     return result;
 }
 
@@ -272,4 +303,5 @@ stage2_camera_gate_reset(struct stage2_camera_gate *gate, unsigned *busy_word)
     atomic_store(&gate->lease_started_ms, 0);
     atomic_store(&gate->waiting_controls, 0);
     atomic_store(&gate->waiting_setters, 0);
+    atomic_store(&gate->waiting_control_ops, 0);
 }
