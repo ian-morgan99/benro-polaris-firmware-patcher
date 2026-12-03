@@ -1,0 +1,35 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v124-all-driver-fixes-20261202",
+    "libgphoto2_commit": "a4d4ce0e433ed9d55cc743c515b69087ebc86a47",
+    "patcher_commit": "e532b4ae3dc74d32ca2d923d331e8a7fde5e2031"
+  },
+  "purpose": "Make Pentax autofocus refusals attributable on device. AF (opcode 262 mod:0) returns ret:-1 on 180 of 180 attempts across three bundles against a live K-1 II, with the control read (opcode 268) returning ret:0 in the same sessions, so the socket, pgphoto and the body are all healthy and the failure is specific to the AF path. The cause cannot currently be named from device logs: pgphoto installs a gp_context_status callback that feeds Clog and never installs a gp_context_error callback, while every diagnostic in _put_Pentax_AutofocusDrive used gp_context_error. Measured across three historical Clogs, 'Pentax manual focus drive' (which reports through status) appears 170, 262 and 28 times, while 'Pentax autofocus drive' appears zero times in all three. This candidate ships the camlib that mirrors AF failure points into gp_context_status and surfaces af-mode in the conditions text widget, so the next harness run attributes the failure by measurement instead of by timing plus elimination. It also arms the SET trace across a reboot without restarting pgphoto.",
+  "changes": [
+    {
+      "component": "libgphoto2",
+      "summary": "AF failure points in _put_Pentax_AutofocusDrive now emit gp_context_status in addition to gp_context_error, so they reach Clog on device. The Pentax conditions text widget carries af-mode=%u; the field was already parsed at conditions offset 196 and never surfaced, which is why the AF/MF switch position has never been readable from a Polaris log. No return value and no control flow changed: every path returns exactly what it returned before. Verified on the shipped build that none of these strings are present today - four exact new markers all read 0 in /app/lib/stage2/libgphoto2/2.5.34/ptp2.so."
+    },
+    {
+      "component": "patcher",
+      "summary": "container/ondisk/pgphoto.wrapper.in reads STAGE2_SET_TRACE from the allowlisted stage2 env file and exports it before launching pgphoto, validating the value to 0 or 1 and logging the applied value on every start. Previously the only way to arm the trace was to restart pgphoto, and restarting pgphoto against a live Pentax body wedges it (state:-2), which made catching a transient -2110 in the act effectively impossible. Off unless explicitly requested. container/stage2_loader.c changed in comments only - zero non-comment lines differ from the baseline."
+    }
+  ],
+  "expected_effects": [
+    "Clog gains 'Pentax autofocus drive refused: body reports af-mode=N', 'Pentax autofocus drive: af-mode=N release_mode=M', and 'Pentax autofocus drive InitiateCapture failed with response 0xNNNN' lines during an AF attempt, where it previously gained nothing.",
+    "The Pentax conditions dump gains af-mode=N, making the physical AF/MF switch position readable from a log for the first time on this head.",
+    "STAGE2_SET_TRACE=1 in /var/run/openpolaris-stage2.env takes effect at next boot with no pgphoto restart."
+  ],
+  "known_limits": [
+    "This candidate is diagnostic. It changes no return value and no control flow, so it is not expected to make AF succeed - only to say why it does not.",
+    "pgphoto's updateCameraAutoFocus returns ret verbatim and has two -1 producers before any AF putfunc runs: waitCameraIdle(500) returning -1, and gp_widget_get_readonly reporting the widget readonly. If AF is failing at either of those, the instrumented camlib will still print nothing during an AF attempt, and that silence must be read as 'the camlib was not reached', not as 'logging failed'.",
+    "No physical Polaris or camera qualification has been performed on this candidate.",
+    "issue #251 remains release-blocking for the standard camera owner."
+  ],
+  "verification_plan": [
+    "Confirm FwVer and build_id after reboot match this candidate, and that /app/lib/stage2/libgphoto2/2.5.34/ptp2.so contains the four new exact markers.",
+    "Re-run scripts/af-iteration-harness.py and confirm Clog deltas now contain AF-attributing lines where all 115 previous deltas contained none.",
+    "Confirm the conditions dump reports af-mode, and record its value as the baseline for this head.",
+    "Confirm shutter-list control reads still return ret:0 and that no new -2110 pattern appeared."
+  ]
+}
