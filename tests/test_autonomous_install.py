@@ -6,6 +6,14 @@ Covers the review's required negatives: hash mismatch, missing binary,
 spoofed version, failed reboot (uncertain delivery), busy camera, wrong host,
 interrupted/repeated polling — plus the no-blind-reflash and verify-only paths.
 All tests run fully offline against a fake device root + fake ssh/scp/nc.
+
+Every env dict sets ALLOW_DEPRECATED_INSTALLER=1 (#398). That script is now
+hard-blocked by default because it stages FwPkt.zip only, which the on-boot watcher
+ignores -- it installs nothing while looking fine (#58) -- so an operator running it
+by hand must be refused. These tests are the sanctioned exception: they exercise the
+script's internal logic against a fake device root on loopback, never a real Polaris.
+The refusal itself is asserted by tests/test_install_path_is_enforced.py, which runs
+the script WITHOUT the override and requires a non-zero exit before any network call.
 """
 
 import hashlib
@@ -209,6 +217,7 @@ def run_install(tmp_path: Path, env_extra: dict[str, str], args: tuple[str, ...]
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin",
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "HOME": str(tmp_path / "home"),
         "FAKE_DEVICE_ROOT": str(dev),
         "FAKE_STATE_FILE": str(state),
@@ -261,6 +270,7 @@ def test_hash_mismatch_is_installed_unverified(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",
@@ -299,6 +309,7 @@ def test_missing_binary_fails_verification(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",
@@ -332,6 +343,7 @@ def test_spoofed_version_is_not_installed(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",
@@ -373,6 +385,7 @@ def test_wrong_host_family_refused(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",
@@ -413,6 +426,7 @@ def test_no_blind_reflash_when_already_updated(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",
@@ -448,6 +462,7 @@ def test_manifest_digest_mismatch_refuses(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",
@@ -480,6 +495,7 @@ def test_poll_survives_interrupted_wake(tmp_path):
     env = {
         "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
         "POLARIS_BT_DEV": str(tmp_path / "no-hci"),
+        "ALLOW_DEPRECATED_INSTALLER": "1",  # see module docstring (#398)
         "FAKE_DEVICE_ROOT": str(dev), "FAKE_STATE_FILE": str(state),
         "GIMBAL_HOST": "127.0.0.1", "GIMBAL_PORT": str(gate.port),
         "GIMBAL_SSH": f"root@127.0.0.1:{gate.port}",

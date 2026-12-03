@@ -781,9 +781,33 @@ install_status=not-installed
 deployment=not-performed
 EOF
 
+# A candidate is not finished until it has been installed and confirmed on the
+# device, and the only supported way to do that is this installer: it stages the
+# extracted FwPkt/ tree (the on-boot watcher consumes the tree, not the zip --
+# issue #58), verifies every firmwareInfo MD5 on-device, reboots, proves the boot
+# was real by an uptime reset, and fail-closes on build_id plus every mandatory
+# file digest. Printing the exact command here is what keeps install from becoming
+# tribal knowledge; see docs/FIRMWARE-INSTALL-PROCESS.md. This block was missing
+# from this builder entirely (build-release-candidate.sh had it), which is how an
+# operator came to improvise a deploy by hand on 2026-12-03.
+echo
+echo "== install this candidate (the only supported path) =="
+echo "  ./scripts/release/release-fwpkt.sh $OUT"
+echo "  # arm the keepalive first (issue #339):"
+echo "  #   nohup scripts/polaris-bt-keepalive.sh > /tmp/polaris-bt-keepalive.out 2>&1 &"
+echo "  # add --skip-trigger to stage+verify without rebooting,"
+echo "  # --allow-busy only after confirming no exposure is in flight"
+echo "  # docs/FIRMWARE-INSTALL-PROCESS.md explains why zip-only staging is ignored"
+{
+  echo "build_id=$BUILD_ID"
+  echo "install_command=./scripts/release/release-fwpkt.sh $OUT"
+  echo "install_status=not-installed"
+} > "$OUT/install-status.txt"
+
 echo "candidate complete (build-only)"
 echo "candidate=$OUT"
 echo "manifest=$OUT/astro-candidate-manifest.json"
 echo "FwPkt=$OUT/FwPkt.zip"
 echo "AstroBundle=$OUT/astro-bundle.tar.gz"
+echo "install_status=$OUT/install-status.txt"
 echo "No deployment, reboot, flash, or upload was performed."

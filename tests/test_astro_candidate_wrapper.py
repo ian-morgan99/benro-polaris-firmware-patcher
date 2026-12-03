@@ -1,6 +1,7 @@
 """Static contracts for the separate Astro candidate path."""
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 
@@ -18,7 +19,22 @@ def test_candidate_builder_is_separate_and_build_only():
     assert "deployment=not-performed" in text
     assert "firmware_flash=not-performed" in text
     assert "upload-fwpkt-to-pr.sh" not in text
-    assert "release-fwpkt.sh" not in text
+    # The builder must not PERFORM a deploy. It must, however, name the one supported
+    # installer (#398): build-astro-candidate.sh previously omitted it entirely, so its
+    # output ended at "No deployment ... was performed" with no next step, and the
+    # v126 install was assembled by hand. Distinguish "mentions" from "executes":
+    # an echo of the command is required, invoking it is not.
+    assert "release-fwpkt.sh" in text
+    assert re.search(r'install_command=\S*release-fwpkt\.sh', text)
+    # Every non-comment mention must be an echo. If a line ever *executes* the
+    # installer, this builder has become a deployer and the build-only contract is
+    # broken -- that is the regression this whole test exists to prevent.
+    for ln in text.splitlines():
+        if "release-fwpkt.sh" not in ln or ln.lstrip().startswith("#"):
+            continue
+        assert re.match(r'^\s*(echo\b|\s*#)', ln), (
+            f"build-astro-candidate.sh must only print the installer, never run it: {ln!r}"
+        )
 
 
 def test_candidate_builder_binds_shared_inputs():

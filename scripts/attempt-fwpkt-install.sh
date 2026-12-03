@@ -52,6 +52,34 @@
 
 set -euo pipefail
 
+# Hard block (issue #398): this script stages FwPkt.zip only. The on-boot watcher
+# consumes the extracted /app/sd/FwPkt/ TREE, so a zip-only stage installs nothing
+# and the device boots normally on the OLD build -- it looks like success and is
+# not (issue #58). "Deprecated" in a comment was not enough: this file stayed
+# executable and an operator ran it by hand on 2026-12-03. Refuse before touching
+# the network or the device.
+if [ "${ALLOW_DEPRECATED_INSTALLER:-0}" != "1" ]; then
+  cat >&2 <<'EOF'
+ERROR: attempt-fwpkt-install.sh is DEPRECATED and hard-blocked (issue #398).
+       It stages FwPkt.zip only; the on-boot watcher reads the extracted
+       /app/sd/FwPkt/ tree, so this path installs nothing while looking fine (#58).
+
+       The only supported installer is:
+         ./scripts/release/release-fwpkt.sh <build-dir>
+       Arm the keepalive first (issue #339):
+         nohup scripts/polaris-bt-keepalive.sh > /tmp/polaris-bt-keepalive.out 2>&1 &
+       Rationale: docs/FIRMWARE-INSTALL-PROCESS.md
+
+       If you genuinely need this historical diagnostic, re-run with
+         ALLOW_DEPRECATED_INSTALLER=1
+       and expect it to produce no proof of a flash.
+EOF
+  exit 65
+fi
+
+echo "WARNING: running DEPRECATED zip-only installer (ALLOW_DEPRECATED_INSTALLER=1)." >&2
+echo "         It cannot prove a flash. Prefer scripts/release/release-fwpkt.sh" >&2
+
 GIMBAL_HOST="${GIMBAL_HOST:-192.168.0.1}"
 GIMBAL_PORT="${GIMBAL_PORT:-9090}"
 GIMBAL_SSH="${GIMBAL_SSH:-root@${GIMBAL_HOST}}"

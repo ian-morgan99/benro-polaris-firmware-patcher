@@ -648,6 +648,18 @@ PY_TESTS=(
     # stated reason if gcc or webui generation is unavailable rather than going
     # quiet. Offline-safe: no camera, no external network, 0.6 s.
     tests/test_upload_name_acceptance.py
+    # #398 -- on 2026-12-03 the v126 install was assembled by hand because
+    # build-astro-candidate.sh printed artifact paths and no install command, while
+    # build-release-candidate.sh did emit one. The rule lived only in prose in
+    # docs/FIRMWARE-INSTALL-PROCESS.md, so it was enforced for one builder and not
+    # the other. Asserts every build-*candidate*.sh names release-fwpkt.sh AND writes
+    # install_command= to install-status.txt, and that the two deprecated zip-only
+    # installers (#58: stages FwPkt.zip, which the on-boot watcher ignores) refuse
+    # before any device contact. Verified non-vacuous by negative control: removing
+    # install_command from the astro builder fails this suite. Offline-safe: reads
+    # script text and runs the deprecated installers with no device present -- their
+    # refusal precedes any ssh/tcp call, which is what makes executing them here safe.
+    tests/test_install_path_is_enforced.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then

@@ -80,6 +80,32 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 BT_MAC="${BT_MAC:-48:E7:DA:D4:B5:72}"
+# Hard block (issue #398): same zip-only defect as attempt-fwpkt-install.sh --
+# the on-boot watcher consumes the extracted /app/sd/FwPkt/ tree, not the archive,
+# so this path can report success against a device that never changed (#58).
+# Refuse before any Bluetooth/SSH/staging side effect.
+if [ "${ALLOW_DEPRECATED_INSTALLER:-0}" != "1" ]; then
+  cat >&2 <<'EOF'
+ERROR: o-v17a-autonomous-install.sh is DEPRECATED and hard-blocked (issue #398).
+       It stages FwPkt.zip only; the on-boot watcher reads the extracted
+       /app/sd/FwPkt/ tree, so this path installs nothing while looking fine (#58).
+
+       The only supported installer is:
+         ./scripts/release/release-fwpkt.sh <build-dir>
+       Arm the keepalive first (issue #339):
+         nohup scripts/polaris-bt-keepalive.sh > /tmp/polaris-bt-keepalive.out 2>&1 &
+       Rationale: docs/FIRMWARE-INSTALL-PROCESS.md
+
+       If you genuinely need this historical installer, re-run with
+         ALLOW_DEPRECATED_INSTALLER=1
+       and expect it to produce no proof of a flash.
+EOF
+  exit 65
+fi
+
+echo "WARNING: running DEPRECATED zip-only installer (ALLOW_DEPRECATED_INSTALLER=1)." >&2
+echo "         It cannot prove a flash. Prefer scripts/release/release-fwpkt.sh" >&2
+
 GIMBAL_HOST="${GIMBAL_HOST:-192.168.0.1}"
 GIMBAL_PORT="${GIMBAL_PORT:-9090}"
 GIMBAL_SSH="${GIMBAL_SSH:-root@${GIMBAL_HOST}}"

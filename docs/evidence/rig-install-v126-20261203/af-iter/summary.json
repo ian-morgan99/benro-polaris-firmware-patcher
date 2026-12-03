@@ -1,0 +1,302 @@
+[
+  {
+    "iteration": 1,
+    "utc": "2026-12-03T12:56:35Z",
+    "clog_size_before": 0,
+    "mlog_size_before": 9481,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1796302597.0075614,
+      "elapsed_s": 6.533,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.147,
+      "ret": "0",
+      "raw": "RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1796302605.6879554,
+      "elapsed_s": 6.698,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "clog_size_after": 7552,
+    "mlog_size_after": 16609,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7552,
+    "mlog_delta_bytes": 7128,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "PASS",
+    "reason": "AF accepted this iteration (control ret=0)",
+    "af_second_attempt_ret": "0"
+  },
+  {
+    "iteration": 2,
+    "utc": "2026-12-03T12:56:57Z",
+    "clog_size_before": 7552,
+    "mlog_size_before": 18249,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1796302618.3854916,
+      "elapsed_s": 6.461,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.19,
+      "ret": "0",
+      "raw": "RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1796302627.0361817,
+      "elapsed_s": 6.507,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "clog_size_after": 6885,
+    "mlog_size_after": 6323,
+    "clog_truncated_during_iteration": true,
+    "mlog_truncated_during_iteration": true,
+    "clog_delta_bytes": 6885,
+    "mlog_delta_bytes": 6323,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 1,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 1,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 1,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "PASS",
+    "reason": "AF accepted this iteration (control ret=0)",
+    "af_second_attempt_ret": "0"
+  },
+  {
+    "iteration": 3,
+    "utc": "2026-12-03T12:57:18Z",
+    "clog_size_before": 6885,
+    "mlog_size_before": 7234,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1796302639.6864882,
+      "elapsed_s": 6.521,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.203,
+      "ret": "0",
+      "raw": "RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1796302648.4107792,
+      "elapsed_s": 6.48,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "clog_size_after": 14437,
+    "mlog_size_after": 16059,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7552,
+    "mlog_delta_bytes": 8825,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "PASS",
+    "reason": "AF accepted this iteration (control ret=0)",
+    "af_second_attempt_ret": "0"
+  },
+  {
+    "iteration": 4,
+    "utc": "2026-12-03T12:57:39Z",
+    "clog_size_before": 14437,
+    "mlog_size_before": 16059,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1796302660.920722,
+      "elapsed_s": 6.531,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.153,
+      "ret": "0",
+      "raw": "RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1796302669.6054287,
+      "elapsed_s": 6.566,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "clog_size_after": 21989,
+    "mlog_size_after": 24211,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7552,
+    "mlog_delta_bytes": 8152,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "PASS",
+    "reason": "AF accepted this iteration (control ret=0)",
+    "af_second_attempt_ret": "0"
+  },
+  {
+    "iteration": 5,
+    "utc": "2026-12-03T12:58:01Z",
+    "clog_size_before": 0,
+    "mlog_size_before": 914,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1796302682.9443877,
+      "elapsed_s": 6.597,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.188,
+      "ret": "0",
+      "raw": "RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1796302691.7294571,
+      "elapsed_s": 6.573,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "clog_size_after": 7552,
+    "mlog_size_after": 7909,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7552,
+    "mlog_delta_bytes": 7909,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "PASS",
+    "reason": "AF accepted this iteration (control ret=0)",
+    "af_second_attempt_ret": "0"
+  },
+  {
+    "iteration": 6,
+    "utc": "2026-12-03T12:58:23Z",
+    "clog_size_before": 7552,
+    "mlog_size_before": 9778,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1796302704.444145,
+      "elapsed_s": 6.569,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.381,
+      "ret": "0",
+      "raw": "RD:0;V:18;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1796302713.3940334,
+      "elapsed_s": 6.657,
+      "ret": "0",
+      "raw": "mod:0;f:0;ret:0;"
+    },
+    "clog_size_after": 15104,
+    "mlog_size_after": 17347,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7552,
+    "mlog_delta_bytes": 7569,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "PASS",
+    "reason": "AF accepted this iteration (control ret=0)",
+    "af_second_attempt_ret": "0"
+  }
+]
