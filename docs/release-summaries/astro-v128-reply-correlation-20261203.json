@@ -1,0 +1,52 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v127-gate-fairness-20261203",
+    "libgphoto2_commit": "a7e9fc38b4b0fa83d4e8ffb2d62d60f2f3c9c466",
+    "patcher_commit": "78268e5773684ef7c2329f22d14e4eceb090ae5e"
+  },
+  "purpose": "Make a real camera failure visible instead of reporting 'no response' (#407), and report why the body refused when it refuses (#405). Found on rig d13e86 at 2026-12-03 21:32Z on v127: an AF click from the astro WebUI reached libgphoto2, the head answered mod:0;f:0;ret:-8 nine seconds later, and the operator was told 'no response'. Two independent defects were involved. This candidate fixes the reporting defect and adds the telemetry needed to diagnose the other one.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "polaris-link keeps a newest-first ring of the last PLINK_RECENT (64) received frames, each stamped with seq, the cumulative rx count at arrival. The existing per-opcode cache could not answer 'what did the head say to the request I just sent': slot_for() returns one slot per opcode, and opcode 262 is SP_SET_FOCUS for both AF (mod:0) and MF (mod:1), so a later request on the same opcode overwrites the reply to an earlier one. Measured: the AF answer was replaced 5 ms after it was sent, while the UI polls /api/link every 500 ms. The ring is bounded by rate as well as size, because the head pushes telemetry continuously (284 gimbal, 517 attitude, MF polling at ~9 Hz per #403); 64 frames is roughly six seconds, comfortably longer than one poll. Overflow increments recent_dropped rather than being silent."
+    },
+    {
+      "component": "patcher",
+      "summary": "/api/link gains a 'recent' array (cmd, args, age_ms, seq) and a 'recent_dropped' counter; /api/link/send gains 'rx_seq'. A caller records rx_seq when it sends and accepts only frames for its opcode with a higher seq, which no reply to an EARLIER request can satisfy. seq is chosen over age_ms deliberately: comparing ages would require the head, this process and the browser to agree on a clock, and a monotonic counter needs no such agreement."
+    },
+    {
+      "component": "patcher",
+      "summary": "reconcileFocus() in the WebUI now resolves its reply through findReply(), which scans that ring for a frame whose echoed mod: matches what was requested AND whose seq post-dates the send. It falls back to the old S.ops path only when the server supplied no rx_seq at all. When a seq exists but no matching frame has arrived it waits rather than falling back, because reading S.ops there is precisely the last-write-wins slot that lost the answer; it still reports 'no reply' at the 20 s bound instead of hanging in 'applying' forever."
+    },
+    {
+      "component": "patcher",
+      "summary": "Two defects found while doing this, both pre-existing and both fixed. /api/link closed its outer JSON object with '}}' before appending the recent array, which would have emitted invalid JSON and broken the endpoint outright; caught by running the built binary rather than by reading the code. And the n += snprintf(out + n, sizeof out - n, ...) idiom used throughout that handler lets n exceed sizeof out on any truncation, after which sizeof out - n wraps to a huge size_t and the next call writes past the end of the array; adding up to 64 more entries makes truncation realistic rather than theoretical, so appends now go through json_append(), which clamps the cursor."
+    },
+    {
+      "component": "libgphoto2",
+      "summary": "The ptp2 Pentax backend logs body storage capacity when the camera answers PTP_RC_StoreFull (0x200c). Issue #405 is that AF and capture reach libgphoto2 and the body refuses with StoreFull, mapped to GP_ERROR_FIXED_LIMIT_EXCEEDED and surfaced as ret:-8. Nothing in the existing logs says how full the card is or which storage was refused, so an operator cannot tell a genuinely full card from a spurious response. GetStorageInfo is issued only on the rejection path, so the normal path issues no extra PTP traffic, and a failure to query never changes the caller's result."
+    }
+  ],
+  "expected_effects": [
+    "An AF request that the camera refuses should now show 'camera refused mod:0' in the WebUI focus control instead of 'no reply' after 20 seconds. This is the primary observable change and the reason for the candidate.",
+    "Clog gains a storage-capacity line whenever the body answers StoreFull, naming free and total megabytes. Absent that line, a ret:-8 with no capacity line means the fork did not run.",
+    "AF itself is NOT expected to succeed on this candidate. The card must be freed first; #405 is diagnosed here, not fixed.",
+    "/api/link responses gain 'recent' and 'recent_dropped' and remain valid JSON. A regression in the JSON structure would break the entire endpoint, which is why it was verified against the built binary rather than by inspection.",
+    "MF requests are unaffected in behaviour; they simply no longer erase the AF reply that preceded them."
+  ],
+  "known_limits": [
+    "This candidate fixes reporting, not the underlying capture failure. AF will still return ret:-8 while the card is full (#405).",
+    "The ring holds 64 frames. Under sustained telemetry a reply older than roughly six seconds can still be evicted before it is polled; that is a far larger window than the 5 ms that caused #407, but it is not unbounded.",
+    "Correlation is by opcode plus sequence, not by a request id. Two concurrent requests on the same opcode with identical payloads remain indistinguishable. A protocol-level sequence id would fix that and was considered and not done, because it needs a change on the head.",
+    "It is not established who sent the mod:1 request 1 ms after the AF reply in the recorded session. grep over container/astro/ finds opcode 262 sent only from the WebUI focus toggle, so it was either a queued click or an auto-restore in a component not yet located. The fix does not depend on the answer.",
+    "The installer preflight fix (#406, scripts/release/) is not part of this kit and takes effect on the build host, not on the device."
+  ],
+  "verification_plan": [
+    "Host: tests/test-webui-reply-correlation.js replays the recorded frame sequence and asserts the AF reply is recoverable after the MF overwrite; mutation-checked by removing the seq filter, which fails three of eight checks.",
+    "Host: /api/link returns valid JSON with an empty ring and with frames present; the ring wraps correctly (70 frames in, 64 retained newest-first, recent_dropped 6); /api/link/send returns rx_seq. Verified against the built binary driven by a fake head.",
+    "Host: run-polaris-host-regressions.sh and test_wifi_api_contract.py pass; the gate's drift guard reports all suites listed.",
+    "Device: install the kit (no NAND reflash needed - polaris-httpd ships on SD), click AF from the WebUI with the card still full, and confirm the focus control reads 'camera refused mod:0' rather than 'no reply'.",
+    "Device: confirm Clog contains a storage-capacity line naming free and total MB at the moment of that refusal.",
+    "Device: after freeing the card, re-fire a capture and poll 286 across it. That is the first observation that can answer whether any 286 state value means 'exposure in flight', which #406 explicitly does not assume."
+  ]
+}
