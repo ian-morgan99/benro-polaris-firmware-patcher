@@ -847,6 +847,45 @@ else
     fi
 fi
 
+# Behavioural coverage for the Pentax preview gate (#147).
+#
+# stage2_shim_gp_camera_capture_preview() held ~10 pieces of process-global state
+# (capability disable, failure budget, cooldown deadline, session-unhealthy mark,
+# settle deadline, min-interval timestamp, K-1 II cadence flag) with no host test
+# of any of it. #147's invariants -- permanent errors not retried forever, terminal
+# classes never relabelled as CAMERA_BUSY, generation reset clearing sticky state --
+# were therefore unprotected by construction.
+#
+# The suite drives the real shim (it includes stage2_loader.c with STAGE2_NO_CONSTRUCTOR,
+# same pattern as test_stage2_init_nullcall.c) and advances every window by writing the
+# absolute deadline, so it never sleeps and cannot flake on CI load. It was mutation-
+# checked: disabling the NOT_SUPPORTED disable branch fails 3 checks (and shows 51 PTP
+# calls where 1 is expected), and neutralising the I/O transport branch fails 9.
+#
+# container/test_stage2_init_nullcall.c is registered here too. It has been tracked
+# since 2026-09-21 with a working runner that passes, but no gate ever invoked it --
+# a guard that never runs reads as coverage while providing none, which is the failure
+# mode this issue's archaeology turned up repeatedly.
+for lv_test in container/test_stage2_preview_gate.sh \
+               container/test_stage2_init_nullcall.sh; do
+    name="$(basename "$lv_test" .sh)"
+    log="/tmp/prerelease-${name}.log"
+    if sh "$ROOT/$lv_test" > "$log" 2>&1; then
+        echo "PASS: $name (preview/LV state machine, #147/#124)"
+        pass=$((pass + 1))
+    else
+        rc=$?
+        if [ "$rc" -eq 77 ]; then
+            echo "SKIP: $name (no C compiler)"
+            skip=$((skip + 1))
+        else
+            echo "FAIL: $name -- see $log"
+            tail -20 "$log" || true
+            fail=$((fail + 1))
+        fi
+    fi
+done
+
 # This gate itself shipped two bare command lines, `s` and `ped`, on 2026-11-09 -- the
 # tail fragments of "as" and "shipped" from a comment pasted in already hard-wrapped at
 # terminal width, so the wrapped remainder landed outside the comment as executable code.
