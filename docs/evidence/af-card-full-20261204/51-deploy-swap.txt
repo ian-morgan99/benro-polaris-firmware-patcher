@@ -1,0 +1,7 @@
+httpd pid=704
+rollback saved: c6bd234889c3659ff4370af46dff939f
+captured env lines: 4
+new binary on disk: 8598315122863107b8100636e9181a48
+old httpd gone: yes
+new httpd pid: 16551
+8090 listener: tcp        0      0 0.0.0.0:8090            0.0.0.0:*               LISTEN      16551/polaris-httpd

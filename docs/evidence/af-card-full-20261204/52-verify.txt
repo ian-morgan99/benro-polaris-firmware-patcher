@@ -1,0 +1,6 @@
+=== web UI healthy after restart? ===
+GET / -> 200
+=== does /api/link now expose the recent ring (#407)? ===
+top-level keys: ['connects', 'drops', 'error', 'evictions', 'last_rx_age_ms', 'opcodes', 'parse_errors', 'recent', 'recent_dropped', 'rx', 'status', 'tx', 'up_ms', 'wanted']
+recent ring present: True | entries: 27
+sample recent[0]: {"cmd": 517, "args": "yaw:2.948535;pitch:0.875956;roll:-0.001732;", "age_ms": 2208, "seq": 27}

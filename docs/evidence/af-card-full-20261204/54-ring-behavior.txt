@@ -1,0 +1,4 @@
+=== ring capacity + drop counter ===
+recent entries: 64 | recent_dropped: 4
+=== send AF(mod:0) alone, does pgphoto emit a mod:0 reply when camera wedged? ===
+262 frames after AF-only: [(44, 'mod:1;f:5;ret:-1;')]

@@ -1,0 +1,9 @@
+=== prove ring retains MULTIPLE same-opcode frames (defeats the one-slot-per-opcode clobber) ===
+opcode-262 frames in recent[]: 3
+  seq=92 args=mod:1;f:9;ret:-1;
+  seq=88 args=mod:1;f:3;ret:-1;
+  seq=44 args=mod:1;f:5;ret:-1;
+
+opcodes{} single-slot view of 262: {"args": "mod:1;f:9;ret:-1;", "age_ms": 3016, "count": 3}
+
+VERDICT: ring keeps BOTH same-opcode replies (distinct seq) -> clobber defeated at cache layer

@@ -1,0 +1,7 @@
+=== #407 end-to-end on rig: AF(mod:0)+MF(mod:1) back-to-back, then recover BOTH by seq ===
+opcode-262 frames retained in recent ring: 1
+  seq=44 args=mod:1;f:5;ret:-1;
+
+AF (mod:0) recoverable: False <-- was LOST on v127 (clobbered)
+MF (mod:1) recoverable: True
+VERDICT: still clobbered

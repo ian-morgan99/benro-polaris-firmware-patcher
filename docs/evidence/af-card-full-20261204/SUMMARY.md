@@ -112,3 +112,35 @@ reconcileFocus() requires the cached frame's echoed mod: to match what it asked 
 mod:0 request against this cache reports "no reply" at the 20 s bound. This is #407 on the
 actual rig, pre-fix, independent of the card-full condition. The fix (075d865) is host-
 verified but not in the deployed v127 kit.
+
+## #407 fix DEPLOYED to the rig (kit-only, .127, no reflash) and mechanism verified live
+
+Built a kit-only artifact stamped for the running firmware so it passes the matched-pair
+guard without an override -- the path install-astro-kit.sh itself names ("build the kit
+against the running firmware"), and the astro-v112 precedent:
+
+    out/astro-v127k-407-reply-correlation-20261204  (firmware_version=6.0.0.54.127)
+    polaris-httpd md5 85983151... == the v128 #407 build; firmware-side files byte-identical
+
+Deployed by swapping only /app/astro/polaris-httpd and restarting ONLY httpd (pid 704 ->
+16551). pgphoto and the wedged camera were not touched; no reboot (a reboot would re-wedge
+per KNOWN-FALSE-ALARMS.md §7). Rollback binary saved at /tmp/polaris-httpd.v127.rollback
+(c6bd2348...). Transfer used ssh stdin cat, not scp -- the installer documents that this
+sshd has no sftp subsystem and "Never scp".
+
+Verified on the rig after restart:
+  - GET / -> 200 (web UI healthy)
+  - /api/link now exposes recent[] (64-entry ring) + recent_dropped, each frame carrying seq
+  - three opcode-262 replies retained with distinct seq (44, 88, 92) while opcodes{} single-slot
+    view shows only the newest -- exactly the clobber #407 fixes, now defeated at the cache layer.
+
+Not yet provable end-to-end: an AF (mod:0) reply surviving a MF (mod:1) clobber. With the body
+wedged at state:-2, pgphoto emits no mod:0 reply at all (only mod:1 ret:-1), so there is no AF
+frame to correlate. That final proof needs the camera power-cycled and its card cleared. The
+correlation logic itself is host-verified 8/8 (test-webui-reply-correlation.js) including
+"AF reply found even though a newer 262 frame overwrote the slot".
+
+## Rig state after this session
+- polaris-httpd: #407 build (85983151), pid 16551, :8090 up, web UI 200.
+- pgphoto: unchanged v127 (pid 13258), camera still wedged state:-2 -> needs physical power cycle.
+- Rollback: /tmp/polaris-httpd.v127.rollback (c6bd2348). No firmware-side file altered.
