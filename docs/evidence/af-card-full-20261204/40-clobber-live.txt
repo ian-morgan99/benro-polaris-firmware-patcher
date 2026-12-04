@@ -1,0 +1,10 @@
+=== #407 live reproduction on v127: AF(mod:0) then MF(mod:1) back-to-back ===
+sent AF(mod:0) + MF(mod:1) back-to-back
+t+2s: cached 262 = mod:1;f:5;ret:-1; age_ms 8
+t+4s: cached 262 = mod:1;f:5;ret:-1; age_ms 2191
+t+6s: cached 262 = mod:1;f:5;ret:-1; age_ms 4209
+t+8s: cached 262 = mod:1;f:5;ret:-1; age_ms 6227
+t+10s: cached 262 = mod:1;f:5;ret:-1; age_ms 8243
+t+12s: cached 262 = mod:1;f:5;ret:-1; age_ms 10258
+t+14s: cached 262 = mod:1;f:5;ret:-1; age_ms 12273
+t+16s: cached 262 = mod:1;f:5;ret:-1; age_ms 14288

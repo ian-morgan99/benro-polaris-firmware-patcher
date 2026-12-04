@@ -99,3 +99,16 @@ resolving the .127/.128 matched-pair decision above.
 - No v128 staging residue written to the rig.
 - No firmware-side file altered. The only side effect is the state:-2 wedge from the
   authorised stop, recoverable by power cycle.
+
+## #407 clobber reproduced LIVE on v127 (no camera needed)
+
+Sent AF then MF back-to-back (both opcode 262) against the running v127 kit and polled
+the single-slot cache. Only the MF frame survives; the AF reply is gone:
+
+    sent AF(mod:0) + MF(mod:1) back-to-back
+    cached 262 = mod:1;f:5;ret:-1   (age_ms 8 -> 14288, never becomes mod:0)
+
+reconcileFocus() requires the cached frame's echoed mod: to match what it asked for, so a
+mod:0 request against this cache reports "no reply" at the 20 s bound. This is #407 on the
+actual rig, pre-fix, independent of the card-full condition. The fix (075d865) is host-
+verified but not in the deployed v127 kit.
