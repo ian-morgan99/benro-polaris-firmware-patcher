@@ -1,0 +1,71 @@
+# Driver-tree recommendation is stale: the documented tree cannot build v127's driver
+
+Found offline on 2026-12-04 while closing the gate's four --libgphoto2-src skips.
+No rig required: every claim below is a local git/checker result.
+
+## What docs/CURRENT-STATE.md says (lines 137, 149-160, 247, 330, 347)
+  /home/ian/lgp-v117-src @ 276ef7437  -> 'the only correct --libgphoto2-source'
+  /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 @ 089ae66c7 -> 'reference only'
+
+## Measured today
+  lgp-v117-src   HEAD=276ef7437 branch=reconcile-359-369 origin/main=276ef7437
+  Documents clone HEAD=dc2848f84 branch=main            origin/main=dc2848f84  clean, pushed
+
+  merge-base dc2848f84 276ef7437 = 276ef7437  -> the Documents clone is a strict superset.
+
+  git -C lgp-v117-src cat-file -e a7e9fc38b  -> OBJECT ABSENT
+    a7e9fc38b is the libgphoto2 pin recorded in BOTH v127 and v128 provenance. The tree
+    named 'the only correct --libgphoto2-source' cannot check out the commit that the last
+    two releases were built from.
+
+  Reachability under build-astro-candidate.sh's own rule (baseline reachable from
+  origin/main or origin/feature/polaris-capture-events):
+    Documents clone : a7e9fc38b YES, dc2848f84 YES   (origin/main tip = dc2848f84)
+    lgp-v117-src    : a7e9fc38b NO,  dc2848f84 NO    (origin/main tip = 276ef7437)
+
+## The gate hole this exposes
+  check-af-fix.py and check-config-name-fix.py BOTH pass on lgp-v117-src @ 276ef7437.
+  That tree does not contain dc2848f84 ('ptp2: report body storage capacity when the
+  camera answers StoreFull (#405)'). So a green gate proves nothing about whether a full
+  body card is attributable -- the exact class of hole #369/#389 recorded for the AF check:
+  'The AF check above passes on exactly that tree, which is how this went unnoticed.'
+
+  scripts/check-storefull-reporting-fix.py now closes it. Verified against real trees:
+    dc2848f84   -> exit 0  (present and wired on both AF and capture paths)
+    276ef7437   -> exit 1  (helper absent; neither call site tests PTP_RC_StoreFull)
+    089ae66c7   -> exit 1
+
+## Why #405 matters right now
+  The rig's AF failure on 2026-12-04 presented as opcode 262 ret:-8 with opcode 286
+  state:1. PTP_RC_StoreFull (0x200c) becomes GP -8 and pgphoto discards it, so 'the body's
+  card is full' was indistinguishable from any other -8 -- which is why the diagnosis needed
+  a hand-fired request to prove. dc2848f84 makes that self-reporting in Clog.
+  The rig runs the .127 kit-only build, whose driver pin is a7e9fc38b: it does NOT contain
+  dc2848f84. A v128 build from the Documents clone would carry it.
+
+## The release resolver rejects the recommended tree outright
+
+scripts/resolve-release-inputs.sh requires branch main (tested via `git branch --show-current`,
+line 147 -- NOT `rev-parse --abbrev-ref HEAD`, which is why a grep for the latter finds nothing).
+
+  $ POLARIS_LIBGPHOTO2=/home/ian/lgp-v117-src ./scripts/resolve-release-inputs.sh
+    ERROR: POLARIS_LIBGPHOTO2='/home/ian/lgp-v117-src' is on 'reconcile-359-369', not main
+    ERROR: no clean libgphoto2 checkout on main found.
+
+  $ POLARIS_LIBGPHOTO2=/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 ./scripts/resolve-release-inputs.sh
+    stock_fwpkt=/home/ian/Documents/VSCodeProjects/PrivateResearch/firmware-packets/4.0.0.32--stock
+    libgphoto2=/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2
+
+  $ ./scripts/resolve-release-inputs.sh          # unpinned
+    ERROR: 3 clean libgphoto2 checkouts on main -- refusing to guess.
+      LibGphoto2/libgphoto2        dc2848f84 2026-12-03  behind-origin/main=0
+      LibGphoto2-v113-release      4ef07e920 2026-11-15  behind-origin/main=0
+      LibGphoto2-v86-clone         83240b36a 2026-10-28  behind-origin/main=56
+
+So the tree labelled "the only correct --libgphoto2-source" is rejected by the release tooling, and
+the one labelled "reference only" is the only one that resolves. Refusing to guess among three clean
+main trees is correct: a release is bound to one exact commit set. Pin it explicitly.
+
+Note on method: an initial `grep -rn "abbrev-ref HEAD" scripts/` returned nothing and nearly produced
+a false correction claiming no branch check exists. Running the script rather than grepping for one
+idiom settled it.

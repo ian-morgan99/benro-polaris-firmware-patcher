@@ -338,6 +338,17 @@ PY_TESTS=(
     # their names; five mutations (three behavioural, symbols intact) are asserted
     # to fail. Offline-safe: needs a compiler, no camera, no rig, ~0.3 s.
     tests/test_pentax_config_name_regression.py
+    # #405: the checker that makes a full body SD card attributable. PTP_RC_StoreFull
+    # arrives as GP -8 and pgphoto discards it, which is exactly how the 2026-12-04 AF
+    # failure presented (opcode 262 ret:-8, opcode 286 state:1, nothing in Clog naming
+    # the cause). The checker verifies both CALL SITES, not the helper's name, so a
+    # defined-but-never-called helper cannot pass -- that distinction is the whole point,
+    # because /home/ian/lgp-v117-src (276ef7437) passes check-af-fix.py and
+    # check-config-name-fix.py while lacking dc2848f84 entirely. Four mutations (comment
+    # stripping, capture path, header declaration, each storage query) are asserted to
+    # fail; two of them survived a first draft of these tests, which is why the storage
+    # assertions are now per-query rather than an either/or. Offline-safe: no camera.
+    tests/test_check_storefull_reporting_fix.py
     # I wrote that the K-3 III "never enumerated" on the rig and its case was
     # "below our code". Too strong: the observation was *not enumerated on one path
     # at one time*, via direct USB-C -- a port that has never enumerated any camera
@@ -1324,6 +1335,47 @@ check_libgphoto2_config_name_fix() {
     fi
 }
 check_libgphoto2_config_name_fix
+
+# --- issue #405: a StoreFull refusal must be attributable ----------------------
+#
+# PTP_RC_StoreFull (0x200c) becomes GP -8, which pgphoto discards, so an AF drive or a
+# capture the body refused for want of card space arrives as -8/-115 with nothing in Clog
+# to say why. Measured on the rig 2026-12-04: opcode 262 carried ret:-8 while opcode 286
+# reported state:1, and nothing on the head could distinguish "the card is full" from any
+# other -8. The fix queries GetStorageIDs/GetStorageInfo at both rejection sites so Clog
+# states the free space outright.
+#
+# This check exists because the two above do NOT cover it. Both pass on
+# /home/ian/lgp-v117-src (276ef7437), which does not contain dc2848f84, and
+# docs/CURRENT-STATE.md names that tree as "the only correct --libgphoto2-source" -- so
+# following the documentation today silently ships a driver in which a full card is
+# invisible. Same hole #369/#389 recorded for the AF check: "a green gate proved nothing"
+# about the thing that actually mattered. The checker verifies both call sites, not merely
+# the helper's existence, so a defined-but-never-called helper cannot pass.
+check_libgphoto2_storefull_reporting() {
+    local checker="$ROOT/scripts/check-storefull-reporting-fix.py"
+    if [ -z "$LIBGPHOTO2_SRC" ] || [ ! -d "$LIBGPHOTO2_SRC" ]; then
+        skp "libgphoto2 StoreFull reporting #405 (no --libgphoto2-src supplied)"
+        return 0
+    fi
+    if [ ! -f "$checker" ]; then
+        bad "libgphoto2 StoreFull reporting #405 (scripts/check-storefull-reporting-fix.py absent)"
+        return 0
+    fi
+    local cfg="$LIBGPHOTO2_SRC/camlibs/ptp2/config.c"
+    if [ ! -f "$cfg" ]; then
+        bad "libgphoto2 StoreFull reporting #405 (no camlibs/ptp2/config.c under $LIBGPHOTO2_SRC)"
+        return 0
+    fi
+    local out
+    if out="$(python3 "$checker" "$cfg" 2>&1)"; then
+        ok "libgphoto2 StoreFull reporting #405 ($(printf '%s' "$out" | head -1))"
+    else
+        bad "libgphoto2 StoreFull reporting #405 MISSING from the pinned tree -- a full body card reads as an opaque GP -8: $(printf '%s' "$out" | head -1)"
+        printf '%s\n' "$out" | sed 's/^/    /' >&2
+    fi
+}
+check_libgphoto2_storefull_reporting
 
 # --- issue #251: exact-binary cancellation-return diagnostic
 # The dispatcher retargets capture_image_with_Bulb's GP_ERROR_CANCEL branch onto

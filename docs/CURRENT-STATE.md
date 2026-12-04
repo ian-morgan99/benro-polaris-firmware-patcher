@@ -114,6 +114,56 @@ Caveat on provenance: `device-identity.py` exits **1** on this build. Component
 MD5s match `installed-with-astro-v117` / `OBSERVED-NOT-PUBLISHED`; `.122` has
 no registry release row. Bytes are accounted for, the release id is not.
 
+## 2026-12-04 — driver-tree recommendation in this file was stale and unbuildable; gate blind to #405
+
+Found while closing the gate's four `--libgphoto2-src` SKIPs offline (rig battery flat, no device
+needed). Two defects, both reproducible with local git commands:
+
+1. **The tree named "the only correct `--libgphoto2-source`" cannot build the last two releases.**
+   `/home/ian/lgp-v117-src` @ `276ef7437` does not contain `a7e9fc38b`, the pin recorded in both the
+   v127 and v128 provenance (`git -C lgp-v117-src cat-file -e a7e9fc38b` → object absent). Meanwhile
+   `/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2`, labelled "reference only" at
+   `089ae66c7`, has advanced to `dc2848f84` on branch `main`, clean and pushed, and is a strict
+   superset (`merge-base dc2848f84 276ef7437 = 276ef7437`). The table's two rows are now inverted.
+2. **The gate could not see #405 at all.** `check-af-fix.py` and `check-config-name-fix.py` both
+   pass on `276ef7437`, which lacks `dc2848f84` ("report body storage capacity when the camera
+   answers StoreFull"). A green gate therefore proved nothing about whether a full body card is
+   attributable — the identical hole #369/#389 recorded for the AF check ("a green gate proved
+   nothing"). `scripts/check-storefull-reporting-fix.py` now closes it: exit 0 on `dc2848f84`,
+   exit 1 on `276ef7437` and `089ae66c7`. It verifies both **call sites** rather than the helper's
+   name, so a defined-but-never-called helper cannot pass — which matters, because that is exactly
+   what a symbol grep would have waved through on the recommended tree.
+
+Why it matters now: the rig's AF failure presented as opcode 262 `ret:-8` with opcode 286
+`state:1`. `PTP_RC_StoreFull` becomes GP `-8` and pgphoto discards it, so "the body's card is full"
+was indistinguishable from any other `-8`; proving it took a hand-fired request. `dc2848f84` makes
+that self-reporting in Clog. The rig's `.127` kit build pins `a7e9fc38b` and so does **not** carry
+it — a v128 build from the Documents clone would.
+
+Also confirmed, after briefly getting it wrong: this file's claim that `scripts/resolve-release-inputs.sh`
+requires branch `main` is **correct**. An initial `grep "abbrev-ref HEAD"` found nothing and I nearly
+recorded the claim as false; the script actually tests `git branch --show-current` (line 147). Running
+it settles the tree question outright:
+
+```
+$ POLARIS_LIBGPHOTO2=/home/ian/lgp-v117-src ./scripts/resolve-release-inputs.sh
+ERROR: POLARIS_LIBGPHOTO2='/home/ian/lgp-v117-src' is on 'reconcile-359-369', not main
+ERROR: no clean libgphoto2 checkout on main found.
+
+$ POLARIS_LIBGPHOTO2=/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 ./scripts/resolve-release-inputs.sh
+libgphoto2=/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2
+```
+
+So the tree named "the only correct `--libgphoto2-source`" is not merely stale — the release tooling
+rejects it outright, and the one labelled "reference only" is the only one that resolves. With no pin
+the resolver lists three clean `main` checkouts and refuses to guess, which is correct behaviour:
+pin with `POLARIS_LIBGPHOTO2=/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2`.
+
+Measurements: `docs/evidence/af-card-full-20261204/59-driver-tree-recommendation-stale.txt`.
+Tests: `tests/test_check_storefull_reporting_fix.py` (11 tests, four mutations asserted to fail —
+two of them survived a first draft, which is why the storage assertions are per-query rather than
+either/or). Registered in `tests/run_prerelease_gate.sh`.
+
 ## Open items entering the next session (2026-11-30)
 
 Two items are blocked on **physical access**, not analysis. Report the blocker as *Polaris
@@ -134,8 +184,8 @@ assuming, which corrected an earlier claim here that it was "buildable today, aw
 | Flag | Status |
 |---|---|
 | `--stock-fwpkt` | READY — `/home/ian/polaris-build-71/firmware/FwPkt.zip`, md5 `90bdad511f556f25a2904ae9d2980102` (also build-72, Downloads). Do **not** use `/home/ian/polaris-rescue/FwPkt.zip` (`e3aa53d0…`, not stock) |
-| `--libgphoto2-source` | READY — `/home/ian/lgp-v117-src`, clean at `276ef7437` |
-| `--libgphoto2-commit` | READY — full SHA `276ef74378e812237d3cbbaae86088c7387781bc`; the script demands a FULL_SHA and permits no default pin |
+| `--libgphoto2-source` | READY — **`/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2`**, clean at `dc2848f84` on branch `main`. ~~`/home/ian/lgp-v117-src` @ `276ef7437`~~ — superseded 2026-12-04, see "Driver-tree recommendation was stale" below; that tree cannot check out the v127/v128 pin at all |
+| `--libgphoto2-commit` | READY — full SHA for `dc2848f84` (`dc2848f84ffecfe8f5a460e12e73929466e7a22d`). ~~`276ef74378e812237d3cbbaae86088c7387781bc`~~ — lacks #405. The script demands a FULL_SHA and permits no default pin |
 | `--display-fwver` | READY — **`6.0.0.54.122`**, from `verify_display_fwver_monotonic.py --next`. Do not hand-pick one: the monotonic guard runs at build time against `docs/RELEASE-VERSION-STATE.md` |
 | `--catalog-package` | READY — `out/gaia-dr3-g10` |
 | `--camera-baseline` | READY — `397320411a1355f06d21233435e144d24efc4207` (the v121 baseline) |
@@ -145,13 +195,34 @@ The change summary ships with the candidate, so author it from the recorded find
 inventing it silently. Nothing is flashed or installed without explicit approval, and #393 means a
 fresh flash needs two passes.
 
-**Two driver clones exist and only one is buildable for this.** They are separate clones, not worktrees
-(`git -C /home/ian/lgp-v117-src rev-parse --git-dir` → its own `.git`):
+**Two driver clones exist.** They are separate clones, not worktrees
+(`git -C /home/ian/lgp-v117-src rev-parse --git-dir` → its own `.git`).
+
+> **SUPERSEDED 2026-12-04.** The table below was true on 2026-11-30 and is now false in both
+> rows. Re-measured: the Documents clone has advanced to `dc2848f84` on branch `main`, clean and
+> pushed, and is a strict superset of `lgp-v117-src` (`merge-base dc2848f84 276ef7437 =
+> 276ef7437`). It now contains `9877ed72b`, and `check-config-name-fix.py` exits **0** there — the
+> "exits 1 on the Documents clone" claim below no longer holds. Worse, `lgp-v117-src` does not
+> contain `a7e9fc38b`, the pin recorded in the v127 and v128 provenance: `git -C lgp-v117-src
+> cat-file -e a7e9fc38b` → object absent. Following the row below today therefore fails, or ships
+> a driver without #405. Current truth:
+>
+> | Tree | HEAD | #369/#389 | #405 | Use |
+> |---|---|---|---|---|
+> | `/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2` | `dc2848f84`, clean, branch `main`, level with `origin/main` | present | **present** | the correct `--libgphoto2-source` |
+> | `/home/ian/lgp-v117-src` | `276ef7437`, clean, branch `reconcile-359-369` | present | **absent** | historical; cannot build v127+ |
+>
+> `scripts/check-storefull-reporting-fix.py` enforces the #405 column now (exit 0 on `dc2848f84`,
+> exit 1 on `276ef7437` and on `089ae66c7`), because `check-af-fix.py` and
+> `check-config-name-fix.py` both pass on `276ef7437` and so prove nothing about it.
+> Full measurements: `docs/evidence/af-card-full-20261204/59-driver-tree-recommendation-stale.txt`.
 
 | Tree | HEAD | `9877ed72b` (#369/#389) | Use |
 |---|---|---|---|
 | `/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2` | `089ae66c7`, clean, level with `origin/main` | **absent** | the v121 shipped pin — reference only |
 | `/home/ian/lgp-v117-src` | `276ef7437`, clean | **present** | the only correct `--libgphoto2-source` |
+
+*(Both rows above are the 2026-11-30 state; see the supersession box.)*
 
 `276ef7437` does not exist in the Documents clone at all, so the two histories have diverged; do not
 assume a commit found in one is reachable from the other. Pointing the builder at the Documents clone
