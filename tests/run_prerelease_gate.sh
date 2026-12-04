@@ -349,6 +349,16 @@ PY_TESTS=(
     # fail; two of them survived a first draft of these tests, which is why the storage
     # assertions are now per-query rather than an either/or. Offline-safe: no camera.
     tests/test_check_storefull_reporting_fix.py
+    # The gate's own --build argument validation. Passing the candidate DIRECTORY instead
+    # of <candidate>/FwPkt used to satisfy `[ -e ]` and then fail five package checks at
+    # once, which on 2026-12-04 made a GREEN candidate (v128, 34/0/1) read as unshippable --
+    # and I misread it twice before checking the documented form in this script's header.
+    # A release gate that sends you to fix something that is not broken is the worst failure
+    # mode it has. Tests extract check_build_shape from this file, so they cannot drift from
+    # it, and one asserts the embedded python3 -c block still compiles: a dedent there turns
+    # a SyntaxError into "no stock firmware/FwPkt.zip in repo", silently downgrading a
+    # mandatory gate to a SKIP. Offline-safe: pure path inspection, ~0.05 s.
+    tests/test_gate_build_shape.py
     # I wrote that the K-3 III "never enumerated" on the rig and its case was
     # "below our code". Too strong: the observation was *not enumerated on one path
     # at one time*, via direct USB-C -- a port that has never enumerated any camera
@@ -928,10 +938,38 @@ fi
 #    b) firmwareInfo manifest self-consistency vs the STOCK manifest
 #       (the on-board crcInfo gate: any mismatch = silent no-op install)
 # ----------------------------------------------------------------------------
+# --build shape check. The documented form is <candidate>/FwPkt (this script's header,
+# line 13). Passing the candidate DIRECTORY instead satisfies `[ -e ]`, so the package
+# block below used to run anyway and fail five checks at once: validate_fw_package reads
+# a different member list, verify_firmwareinfo wants a FwPkt dir, CAND_DIR resolves to
+# `out` so the install manifest looks missing, the differential reads the wrong tree, and
+# appfs extraction is handed a nonexistent path. On 2026-12-04 that produced two RED runs
+# against a candidate that was actually GREEN (34/0/1), and I misread it first as a defect
+# in v128 and then as a defect in this gate. A wrong --build value must say so once, in
+# terms of the fix, rather than impersonating five package defects. Deliberately NOT
+# auto-corrected: silently retargeting which bytes get gated is how a release ends up
+# describing commits that were not built. A zip path is accepted untouched --
+# validate_fw_package.py branches on os.path.isdir and handles both forms.
+BUILD_SHAPE_OK=1
+check_build_shape() {
+    local b="$1"
+    if [ -d "$b" ] && [ ! -f "$b/camera/appfs.ubifs" ]; then
+        BUILD_SHAPE_OK=0
+        if [ -f "$b/FwPkt/camera/appfs.ubifs" ]; then
+            bad "--build points at a candidate DIRECTORY, not its extracted packet: $b"
+            printf '       expected --build %s/FwPkt (the form in this script header, line 13)\n' "$b" >&2
+        else
+            bad "--build has no camera/appfs.ubifs: $b"
+            printf '       expected an extracted FwPkt packet: <candidate>/FwPkt containing\n       camera/appfs.ubifs, firmwareInfo and the other shipped members.\n' >&2
+        fi
+        return 1
+    fi
+    return 0
+}
 if [ -n "$BUILD" ]; then
     if [ ! -e "$BUILD" ]; then
         bad "build path not found: $BUILD"
-    else
+    elif check_build_shape "$BUILD"; then
         if python3 container/validate_fw_package.py "$BUILD" > /tmp/prerelease-validate.log 2>&1; then
             ok "FwPkt structural validation ($BUILD)"
         else
@@ -1061,7 +1099,7 @@ fi
 #     tree or from the device runtime, and the loader's compiled-in module directories
 #     plus the manifest's mandatory paths must match the tree that was built.
 #     Needs no device and no container runtime, so it runs whenever a build exists.
-if [ -n "$BUILD" ]; then
+if [ -n "$BUILD" ] && [ "$BUILD_SHAPE_OK" = 1 ]; then
     STAGE2_DIR="$(dirname "$BUILD")/stage2-ondisk"
     if [ ! -d "$STAGE2_DIR" ]; then
         # Some candidates stage the tree under the build dir itself.

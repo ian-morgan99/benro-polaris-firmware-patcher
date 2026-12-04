@@ -259,7 +259,40 @@ while verify_firmwareinfo.py wants a directory. Both conclusions were wrong:
 
 Recorded rather than quietly dropped, because the failure mode is easy to repeat: the gate accepts
 a path that exists (`[ ! -e "$BUILD" ]` passes for a directory) and then reports five plausible-
-looking package failures. A candidate that is actually fine reads as unshippable. Worth a follow-up:
-the gate could reject a `--build` value lacking `camera/appfs.ubifs` with a message naming the
-expected `<candidate>/FwPkt` form, instead of failing five downstream checks. Not implemented here
--- this session's rule is that untested changes stay documented, not shipped.
+looking package failures. A candidate that is actually fine reads as unshippable.
+
+### Follow-up implemented and verified (same day)
+
+`check_build_shape()` now runs before the package gates, wired as an `elif` after the existing
+existence check so a typo'd path still reports "build path not found" rather than being relabelled
+as a malformed build. Verified by running the gate three ways against script md5 7561f44e (guard,
+before test registration):
+
+  --build out/astro-v128-...            -> FAIL naming the exact correct argument, once. The five
+                                           downstream failures are gone; 25 other checks still pass.
+  --build out/does-not-exist/FwPkt      -> "build path not found" (unchanged).
+  --build out/astro-v128-.../FwPkt      -> 33 passed / 1 failed, the sole failure being the new test
+                                           file not yet registered. That is the gate's orphan-test
+                                           check working as designed, and it proves the guard itself
+                                           introduced no package-gate regression.
+
+After registering the tests, a final run against md5 fb465b31 gave 34 passed / 0 failed / 1 skipped,
+GATE GREEN -- identical to the pre-change verdict for v128.
+
+tests/test_gate_build_shape.py (9 tests, extracted from the real script so they cannot drift) covers:
+candidate-dir rejection naming the fix, correct FwPkt dir accepted, ZIP still accepted, generic
+message for a non-candidate dir, existence-before-shape ordering, the guard actually being wired
+(defined-but-uncalled is this repo's recurring failure mode), and that the embedded `python3 -c`
+block still compiles.
+
+That last test exists because of a near-miss during development: my first implementation restructured
+the block and dedented its body, which stripped the indentation from a try/except inside
+`python3 -c "..."`. bash -n passed, the suite stayed green, and the only symptom would have been the
+firmwareInfo gate reporting "no stock firmware/FwPkt.zip in repo" -- a SyntaxError read as a missing
+prerequisite, silently downgrading a mandatory gate to a SKIP. Caught by reading the diff rather than
+trusting the syntax check; reverted and redone without touching indentation. Two of my own test
+assertions were also wrong on first draft (one expected the shape function to re-test existence, one
+assumed the INFO branch needed a special case) and were corrected to assert the actual contract.
+
+Deliberately NOT auto-corrected: silently retargeting which bytes get gated is how a release ends up
+describing commits that were not built.
