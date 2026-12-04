@@ -191,3 +191,35 @@ test_release_gate_shipped_payload_currency.py still passes.
 Rig after fix: /app/astro/polaris-httpd and VERSION both MATCH the SD manifest, so boot-time
 polaris-astro-sync.sh will not revert them. Device now reports
 build_id=astro-v127k-407-reply-correlation-20261204, firmware_version=6.0.0.54.127.
+
+## Recovery path when power returns: v128 already exists and carries both fixes
+
+Established offline while the Polaris battery was flat, so no rig access was needed.
+
+`out/astro-v128-reply-correlation-20261203/` is built, `DOCTOR: GREEN -- 28 checks passed,
+0 warnings, 0 skipped`, and recorded `install_status=not-installed`. Verified in the shipped
+artifacts rather than trusting provenance text:
+
+  * `stage2-ondisk/libgphoto2/2.5.34/ptp2.so` (ARM ELF) contains both #405 call-site tags
+    `af-drive-storefull` and `capture-storefull`, and its recorded pin is `dc2848f84`.
+  * `astro-bundle/COPY-TO-SD-CARD-ROOT/polaris-astro/polaris-httpd` contains the #407 reply
+    ring (`fr = S.recent[i];`).
+
+So one v128 flash delivers BOTH the reply-correlation fix currently running as a kit-only .127
+swap AND the StoreFull storage reporting the rig does not have. The .127 kit carries no ptp2.so
+at all (driver comes from the firmware flash), which is why #405 cannot be delivered by a kit
+install -- it needs the FwPkt.
+
+Caveats before treating this as ready:
+  * `install_status=not-installed` and v128 has never been device-qualified. Per the gate's own
+    wording, the mandatory device install hash checks and the physical Benro Connect / Manual /
+    Bulb regression are separate gates from the offline one.
+  * #393: a fresh flash needs two passes.
+  * The rig currently runs .127 with #407 verified live. Flashing v128 replaces that; #407 is
+    present in v128's httpd, but the ring behaviour would need re-verifying on hardware rather
+    than assumed from the string match above.
+
+Sequence once power is restored: physical power cycle (the only confirmed recovery for the
+`state:-2` wedge), clear/format the body's SD card in-body, then either confirm AF on .127 as-is
+or flash v128 and re-verify. With #405 present, a full card would report its free space in Clog
+instead of arriving as an opaque GP -8.
