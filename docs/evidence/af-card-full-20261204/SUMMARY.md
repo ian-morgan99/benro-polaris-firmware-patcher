@@ -223,3 +223,43 @@ Sequence once power is restored: physical power cycle (the only confirmed recove
 `state:-2` wedge), clear/format the body's SD card in-body, then either confirm AF on .127 as-is
 or flash v128 and re-verify. With #405 present, a full card would report its free space in Clog
 instead of arriving as an opaque GP -8.
+
+## v128 is gate-GREEN offline: 34 passed / 0 failed / 1 skipped (2026-12-04)
+
+  $ ./tests/run_prerelease_gate.sh --build out/astro-v128-reply-correlation-20261203/FwPkt \
+        --libgphoto2-src /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2
+  === Pre-release gate summary: 34 passed, 0 failed, 1 skipped ===
+  GATE: GREEN (skips, if any, are prerequisite gaps - record them in the release evidence).
+  Skipped: ARM emulation of Stage-2 (no harness src given (--harness-src or POLARIS_HARNESS_SRC))
+
+Package gates that ran and passed for v128 specifically:
+  FwPkt structural validation; firmwareInfo manifest gate (6 entries verified, matches shipped
+  files); install manifest present and current (zip sha256 matches); shipped-artifact differential
+  (3 shipped files changed vs previous candidate -- so v128 is not a re-labelled no-op); appfs
+  extraction for Bulb dispatch checks; Bulb cancellation-return diagnostic.
+
+This upgrades v128 from "built + doctor green" to offline-package-qualified. Still outstanding,
+unchanged: the device install-hash checks and the physical Benro Connect / Manual / Bulb regression
+are separate mandatory gates, #393 means a fresh flash needs two passes, and ARM emulation needs
+--arm-harness-src (a prerequisite gap, not a failure).
+
+### Retraction: the two RED runs were my own invocation error, not gate defects
+
+I ran `--build out/astro-v128-...` (the candidate DIRECTORY) twice and got 5 then 2 failures, and
+concluded the gate had an argument-type defect because validate_fw_package.py appeared to want a zip
+while verify_firmwareinfo.py wants a directory. Both conclusions were wrong:
+
+  * validate_fw_package.py accepts either form -- `if os.path.isdir(pkg)` at line 135 branches to a
+    filesystem reader, else it reads a zip. There is no conflict.
+  * The correct argument was already documented in the gate's own header (line 13:
+    `--build out/<name>/FwPkt`) and in four other docs (ISSUE-158, POLARIS-AP-HOSTAPD,
+    POST-V90-REGRESSION-GATE, plus the appfs path expectation `$BUILD/camera/appfs.ubifs`).
+  * Passing the candidate directory made CAND_DIR resolve to `out`, which is why "install manifest
+    missing" named `out/install-manifest.json` -- a file that does not exist and never should.
+
+Recorded rather than quietly dropped, because the failure mode is easy to repeat: the gate accepts
+a path that exists (`[ ! -e "$BUILD" ]` passes for a directory) and then reports five plausible-
+looking package failures. A candidate that is actually fine reads as unshippable. Worth a follow-up:
+the gate could reject a `--build` value lacking `camera/appfs.ubifs` with a message naming the
+expected `<candidate>/FwPkt` form, instead of failing five downstream checks. Not implemented here
+-- this session's rule is that untested changes stay documented, not shipped.

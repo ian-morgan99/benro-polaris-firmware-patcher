@@ -140,6 +140,19 @@ was indistinguishable from any other `-8`; proving it took a hand-fired request.
 that self-reporting in Clog. The rig's `.127` kit build pins `a7e9fc38b` and so does **not** carry
 it — a v128 build from the Documents clone would.
 
+**v128 is now offline-package-qualified.** `./tests/run_prerelease_gate.sh --build
+out/astro-v128-reply-correlation-20261203/FwPkt --libgphoto2-src
+/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2` → **34 passed / 0 failed / 1 skipped**
+(ARM emulation, needs `--arm-harness-src`). Its `ptp2.so` carries both #405 call-site tags and its
+`polaris-httpd` carries the #407 reply ring, so one v128 flash delivers both fixes — #405 cannot
+arrive via a kit install because the `.127` kit ships no `ptp2.so` at all. Still outstanding: the
+device install-hash checks and the physical Benro Connect / Manual / Bulb regression are separate
+mandatory gates, and #393 means a fresh flash needs two passes. Note the argument shape: `--build`
+takes `<candidate>/FwPkt`, not the candidate directory (gate header line 13); passing the directory
+passes the existence test and then fails five package checks, which reads as an unshippable
+candidate that is actually fine. Details and a retraction of two wrong conclusions I drew from that:
+`docs/evidence/af-card-full-20261204/SUMMARY.md`.
+
 Also confirmed, after briefly getting it wrong: this file's claim that `scripts/resolve-release-inputs.sh`
 requires branch `main` is **correct**. An initial `grep "abbrev-ref HEAD"` found nothing and I nearly
 recorded the claim as false; the script actually tests `git branch --show-current` (line 147). Running
