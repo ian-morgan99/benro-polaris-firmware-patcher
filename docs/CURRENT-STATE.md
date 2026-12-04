@@ -148,9 +148,11 @@ out/astro-v128-reply-correlation-20261203/FwPkt --libgphoto2-src
 arrive via a kit install because the `.127` kit ships no `ptp2.so` at all. Still outstanding: the
 device install-hash checks and the physical Benro Connect / Manual / Bulb regression are separate
 mandatory gates, and #393 means a fresh flash needs two passes. Note the argument shape: `--build`
-takes `<candidate>/FwPkt`, not the candidate directory (gate header line 13); passing the directory
-passes the existence test and then fails five package checks, which reads as an unshippable
-candidate that is actually fine. Details and a retraction of two wrong conclusions I drew from that:
+takes `<candidate>/FwPkt`, not the candidate directory (gate header line 13). Passing the directory
+used to pass the existence test and then fail five package checks at once, which read as an
+unshippable candidate that was actually fine — `check_build_shape()` now rejects it once with the
+correct argument named, guarded by `tests/test_gate_build_shape.py`. Full measurements, three-way
+verification and a retraction of two wrong conclusions I drew from those RED runs:
 `docs/evidence/af-card-full-20261204/SUMMARY.md`.
 
 Also confirmed, after briefly getting it wrong: this file's claim that `scripts/resolve-release-inputs.sh`
