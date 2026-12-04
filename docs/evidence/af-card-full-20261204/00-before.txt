@@ -1,0 +1,4 @@
+=== BEFORE: AF state + camera identity ===
+AF/MF 262 : mod:0;f:0;ret:-8;
+camera 286: manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;
+link      : up rx 24274 drops 0

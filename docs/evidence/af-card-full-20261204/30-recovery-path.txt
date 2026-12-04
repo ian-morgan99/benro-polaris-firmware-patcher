@@ -1,0 +1,8 @@
+=== camera-death-watch recovery actions ===
+36:usb_snapshot() {
+37:    for d in /sys/bus/usb/devices/*/; do
+54:# The vendor list is deliberately identical to camera_usb_supervisor.sh's
+61:    for d in /sys/bus/usb/devices/*/idVendor; do
+78:    for d in /sys/bus/usb/devices/*/idVendor; do
+84:                # device directory. ${d%/} would only remove a trailing slash and
+117:            usb_snapshot

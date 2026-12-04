@@ -1,0 +1,11 @@
+=== supervisor poll interval + restart budget in use ===
+[restart_gphoto] pgphoto running (PID 1352)
+[restart_gphoto] OK: pgphoto PID 1352 owns the port-8080 listener — restart successful
+[restart_gphoto] reclaimed stale restart lock (owner 9182, no live restart_gphoto)
+[restart_gphoto] stale PID file (PID 1352 is not pgphoto); removing
+[restart_gphoto] no running pgphoto found
+[restart_gphoto] starting pgphoto via /app/bin/pgphoto
+[restart_gphoto] pgphoto running (PID 10046)
+[restart_gphoto] OK: pgphoto PID 10046 owns the port-8080 listener — restart successful
+=== pgphoto uptime (has supervisor replaced mine?) ===
+13258  11:37  /app/lib/stage2/pgphoto.stage2ondisk

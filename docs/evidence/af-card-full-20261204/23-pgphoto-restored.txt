@@ -1,0 +1,5 @@
+[restart_gphoto] stopping pgphoto (PID 10046)
+[restart_gphoto] starting pgphoto via /app/bin/pgphoto
+[restart_gphoto] pgphoto running (PID 13258)
+[restart_gphoto] OK: pgphoto PID 13258 owns the port-8080 listener — restart successful
+lock released

@@ -1,0 +1,2 @@
+=== sustained live-view pull: 24 frames, count-capped (no mount movement) ===
+frames OK=22 bad=2 in 20s

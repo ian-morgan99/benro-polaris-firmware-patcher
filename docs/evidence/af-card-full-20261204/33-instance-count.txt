@@ -1,0 +1,8 @@
+=== how many pgphoto instances? (must be exactly 1) ===
+2
+  655 root       0:00 sh -c echo "=== how many pgphoto instances? (must be exactly 1) ==="; ps 2>/dev/null | grep -c "[p]gphoto"; ps 2>/dev/null | grep "[p]gphoto" | head -4 echo "=== who owns 8080 ==="; netstat -tlnp 2>/dev/null | grep ":8080 " | head -2 echo "=== pidfile says ==="; cat /var/run/openpolaris-pgphoto.pid 2>/dev/null
+13258 root       0:09 /app/lib/stage2/pgphoto.stage2ondisk
+=== who owns 8080 ===
+tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN      13258/pgphoto.stage
+=== pidfile says ===
+13258

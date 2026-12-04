@@ -1,0 +1,12 @@
+=== USB reset tools present? ===
+usb_modeswitch: MISSING
+uhubctl: MISSING
+=== sysfs usb reset path for 1-1.2 (25fb:0183) ===
+1-0:1.0
+1-1
+1-1.2
+1-1.2:1.0
+1-1:1.0
+=== does supervisor retry init on its own? recent camera-usb cadence ===
+[m[19:28:39:350 [1;31mERROR[m-]:checkGphotoTask[3315]:[0;32;31mpgphoto is exit,reboot it
+[m[m[04:52:12:736 [1;31mERROR[m-]:checkGphotoTask[3315]:[0;32;31mpgphoto is exit,reboot it

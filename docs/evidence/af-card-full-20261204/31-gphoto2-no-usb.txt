@@ -1,0 +1,8 @@
+=== does on-rig gphoto2 have a USB backend at all? ===
+libgphoto2_port 0.12.2         iolibs: disk ptpip serial usb1 usbdiskdirect usbscsi, arm-linux-gnueabi-gcc, no ltdl, EXIF, USB, serial without locking
+=== usb port module present for stock gphoto2? ===
+0.12.0
+/app/lib/libgphoto2_port/0.12.0/usbscsi.la
+/app/lib/libgphoto2_port/0.12.0/usbscsi.so
+/app/lib/libgphoto2_port/0.12.0/usbdiskdirect.la
+=== current camera state (still wedged?) ===

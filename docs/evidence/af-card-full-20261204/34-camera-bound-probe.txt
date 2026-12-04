@@ -1,0 +1,4 @@
+=== authoritative camera_bound probe: fd on usb node + bind marker ===
+=== usb node inode vs fd targets ===
+687 /dev/bus/usb/001/003
+=== markers in /var/run ===

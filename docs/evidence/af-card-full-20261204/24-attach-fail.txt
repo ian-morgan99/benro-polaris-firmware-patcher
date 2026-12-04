@@ -1,0 +1,10 @@
+=== newest Clog file ===
+/app/sd/system/log/Clog_000036.log
+/app/sd/system/log/Clog_000035.log
+=== tail of newest Clog (attach errors) ===
+[m[04:53:49:917 [1;32mINFO[m-]:scanUsb[1853]:[0;32;31m--- openUsbDir ret 0
+Copyright (c) 2000-2021 Marcus Meissner and others
+libgphoto2_port 2.5.27         iolibs: ptpip, /Applications/Xcode.app/Contents/Developer/usr/bin/gcc, ltdl, EXIF, no USB, no serial
+[m[04:53:50:921 [1;32mINFO[m-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret -2 
+[m[04:53:50:921 [1;32mINFO[m-]:send_ipc_msg_retry[80]:[0;32;32m------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;]
+04:54:18 [camera-usb] camera-state: usb_present=1 camera_init_ok=0 restarted_process=0 preview_ready=not-measured identity=1-1.2|25fb:0183|1:3 restarts=0 (issue #358)

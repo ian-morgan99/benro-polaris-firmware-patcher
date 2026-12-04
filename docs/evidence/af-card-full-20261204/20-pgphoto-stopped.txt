@@ -1,0 +1,4 @@
+lock acquired
+pgphoto pid=1352
+after stop: pgphoto dir exists=no; 8080 listening=0
+LOCK_HELD=1

@@ -1,0 +1,7 @@
+=== 60s observation window: does the body re-init on its own? ===
+t+10s: 286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:
+t+20s: 286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:
+t+30s: 286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:
+t+40s: 286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:
+t+50s: 286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:
+t+60s: 286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:

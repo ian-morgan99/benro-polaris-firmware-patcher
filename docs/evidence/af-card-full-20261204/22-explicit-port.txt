@@ -1,0 +1,23 @@
+=== explicit port usb:001,003 storage-info ===
+*** Error (-2: 'Bad parameters') ***       
+For debugging messages, please use the --debug option.
+Debugging messages may help finding a solution to your problem.
+If you intend to send any error or debug messages to the gphoto
+developer mailing list <gphoto-devel@lists.sourceforge.net>, please run
+gphoto2 as follows:
+    env LANG=C gphoto2 --debug --debug-logfile=my-logfile.txt --port usb:001,003 --storage-info
+Please make sure there is sufficient quoting around the arguments.
+=== what camlibs/models does this gphoto2 know? ===
+/app/lib/libgphoto2
+/app/lib/libgphoto2.la
+/app/lib/libgphoto2.so
+/app/lib/libgphoto2.so.6
+/app/lib/libgphoto2.so.6.1.0
+/app/lib/libgphoto2_port
+/app/lib/libgphoto2_port.la
+/app/lib/libgphoto2_port.so
+/app/lib/libgphoto2_port.so.12
+/app/lib/libgphoto2_port.so.12.0.0
+/app/lib/libgphoto2/2.5.27.1/ptp2.la
+/app/lib/libgphoto2/2.5.27.1/ptp2.so
+/app/lib/stage2/libgphoto2/2.5.34/ptp2.so

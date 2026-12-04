@@ -1,0 +1,15 @@
+=== any ptp2 / stage2 libs mapped by pid 13258 ===
+/app/lib/stage2/libgphoto2.so.6
+/app/lib/stage2/libgphoto2_port.so.12
+/app/lib/stage2/libpolaris_stage2.so
+=== was the ORIGINAL boot process different? check env of running proc ===
+LD_LIBRARY_PATH=/app/lib/stage2:/app/lib
+LIBGPHOTO2_PENTAX_MAX_CAPTURE_SIZE=268435456
+STAGE2_CAPTURE_EMPTY_PATH_CHECK=1
+STAGE2_TETHER_CAPTURE=1
+STAGE2_STORAGE_SHIM=1
+STAGE2_SHUTTER_FALLBACK=0
+=== how does BOOT start pgphoto (env)? compare ===
+# the running process is /app/lib/stage2/pgphoto.stage2ondisk (not /app/bin/
+STAGE2_BIN=${OPENPOLARIS_PGPHOTO_BINARY:-/app/lib/stage2/pgphoto.stage2ondisk}
+    # path /app/bin/pgphoto and the stage2 binary pgphoto.stage2ondisk).

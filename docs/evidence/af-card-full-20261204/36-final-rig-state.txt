@@ -1,0 +1,8 @@
+=== restart lock released? ===
+lock released (good)
+=== single pgphoto owner of 8080? ===
+tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN      13258/pgphoto.stage
+=== final camera state ===
+(wget absent; using host curl next)
+286: manufacturer:none;model:none;state:-2;storage:0;photoFo
+262: mod:0;f:0;ret:-8;

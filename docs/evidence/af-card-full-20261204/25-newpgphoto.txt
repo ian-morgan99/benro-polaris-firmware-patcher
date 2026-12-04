@@ -1,0 +1,5 @@
+=== new pgphoto identity + mapped patched camlib ===
+pid=13258 exe=/app/lib/stage2/pgphoto.stage2ondisk
+0
+patched ptp2 NOT mapped
+=== camera-usb supervisor recent actions ===

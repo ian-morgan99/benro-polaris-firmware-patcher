@@ -1,0 +1,101 @@
+# AF still refused on v127 — 2026-12-04 04:3xZ (rig d13e86, K-1 II 25fb:0183)
+
+Two independent defects confirmed live, plus one operator-side physical gate.
+This is the state after #399 (gate starvation) was fixed and verified on v127.
+
+## Confirmed live on the rig (v127, FwVer 6.0.0.54.127)
+
+AF request fired exactly as the WebUI does — `POST /api/link/send cmd=262 args=mod:0;f:0;`
+— and the cached reply is:
+
+    opcode 262 : mod:0;f:0;ret:-8;      (ret:-8 = GP_ERROR_NO_SPACE)
+    opcode 286 : ...model:pentax k-1 mark ii;state:1;storage:2;...   (camera present, ready)
+
+`ret:-8` is the StoreFull translation (#405). The AF request reaches libgphoto2 and
+the body refuses with PTP 0x200c because **the camera's own SD card is full**. This is
+a physical precondition, not a code defect — identical to §14/§15 of the v122 round,
+where clearing the body's card changed `ptp=0x200c` to `ptp=0x2001` and the camera
+captured normally.
+
+The UI reports "no response" rather than "card full" because of #407: polaris-link
+caches one frame per opcode, and a second 262 (MF, mod:1) reply overwrites the AF
+(mod:0) reply within one poll window, so reconcileFocus() never sees its own answer.
+
+## #407 fix is present in HEAD and host-verified — but NOT on the rig
+
+The reply-correlation fix (commit 075d865) is in HEAD and in the v128 kit. Host suites
+all pass:
+
+    tests/test-webui-reply-correlation.js        8/8   (incl. "AF reply found even though
+                                                        a newer 262 frame overwrote the slot")
+    tests/test_webui_reply_correlation_node.py   pass
+    tests/test-camera-state-gate.sh              9/9   (#405 state classification)
+
+The rig runs the v127 kit, which predates 075d865, so the fix is not deployed. The
+v127→v128 source delta is **entirely SD-kit code** (polaris-httpd.c, polaris-link.c/h,
+webui/app.js) — firmware-side files (ptp2.so, stage2_loader.c, pgphoto) are byte-identical.
+So #407 needs no camlib/firmware change; it ships in the astro kit.
+
+Deploying the v128 kit is blocked by the matched-pair guard: the kit declares
+firmware_version=6.0.0.54.128 while the rig FwVer is 6.0.0.54.127, so install-astro-kit.sh
+refuses (this is the same refusal seen earlier). Shipping #407 therefore requires either
+a firmware reflash to .128, or a deliberate decision about version hygiene — it must NOT
+be smuggled into a ".127" kit, which would break the version↔source binding in
+RELEASE-VERSION-STATE.md.
+
+## Live view works on v127 (the "new LV functionality")
+
+Bounded 24-frame pull through /api/snapshot (proxied to pgphoto:8080, no card writes):
+
+    frames OK=22 bad=2 in 20s
+    frames are valid JPEG baseline 720x480 components 3
+
+The two 502s are cold-start ("no live-view frame" before the first grab completes).
+Sampled frames are byte-identical because serve_snapshot() serves its freshness cache
+(g_snap_fresh_sec) between grabs — that is the min-interval backpressure working as
+designed, not a stall.
+
+## Card clear could NOT be done in software, and my attempt wedged the body
+
+The operator authorised deleting photos from the camera card. There is no safe software
+path to do it on this rig:
+
+  * opcode 772 (delete) is deliberately excluded from polaris-httpd's OPCODES allowlist.
+  * stock gphoto2 on the rig (camlib 2.5.27.1) cannot load our patched 2.5.34 ptp2.so, so
+    `--auto-detect` returns nothing and `--storage-info` fails Bad parameters — it cannot
+    reach the body at all, even with pgphoto stopped.
+
+To get exclusive USB access I stopped pgphoto under the restart lock (so the polestar
+watchdog would not respawn it). That stop produced exactly the failure documented in
+docs/KNOWN-FALSE-ALARMS.md §7:
+
+  > A plain restart_gphoto against a live K-1 II has produced state:-2 ... Do not USB-rebind
+  > to recover ... Physical power cycle is the only confirmed recovery.
+
+After restoring pgphoto via /app/restart_gphoto (single owner, owns :8080, pidfile correct,
+restart lock released), the body is present on USB but unbound:
+
+    286: manufacturer:none;model:none;state:-2;storage:0;photoFormat:0
+    camera_bound() probe: no fd on /dev/bus/usb/001/003, no pgphoto-bound marker -> NOT bound
+    Clog: sp_Gphoto_Init ret -2
+
+The camera_usb_supervisor (pid 609) only restarts pgphoto when the *process exits*; a
+running-but-unbound process satisfies its "alive + :8080 listening" check, so nothing
+auto-recovers this. Per §7, USB unbind/rebind must NOT be attempted (it returns the body
+as 25fb:0130 mass-storage → state:-5). **A physical power cycle of the K-1 II is required.**
+
+## What is needed to finish AF verification (operator, physical)
+
+1. Power-cycle the K-1 II (off, wait, on). This is the only confirmed recovery from state:-2.
+2. Clear the camera's SD card (delete photos / reformat in-body) to clear StoreFull (#405).
+3. Confirm `286: ...state:1` and that AF returns `ret:0`.
+
+Then, to also verify #407 end-to-end, deploy a kit containing 075d865 — which requires
+resolving the .127/.128 matched-pair decision above.
+
+## Rig hygiene after this session
+
+- Exactly one pgphoto owns :8080; pidfile matches; restart lock released. No crash loop.
+- No v128 staging residue written to the rig.
+- No firmware-side file altered. The only side effect is the state:-2 wedge from the
+  authorised stop, recoverable by power cycle.

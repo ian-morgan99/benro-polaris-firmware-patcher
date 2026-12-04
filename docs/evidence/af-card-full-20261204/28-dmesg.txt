@@ -1,0 +1,1 @@
+=== dmesg tail: what did teardown do to the USB device? ===

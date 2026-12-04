@@ -1,0 +1,9 @@
+=== is camera_usb_supervisor running? ===
+  609 root       1:29 {camera_usb_supe} /bin/sh /app/lib/stage2/camera_usb_supervisor.sh
+13273 root       0:00 [camera_usb_supe]
+=== its recent restart activity (budget) ===
+[restart_gphoto] stale PID file (PID 1352 is not pgphoto); removing
+[restart_gphoto] no running pgphoto found
+[restart_gphoto] starting pgphoto via /app/bin/pgphoto
+[restart_gphoto] pgphoto running (PID 10046)
+[restart_gphoto] OK: pgphoto PID 10046 owns the port-8080 listener — restart successful
