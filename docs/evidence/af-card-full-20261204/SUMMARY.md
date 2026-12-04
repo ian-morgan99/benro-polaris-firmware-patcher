@@ -144,3 +144,15 @@ correlation logic itself is host-verified 8/8 (test-webui-reply-correlation.js) 
 - polaris-httpd: #407 build (85983151), pid 16551, :8090 up, web UI 200.
 - pgphoto: unchanged v127 (pid 13258), camera still wedged state:-2 -> needs physical power cycle.
 - Rollback: /tmp/polaris-httpd.v127.rollback (c6bd2348). No firmware-side file altered.
+
+## Post-deploy regression sweep (real GET-safe routes) -- no regressions
+
+The earlier 404s were my own bad path guesses (/api/status, /api/astro/version,
+/alpaca/v1/camera/info are not routes in polaris-httpd). Re-tested against the actual
+route table:
+
+    /  /api/link  /api/link/opcodes  /api/media/list  /api/focal  /api/keepwifi  /api/prog  -> all 200
+
+Served index.html references "recent" (3x), confirming the #407 webui correlation is
+actually being served, not just the swapped binary. Swapping polaris-httpd replaced the
+whole app surface, so this sweep was required -- it shows no regression.

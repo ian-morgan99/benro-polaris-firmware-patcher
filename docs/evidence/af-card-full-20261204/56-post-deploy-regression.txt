@@ -1,0 +1,10 @@
+=== regression sweep on REAL GET-safe routes ===
+  /                      -> 200
+  /api/link              -> 200
+  /api/link/opcodes      -> 200
+  /api/media/list        -> 200
+  /api/focal             -> 200
+  /api/keepwifi          -> 200
+  /api/prog              -> 200
+=== is the #407 webui (app.js) actually served? look for reconcileFocus correlation ===
+  index.html mentions recent: 3
