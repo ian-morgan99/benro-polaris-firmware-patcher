@@ -1,0 +1,24 @@
+--- [1/5] Gate: candidate kit, device, free space ---
+  staging: polaris-astro
+  WARNING: deliberately NOT staged: polaris-wifi (--allow-partial)
+  device reachable: root@192.168.0.1
+  kit/firmware aligned: 6.0.0.54.127
+  /app free: 10 MB
+--- [2/5] Staging kit to /app/sd as one tar stream over ssh ---
+  streaming 21 MB ...
+  staged.
+--- [2b/5] SKIPPED stale-file prune (--keep-stale) ---
+--- [3/5] Verifying staged kit against ASTRO-MANIFEST.sha256 ---
+  699 staged files verified byte-for-byte.
+--- [4/5] Running install_astro.sh on the device ---
+    [astro] free on /app/astro: 11740 KB
+    [astro] NOTE: the bundle is 27456 KB but only 11740 KB is free.
+    [astro]       The catalogue is read from /app/sd/polaris-astro, not from
+    [astro]       /app/astro, so the install can still finish -- whatever does not
+    [astro]       fit is reported below rather than aborting the run.
+    [astro] VERIFY FAILED: VERSION (installed hash does not match the bundle)
+    [astro] install NOT verified: 1 file(s) differ -- refusing to claim success
+ERROR: install_astro.sh exited 1 on the device.
+       Its own output is above; it exits non-zero when the boot hook is
+       missing, empty, or does not match the bundle -- in every one of
+       those cases nothing starts at boot and port 8090 stays closed.

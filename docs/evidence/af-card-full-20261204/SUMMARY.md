@@ -156,3 +156,38 @@ route table:
 Served index.html references "recent" (3x), confirming the #407 webui correlation is
 actually being served, not just the swapped binary. Swapping polaris-httpd replaced the
 whole app surface, so this sweep was required -- it shows no regression.
+
+## Durability defect found and fixed in install_astro.sh (found while deploying #407)
+
+The kit-only deploy was staged with the sanctioned installer, which staged 699 files
+byte-for-byte and then failed:
+
+    [astro] VERIFY FAILED: VERSION (installed hash does not match the bundle)
+    [astro] install NOT verified: 1 file(s) differ -- refusing to claim success
+
+Root cause is in install_astro.sh's manifest-driven copy loop, which skipped any
+destination that already existed. The two loops above it copy a hardcoded binary list
+plus *.sh, so VERSION is only ever placed by the manifest loop -- and once /app/astro
+had a VERSION from a previous install it was never replaced again. Verification then
+compared the stale file against the new bundle's hash and failed, on every re-install,
+for every release.
+
+This is not cosmetic: /app/astro/VERSION is what the device reports as its build_id, so
+a re-installed rig permanently claims the identity of whichever kit was installed first
+-- exactly the #169 failure this repo's registry exists to prevent, and the reason
+"which build is on the rig?" cannot be answered from the rig.
+
+Fixed by comparing bytes before copying, mirroring polaris-astro-sync.sh; that asymmetry
+between the two paths is already called out in install_astro.sh's own comment as the root
+cause of this bug class, and this loop was the remaining half of it.
+
+Regression test tests/test_install_astro_reinstall_refreshes_version.py drives the REAL
+installer twice against a temp DEST (3 tests: refresh, idempotent skip, exec-bit
+preservation). Mutation-checked: neutralising the byte comparison reproduces the exact rig
+error "VERIFY FAILED ... install NOT verified: 1 file(s) differ" and fails 2 of 3. Wired
+into run_prerelease_gate.sh next to the other installer tests so it cannot be orphaned;
+test_release_gate_shipped_payload_currency.py still passes.
+
+Rig after fix: /app/astro/polaris-httpd and VERSION both MATCH the SD manifest, so boot-time
+polaris-astro-sync.sh will not revert them. Device now reports
+build_id=astro-v127k-407-reply-correlation-20261204, firmware_version=6.0.0.54.127.

@@ -123,6 +123,7 @@ done
 if [ -f "$SRC/polaris-astro.manifest" ]; then
     while IFS= read -r line; do
         set -- $line
+        exp=$1
         name=$2
         if [ -z "$name" ]; then
             continue
@@ -134,10 +135,28 @@ if [ -f "$SRC/polaris-astro.manifest" ]; then
             continue
         fi
         if [ -e "$DEST/$name" ]; then
-            # Already copied by the binary or script loops above. Re-copying is
-            # harmless but pointless, and skipping keeps the executable bits those
-            # loops set.
-            continue
+            # Skipping merely because the destination exists is what made a
+            # re-install over an existing /app/astro permanently unable to
+            # refresh VERSION: the earlier loops copy a hardcoded binary list
+            # plus *.sh, so VERSION is only ever placed by this loop, and once
+            # it existed from a previous install it was never replaced. The
+            # verification block below then compared the stale file against the
+            # new bundle's hash, printed "VERIFY FAILED: VERSION" and exited 1
+            # -- on every re-install, for every release. The device therefore
+            # kept reporting the build_id of whichever kit was installed first,
+            # which is precisely the #169 failure this registry exists to stop.
+            #
+            # Compare bytes instead, exactly as polaris-astro-sync.sh already
+            # does; that asymmetry is called out above as the root cause of this
+            # bug class, and this loop was the remaining half of it. When there
+            # is no sha256sum to compare with, keep the historical skip rather
+            # than clobbering exec bits set by the loops above.
+            if command -v sha256sum >/dev/null 2>&1; then
+                cur=$(sha256sum "$DEST/$name" 2>/dev/null | cut -d' ' -f1)
+                [ "$cur" = "$exp" ] && continue
+            else
+                continue
+            fi
         fi
         d=$(dirname "$name")
         if [ "$d" != "." ] && [ ! -d "$DEST/$d" ]; then

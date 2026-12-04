@@ -1,0 +1,8 @@
+=== device now reports ===
+build_id=astro-v127k-407-reply-correlation-20261204
+firmware_version=6.0.0.54.127
+=== both files match SD manifest (reboot-safe) ===
+  polaris-httpd: MATCH
+  VERSION: MATCH
+=== httpd still serving #407 ===
+pid=16551 hash=859831512286

@@ -439,6 +439,12 @@ PY_TESTS=(
     # A guard that is never executed protects nothing.
     tests/test_astro_kit_install_entrypoint.py
     tests/test_astro_kit_installer_behaviour.py
+    # Re-install over an existing /app/astro must refresh VERSION. Found on real
+    # hardware while deploying a kit-only build: the manifest copy loop skipped any
+    # destination that already existed, so VERSION was never replaced after the
+    # first install and verification failed on every subsequent release -- leaving
+    # the device permanently reporting the wrong build_id (#169's failure mode).
+    tests/test_install_astro_reinstall_refreshes_version.py
     tests/test_release_entrypoints.py
     # #329 apply-last contract: the .js holds the decision table, the _node.py is
     # the pytest wrapper that actually invokes it under node.
