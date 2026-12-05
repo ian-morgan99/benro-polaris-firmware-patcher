@@ -140,19 +140,30 @@ was indistinguishable from any other `-8`; proving it took a hand-fired request.
 that self-reporting in Clog. The rig's `.127` kit build pins `a7e9fc38b` and so does **not** carry
 it — a v128 build from the Documents clone would.
 
-**v128 is now offline-package-qualified.** `./tests/run_prerelease_gate.sh --build
-out/astro-v128-reply-correlation-20261203/FwPkt --libgphoto2-src
-/home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2` → **34 passed / 0 failed / 1 skipped**
-(ARM emulation, needs `--arm-harness-src`). Its `ptp2.so` carries both #405 call-site tags and its
-`polaris-httpd` carries the #407 reply ring, so one v128 flash delivers both fixes — #405 cannot
-arrive via a kit install because the `.127` kit ships no `ptp2.so` at all. Still outstanding: the
-device install-hash checks and the physical Benro Connect / Manual / Bulb regression are separate
-mandatory gates, and #393 means a fresh flash needs two passes. Note the argument shape: `--build`
-takes `<candidate>/FwPkt`, not the candidate directory (gate header line 13). Passing the directory
-used to pass the existence test and then fail five package checks at once, which read as an
-unshippable candidate that was actually fine — `check_build_shape()` now rejects it once with the
-correct argument named, guarded by `tests/test_gate_build_shape.py`. Full measurements, three-way
-verification and a retraction of two wrong conclusions I drew from those RED runs:
+**v128 is fully qualified offline: 35 passed / 0 failed / 0 skipped.**
+
+```
+./tests/run_prerelease_gate.sh --build out/astro-v128-reply-correlation-20261203/FwPkt \
+    --libgphoto2-src /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 \
+    --arm-harness-src /home/ian/Documents/VSCodeProjects/BenroHardwareValidator/benro-polaris-test-harness/src
+```
+
+The harness was already on disk and its emulator is pure Python (`polaris_harness/arm_emulator`, no
+qemu) — I had recorded ARM emulation as an operator action item when it was only unlocated. It
+confirms v128's `pgphoto.stage2ondisk` sha256 matches `install-manifest.json`, with 265 relocations
+resolved and 0 unresolved, but the tool itself states this "proves load, relocation and bounded
+execution only. It does NOT qualify the candidate" — no PTP, no shutter closure, no UBIFS layout,
+no Wi-Fi/AP. Supervised physical K-1 II / K-3 III testing remains required.
+
+Its `ptp2.so` carries both #405 call-site tags and its `polaris-httpd` carries the #407 reply ring,
+so one v128 flash delivers both fixes — #405 cannot arrive via a kit install because the `.127` kit
+ships no `ptp2.so` at all. Still outstanding, and none of it is offline work: the device install-hash
+checks, the physical Benro Connect / Manual / Bulb regression, and #393's two-pass flash. Note the
+argument shape: `--build` takes `<candidate>/FwPkt`, not the candidate directory (gate header line 13).
+Passing the directory used to pass the existence test and then fail five package checks at once, which
+read as an unshippable candidate that was actually fine — `check_build_shape()` now rejects it once
+with the correct argument named, guarded by `tests/test_gate_build_shape.py`. Full measurements,
+three-way verification and a retraction of two wrong conclusions I drew from those RED runs:
 `docs/evidence/af-card-full-20261204/SUMMARY.md`.
 
 Also confirmed, after briefly getting it wrong: this file's claim that `scripts/resolve-release-inputs.sh`

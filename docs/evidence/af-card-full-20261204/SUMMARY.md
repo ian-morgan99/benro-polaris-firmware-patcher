@@ -296,3 +296,36 @@ assumed the INFO branch needed a special case) and were corrected to assert the 
 
 Deliberately NOT auto-corrected: silently retargeting which bytes get gated is how a release ends up
 describing commits that were not built.
+
+## Final offline result: 35 passed / 0 failed / 0 skipped
+
+  $ ./tests/run_prerelease_gate.sh --build out/astro-v128-reply-correlation-20261203/FwPkt \
+        --libgphoto2-src /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 \
+        --arm-harness-src /home/ian/Documents/VSCodeProjects/BenroHardwareValidator/benro-polaris-test-harness/src
+  PASS: ARM emulation of Stage-2 (loads, relocates and executes the candidate binary)
+  === Pre-release gate summary: 35 passed, 0 failed, 0 skipped ===
+
+The last skip closed itself once I looked for the harness instead of assuming it was absent. It is
+at BenroHardwareValidator/benro-polaris-test-harness/src, and the emulator is pure Python
+(polaris_harness/arm_emulator) -- no qemu needed, so nothing had to be installed. I had recorded
+"ARM emulation needs --arm-harness-src" as an operator action item; it was never missing, only
+unlocated.
+
+What the ARM check actually established for v128's pgphoto.stage2ondisk:
+  binary sha256 fcce947ff5525629 -- matches install-manifest.json (the bytes executed are the
+                                   bytes the installer promises to write)
+  entry 0x15ed8, loader pass, 100000/100000 instruction budget, 265 relocations resolved,
+  0 unresolved, 0 stub calls.
+
+What it explicitly does NOT establish -- quoting the tool rather than paraphrasing, because a green
+execution check has historically been over-read as device qualification:
+  "this proves load, relocation and bounded execution only. It does NOT qualify the candidate."
+  Not covered: shutter closure (gp_camera_exit/gp_port_close is libgphoto2 teardown, not the Bulb
+  stop), PTP protocol and physical camera behaviour, the on-boot firmware upgrade watcher
+  (SP_UpgradeCheckFw) and reboot behaviour, appfs/rootfs UBIFS layout, Wi-Fi/AP behaviour and the
+  60s wifi-auto-off timer, astro kit install / boot hook / plate solver.
+  "Supervised physical K-1 II / K-3 III testing remains required."
+
+So v128 is now fully qualified OFFLINE with nothing left to run on this host. The remaining work is
+not offline work at all: the device install-hash checks, #393's two-pass flash, and the physical
+Benro Connect / Manual / Bulb regression. No amount of gate greenness substitutes for those.
