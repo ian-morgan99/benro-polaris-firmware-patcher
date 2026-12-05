@@ -201,6 +201,17 @@ either/or). Registered in `tests/run_prerelease_gate.sh`.
 
 ## Open items entering the next session (2026-11-30)
 
+> **SUPERSEDED 2026-12-05 for the build plan.** The v122 candidate described below — "#359 +
+> #369/#389 + refusal-attribution logging", blocked on a missing `--change-summary` — is no longer the
+> next thing to build. **v128 exists, passed the pre-release gate 35/0/0 with zero skips, and is
+> published** as `firmware-packets/6.0.0.54.128--astro-v128-reply-correlation-20261203` (PrivateResearch
+> `main` `b46bdd1a6`, status `gated`), with its FwPkt SHA-256 verified identical to the gate-validated
+> artifact. It carries #405 and #407, so one flash delivers both. Do not rebuild v122 or author that
+> change summary unless you specifically want a cut that *excludes* #405/#407.
+> The two physical-access blockers below still stand, as does the rule about how to report them.
+> Current state and remaining device gates: the v128 paragraph above, and
+> `docs/evidence/af-card-full-20261204/SUMMARY.md`.
+
 Two items are blocked on **physical access**, not analysis. Report the blocker as *Polaris
 physical access/wake blocked* — never as a firmware or camera-support failure:
 
