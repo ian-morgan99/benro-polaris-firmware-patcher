@@ -329,3 +329,37 @@ execution check has historically been over-read as device qualification:
 So v128 is now fully qualified OFFLINE with nothing left to run on this host. The remaining work is
 not offline work at all: the device install-hash checks, #393's two-pass flash, and the physical
 Benro Connect / Manual / Bulb regression. No amount of gate greenness substitutes for those.
+
+## v128 published to the release ledger (status: gated)
+
+  firmware-packets/6.0.0.54.128--astro-v128-reply-correlation-20261203
+  PrivateResearch main: c385ad761 -> b46bdd1a6
+
+My earlier handoff said "flash v128," which was not actionable: the newest published packet was
+v121 from 20261128, so there was nothing to flash. Verified before publishing that all five inputs
+publish requires are present (FwPkt.zip, astro-bundle.tar.gz, release-change-manifest.json,
+RELEASE-IDENTITY.md, astro-candidate-manifest.json) and that
+`verify-candidate-identity.py --require-deployable` passes.
+
+Recorded as `--status gated`, not `published`, because the device gates have not run: rig install-hash
+checks, the Benro Connect / Manual / Bulb regression, and #393's two-pass flash. The packet README
+carries that wording verbatim so nobody reads it as hardware-qualified.
+
+Two things worth knowing about this script for next time:
+  * `--build` takes the CANDIDATE DIRECTORY here, the opposite of run_prerelease_gate.sh, which wants
+    <candidate>/FwPkt. Getting this backwards is now caught by check_build_shape() in the gate, but
+    publish still accepts either silently.
+  * It clones PrivateResearch with `--depth 1` into a temp dir. That repo holds every historical
+    firmware packet, so the clone materialises ~31 GB and takes well over ten minutes -- my first
+    attempt was killed by a 600 s timeout I imposed on it, mid-clone, and pushed nothing. Do not wrap
+    this in a short timeout.
+
+The run then failed at `git commit` with "Author identity unknown": the fresh clone inherits no
+identity, and the patcher repo's is set locally rather than globally. The staged tree survived intact
+(15 files under the correct 6.0.0.54.128-- path, HEAD matching the remote tip), so I completed the
+commit and push manually with the same agent identity my patcher commits use -- set on that clone
+only, never --global, and not the user's own identity. Verified afterwards: remote main is b46bdd1a6,
+the packet path exists in its tree, working tree clean, zero commits ahead.
+
+Disk note: / was at 97% before this and the clone pushed it to ~98%. The temp checkout has been
+removed (reclaimed ~31 GB); worth watching, since a publish that fails mid-clone leaves one behind.
