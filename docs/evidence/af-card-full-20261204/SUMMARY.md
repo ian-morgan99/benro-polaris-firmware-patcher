@@ -383,3 +383,18 @@ resolve-release-inputs.sh branch check found by grepping one idiom, and now this
 treated an absence of output as a fact about the artifact rather than about my own command. A 404 and
 an empty hash look identical if you only inspect the value, so integrity comparisons must assert the
 fetch succeeded (non-empty, expected length) before comparing.
+
+### Constraint on the proposed integrity-check follow-up (not yet built)
+
+tests/run_prerelease_gate.sh:730 fails the gate if any tests/test_*.py is absent from PY_TESTS, and
+its own guidance says "Add each to PY_TESTS above (offline-safe only) or delete the file." So a
+verify-published-integrity test that calls `gh api` cannot be registered there -- it would either
+break the offline gate or violate its offline-safe rule.
+
+Placement if built: scripts/release/verify-published-integrity.py (alongside check-arm-emulation.py
+and check-release-gates.py), invoked manually or from a device-qualification step, NOT from PY_TESTS.
+Its pure logic -- parsing the README row, asserting non-empty and 64 hex chars before comparing -- can
+go in tests/test_*.py as offline fixtures with no network calls, which satisfies the guard.
+
+Packet path is derived by publish as firmware-packets/$DISPLAY_FWVER--$ID (publish-astro-candidate.sh:71),
+so the checker should take a candidate dir and derive the ledger path rather than accept a hand-typed one.
