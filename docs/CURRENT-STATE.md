@@ -205,8 +205,9 @@ either/or). Registered in `tests/run_prerelease_gate.sh`.
 > #369/#389 + refusal-attribution logging", blocked on a missing `--change-summary` — is no longer the
 > next thing to build. **v128 exists, passed the pre-release gate 35/0/0 with zero skips, and is
 > published** as `firmware-packets/6.0.0.54.128--astro-v128-reply-correlation-20261203` (PrivateResearch
-> `main` `b46bdd1a6`, status `gated`), with its FwPkt SHA-256 verified identical to the gate-validated
-> artifact. It carries #405 and #407, so one flash delivers both. Do not rebuild v122 or author that
+> `main` `b46bdd1a6`, status `gated`), with **all six packet hashes it records** (FwPkt.zip, appfs, astro-bundle.tar.gz,
+> polaris-astro/wifi/astrometry zips, polaris-sd-package.zip) verified byte-for-byte against the local
+> v128 artifacts. It carries #405 and #407, so one flash delivers both. Do not rebuild v122 or author that
 > change summary unless you specifically want a cut that *excludes* #405/#407.
 > The two physical-access blockers below still stand, as does the rule about how to report them.
 > Current state and remaining device gates: the v128 paragraph above, and
