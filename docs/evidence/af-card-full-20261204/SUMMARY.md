@@ -398,3 +398,19 @@ go in tests/test_*.py as offline fixtures with no network calls, which satisfies
 
 Packet path is derived by publish as firmware-packets/$DISPLAY_FWVER--$ID (publish-astro-candidate.sh:71),
 so the checker should take a candidate dir and derive the ledger path rather than accept a hand-typed one.
+
+### Driver-tree claims re-verified against the live tree (2026-12-05)
+
+Re-ran the git inspection on /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 rather than
+trusting what I had written earlier in this session:
+
+  toplevel   : /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2 (single worktree)
+  branch     : main at dc2848f84, clean, tracking origin/main with no divergence
+  remotes    : origin -> ian-morgan99/libgphoto2, upstream -> gphoto/libgphoto2
+  a7e9fc38b  : PRESENT and an ancestor of main (a7e9fc38b -> dc2848f84)
+               "ptp2: correct the evidence cited in the AF gate comment"
+
+So the corrected recommendation holds: this tree can check out the v127/v128 recorded pin AND carries
+#405 at its tip. The superseded tree /home/ian/lgp-v117-src @ 276ef7437 lacks a7e9fc38b entirely, which
+is why following the old row fails or ships a driver without #405. Note origin also still carries eight
+rescue/stash-* branches and reconcile-359-369 @ 276ef7437 -- those are historical, not build inputs.
