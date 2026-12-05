@@ -471,3 +471,23 @@ path first; do not infer absence from a glob built on an assumed convention.
 
 No action needed for v128: the summary is hash-bound into the artifact (verify-candidate-identity.py:91)
 and was correct at build time. Nothing to regenerate, and it must not be edited after the fact.
+
+### Ancestry of the superseded driver tip, measured rather than asserted
+
+I wrote in prose that origin/reconcile-359-369 "shares the limitation" of lgp-v117-src because both sit
+on 276ef7437. That was an inference from a shared commit SHA, so I measured it instead:
+
+  git merge-base --is-ancestor a7e9fc38b 276ef7437   -> NO   (branch lacks the v127/v128 recorded pin)
+  git merge-base --is-ancestor dc2848f84 276ef7437   -> NO   (branch lacks #405)
+  git merge-base --is-ancestor 276ef7437 main        -> YES  (main supersedes it outright)
+  git rev-list --count 276ef7437..main               -> 11
+
+So the claim holds, and is now stated with numbers: main is 11 commits ahead of 276ef7437 and contains
+both a7e9fc38b and dc2848f84, while 276ef7437 -- whether reached as /home/ian/lgp-v117-src's checkout or
+as origin/reconcile-359-369 -- contains neither. Building from either of those produces a driver without
+#405 and cannot check out the pin v127/v128 provenance records.
+
+This is the one claim today that I verified before shipping rather than after being caught. The other
+four (gate argument shape, resolve-release-inputs branch check, published-hash MISMATCH, change-summary
+"not retained") were all asserted first and corrected afterwards, each from probing with an assumption
+instead of reading the recorded value.
