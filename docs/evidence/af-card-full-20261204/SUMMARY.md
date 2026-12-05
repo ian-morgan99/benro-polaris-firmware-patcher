@@ -491,3 +491,30 @@ This is the one claim today that I verified before shipping rather than after be
 four (gate argument shape, resolve-release-inputs branch check, published-hash MISMATCH, change-summary
 "not retained") were all asserted first and corrected afterwards, each from probing with an assumption
 instead of reading the recorded value.
+
+### Gate re-verified at HEAD after the documentation edits
+
+Nine commits landed after the 35/0/0 run that v128's publication cites, four of them rewriting
+docs/CURRENT-STATE.md. Two test suites parse that file and assert specific tokens exist
+(test_k3iii_claim_scope.py, test_pentax_config_name_regression.py:293), so the edits could have broken
+a green gate while looking like harmless prose.
+
+  python3 -m pytest tests/test_k3iii_claim_scope.py tests/test_pentax_config_name_regression.py -q
+    -> 35 passed in 0.97s
+
+  ./tests/run_prerelease_gate.sh --build out/astro-v128-reply-correlation-20261203/FwPkt \
+        --libgphoto2-src .../LibGphoto2/libgphoto2 \
+        --arm-harness-src .../benro-polaris-test-harness/src
+    -> EXIT=0, 35 passed / 0 failed / 0 skipped, GATE: GREEN
+
+So the claim v128's ledger entry rests on still holds at this HEAD. Note the gate does NOT parse
+CURRENT-STATE.md itself -- line 1388 mentions it only in a comment; the #405 check reads
+camlibs/ptp2/config.c. The doc-parsing assertions live in the python suites, which run inside the gate.
+
+Sixth false alarm from my own tooling: I launched the gate with `setsid ... &`, saw bash report
+"Done", read the log, found only its header line and zero PASS entries, and concluded the gate had
+exited early without running checks. setsid detaches the child, so "Done" referred to the job wrapper
+while the real gate was still writing. Re-running in the foreground gave EXIT=0 and the full 35. Same
+shape as the other five: reading an absence of output as a fact about the thing instead of about how I
+invoked it. For detached runs, poll for the sentinel line (^GATE:) rather than trusting job status or
+line counts.
