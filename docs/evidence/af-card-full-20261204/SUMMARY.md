@@ -414,3 +414,35 @@ So the corrected recommendation holds: this tree can check out the v127/v128 rec
 #405 at its tip. The superseded tree /home/ian/lgp-v117-src @ 276ef7437 lacks a7e9fc38b entirely, which
 is why following the old row fails or ships a driver without #405. Note origin also still carries eight
 rescue/stash-* branches and reconcile-359-369 @ 276ef7437 -- those are historical, not build inputs.
+
+### Whole-packet integrity verification (not just FwPkt.zip)
+
+My earlier "integrity verified" claim covered only FwPkt.zip. Re-checked every hash the published
+README records, against artifacts inside out/astro-v128-reply-correlation-20261203 only:
+
+  MATCH  FwPkt.zip                  sha256 b917753b4c452cb9…   (the gate-validated artifact)
+  MATCH  appfs MD5                  3d4ae7a94587213cbe6914136788292d -- extracted from inside the
+                                    published FwPkt.zip (FwPkt/camera/appfs.ubifs, 64487424 bytes)
+  MATCH  astro-bundle.tar.gz        md5   abf2096ab5c75f76818d36e06dc3888c
+  MATCH  polaris-astro.zip          sha256 b525dc990389205b4376620ebdab477c…
+  MATCH  polaris-wifi.zip           sha256 39bf23ac075c5d4798b73c5f499b755f…
+  MATCH  astrometry-indexes.zip     sha256 df3d6a47c5fcd340fc247fbce1b4df5d…
+  MATCH  polaris-sd-package.zip     sha256 edaa2f24d006c1625de6875d5b072429…
+
+All 15 published files are non-zero size. So the packet an operator downloads is byte-for-byte the
+build the gate passed -- including the astro kit and astrometry indexes, not just the firmware image.
+
+Three false alarms I produced on the way to that verdict, all from my own tooling rather than the
+artifacts -- worth recording because each looked like a real finding:
+  * A sed pipeline captured a literal "| " prefix into the recorded hash, so identical values printed
+    as DIFFER. Caught by reading the actual output instead of trusting the label.
+  * Labels carry the algorithm suffix ("astro-bundle.tar.gz MD5"), so exact-key lookups found nothing
+    and reported 6 SKIPs with a bogus "INVESTIGATE" verdict.
+  * A recursive glob over out/** indexed every candidate directory and setdefault() picked v126's files,
+    comparing published v128 hashes against a DIFFERENT BUILD and reporting five mismatches. This is the
+    dangerous one: it would have been entirely plausible to conclude the publish was corrupted. Scoped
+    the index to the single candidate directory instead.
+
+Lesson, same shape as the earlier 404: a verification script that cannot distinguish "no match" from
+"did not look" will happily report a confident wrong answer. Assert the lookup succeeded and the hash
+lengths agree before comparing, and scope artifact indexes to one build directory.
