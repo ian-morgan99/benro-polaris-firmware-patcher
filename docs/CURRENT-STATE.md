@@ -157,8 +157,17 @@ no Wi-Fi/AP. Supervised physical K-1 II / K-3 III testing remains required.
 
 Its `ptp2.so` carries both #405 call-site tags and its `polaris-httpd` carries the #407 reply ring,
 so one v128 flash delivers both fixes — #405 cannot arrive via a kit install because the `.127` kit
-ships no `ptp2.so` at all. Still outstanding, and none of it is offline work: the device install-hash
-checks, the physical Benro Connect / Manual / Bulb regression, and #393's two-pass flash. Note the
+ships no `ptp2.so` at all.
+
+**v128 is published and therefore flashable:** `firmware-packets/6.0.0.54.128--astro-v128-reply-correlation-20261203`,
+PrivateResearch `main` `c385ad761 → b46bdd1a6`, recorded `--status gated` (not `published`) because the
+device gates have not run. Before this the newest packet was v121, so "flash v128" was not actionable.
+Note `publish-astro-candidate.sh` takes the candidate **directory** for `--build` — the opposite of the
+gate — and its `--depth 1` clone materialises ~31 GB over ten minutes; do not wrap it in a short timeout,
+and expect no git identity in the fresh clone.
+
+Still outstanding, and none of it is offline work: the device install-hash checks, the physical Benro
+Connect / Manual / Bulb regression, and #393's two-pass flash. Note the
 argument shape: `--build` takes `<candidate>/FwPkt`, not the candidate directory (gate header line 13).
 Passing the directory used to pass the existence test and then fail five package checks at once, which
 read as an unshippable candidate that was actually fine — `check_build_shape()` now rejects it once
