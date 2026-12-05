@@ -446,3 +446,28 @@ artifacts -- worth recording because each looked like a real finding:
 Lesson, same shape as the earlier 404: a verification script that cannot distinguish "no match" from
 "did not look" will happily report a confident wrong answer. Assert the lookup succeeded and the hash
 lengths agree before comparing, and scope artifact indexes to one build directory.
+
+### Readiness table's "--change-summary MISSING" was stale (and my first check of it was wrong)
+
+The 2026-11-30 readiness table still says --change-summary is MISSING and directs the reader to author
+one. Verified today: build-astro-candidate.sh:54-55 does hard-require it (die if absent), yet v126/v127/v128
+all built -- so a summary must have been supplied. It was:
+
+  docs/release-summaries/astro-v126-af-attribution-20261203.json      sha matches manifest  tracked
+  docs/release-summaries/astro-v127-gate-fairness-20261203.json       sha matches manifest  tracked
+  docs/release-summaries/astro-v128-reply-correlation-20261203.json   sha matches manifest  tracked
+
+Each candidate's release-change-manifest.json records artifact.change_summary_path and
+artifact.change_summary_sha256; all three recomputed hashes match, and the files are tracked in git.
+The old docs/release-change-summary-v*.json series simply stops at v125 -- a path-convention change
+(docs/release-summaries/<candidate-id>.json), not missing work. Row corrected to READY.
+
+My first pass at this was itself wrong: I ran `ls docs/release-change-summary-v12[6-9]*` and, finding
+nothing, concluded the input summary "was not retained on disk". The manifest had already told me the
+real path (artifact.change_summary_path) and I had not read it before searching. Fourth false alarm of
+the session from my own tooling rather than the artifacts -- same shape as the 404-vs-empty-hash, the
+sed prefix leak, and the out/** glob that indexed v126's files while checking v128. Read the recorded
+path first; do not infer absence from a glob built on an assumed convention.
+
+No action needed for v128: the summary is hash-bound into the artifact (verify-candidate-identity.py:91)
+and was correct at build time. Nothing to regenerate, and it must not be edited after the fact.

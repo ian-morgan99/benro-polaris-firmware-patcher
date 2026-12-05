@@ -236,7 +236,7 @@ assuming, which corrected an earlier claim here that it was "buildable today, aw
 | `--display-fwver` | READY — **`6.0.0.54.122`**, from `verify_display_fwver_monotonic.py --next`. Do not hand-pick one: the monotonic guard runs at build time against `docs/RELEASE-VERSION-STATE.md` |
 | `--catalog-package` | READY — `out/gaia-dr3-g10` |
 | `--camera-baseline` | READY — `397320411a1355f06d21233435e144d24efc4207` (the v121 baseline) |
-| `--change-summary` | **MISSING** — mandatory valid JSON; `docs/release-change-summary-*.json` runs v92..v119 with no entry for this cut. Schema and a ready-to-run command are in `build-readiness-v122.md` |
+| `--change-summary` | **READY — and the naming in this row was wrong.** Current summaries live at `docs/release-summaries/<candidate-id>.json`, not `docs/release-change-summary-v*.json`. Verified 2026-12-05: v126/v127/v128 all exist there, are tracked in git, and their SHA-256 matches `artifact.change_summary_sha256` in each candidate's `release-change-manifest.json`. The old `docs/release-change-summary-v*.json` series stops at v125 — that is a path-convention change, not missing work. Do not author a new summary for an existing candidate: the file is hash-bound into the artifact (`verify-candidate-identity.py:91`) and cannot be edited after the fact |
 
 The change summary ships with the candidate, so author it from the recorded findings rather than
 inventing it silently. Nothing is flashed or installed without explicit approval, and #393 means a
