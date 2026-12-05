@@ -363,3 +363,23 @@ the packet path exists in its tree, working tree clean, zero commits ahead.
 
 Disk note: / was at 97% before this and the clone pushed it to ~98%. The temp checkout has been
 removed (reclaimed ~31 GB); worth watching, since a publish that fails mid-clone leaves one behind.
+
+### Post-publish integrity check (and a false alarm I raised)
+
+Fetched the published README from the pushed commit via `gh api` and compared its recorded
+FwPkt SHA-256 against the local artifact the gate validated:
+
+  recorded (ledger b46bdd1a6): b917753b4c452cb9295bf20039732341ddfa952735e1947a6a795175591f868b
+  local   (gate-validated):    b917753b4c452cb9295bf20039732341ddfa952735e1947a6a795175591f868b
+  -> MATCH: the bytes an operator will flash are the bytes the gate checked.
+
+I first reported this as "MISMATCH - do not flash". That was wrong and nearly blocked a correct
+flash. raw.githubusercontent.com returns 404 for this repo because it is private, so my curl produced
+an empty string; I compared that empty string to a real hash and read the difference as a mismatch
+instead of noticing the fetch had failed. `gh api` with an authenticated session returns it fine.
+
+Third instance of the same mistake this session -- the gate's --build argument shape, the
+resolve-release-inputs.sh branch check found by grepping one idiom, and now this. In every case I
+treated an absence of output as a fact about the artifact rather than about my own command. A 404 and
+an empty hash look identical if you only inspect the value, so integrity comparisons must assert the
+fetch succeeded (non-empty, expected length) before comparing.
