@@ -3778,6 +3778,51 @@ state**, not as working and not as broken. The system 2.5.31 driver cannot be us
 as a control here — it returns `-6 Unsupported operation` for this body, so it
 never reaches the transfer that fails.
 
+### Correction: most of that "flakiness" was my harness, not the camera
+
+Re-tested later without a re-plug, and the earlier diagnosis was wrong in its
+majority. Two separate things were being counted as one symptom.
+
+**The dominant failure was mine.** A stale `capture_preview.jpg` left in the
+working directory makes gphoto2 prompt `File capture_preview.jpg exists. Overwrite?
+[y|n]`. Every invocation had stdin redirected from `/dev/null`, so the prompt read
+EOF and gphoto2 exited `-1 Unspecified error` — while the driver had already
+succeeded:
+
+    Pentax preview stage get-frame returned 0x2001 (83456 bytes, 1 attempts, 14 ms)
+    File capture_preview.jpg exists. Overwrite? [y|n] *** Error (-1: ...) ***
+
+The frame arrived in 14 ms; only the save failed. The original "failed three times,
+succeeded once unaided, failed three more times" pattern is exactly this — the one
+unaided success was the run before a file existed on disk. Adding
+`--force-overwrite` (or clearing cwd) removes it entirely. Any scripted `gphoto2`
+run with stdin closed needs `--force-overwrite`, or it will report failure on a
+successful capture.
+
+**A smaller genuine failure remains, and it is now characterized.** Over 18
+correctly-invoked attempts: **16 succeeded, 2 failed (~89%)**. Success is
+`start-PC-LV → 0x2001`, `get-frame → 0x2001` with 73–83 KB in 14–30 ms on the first
+try. Each failure was:
+
+    Pentax preview stage get-frame returned 0xa008 (0 bytes, 30 attempts, 1218 ms)
+    Pentax preview stage restore-after-frame returned 0x2001
+
+So it is not a transport fault this time — no `LIBUSB_TRANSFER_ERROR` at all. The
+camera simply does not produce a frame within the driver's 30 retries (~1.2 s), and
+returns `0xa008`. The important part is what happens next: `restore-after-frame`
+returns OK and the body settles back to `state=0`, `shooting=no`, with every read
+path still working. Recovery from the failure is clean; the failure itself is a
+camera-side "no frame available" response, not a driver defect and not link damage.
+
+Images are valid: 1080x720 RGB, decodes in PIL, SOI `ffd8` / EOI `ffd9`.
+
+Revised state for this body: **preview works, ~89% over 18 attempts, with clean
+recovery on the residual failure.** The earlier "partially exercised and flaky
+under this session's USB state" understated it — that verdict was built mostly on a
+prompt my harness could not answer. A re-plug is still worth doing to see whether
+the `0xa008` rate changes, but it is no longer needed to establish that the capture
+path functions.
+
 ### Side effect worth knowing before any AF test
 
 Driving AF mutates the body's autofocus setting: after `--set-config
@@ -3824,8 +3869,13 @@ attempt using index 0 reported success and silently did nothing, which is how a
   step catches this class of defect. Skip paths were exercised separately (no
   `--libgphoto2-src`, `--skip-libgphoto2-build`, meson/ninja absent from PATH) and
   all three report SKIP rather than passing silently.
-- `--capture-preview` is flaky in this session's USB state (3 fails, 1 unaided
-  success, then 3 more fails, all at the transport layer). Needs a clean re-plug
-  or power cycle to separate "body/link needs reset" from "our capture path has a
-  bug". Neither conclusion is recorded.
+- `--capture-preview` **works**: 16/18 over correctly-invoked attempts (~89%),
+  valid 1080x720 JPEGs, clean recovery on the two failures (`get-frame` returns
+  `0xa008` after 30 retries, then `restore-after-frame` returns OK and the body
+  settles to `state=0`). The earlier "flaky, all at the transport layer" report
+  conflated two things: the `-1` failures were my harness hitting gphoto2's
+  `Overwrite? [y|n]` prompt with stdin closed, and only the post-abort sequence
+  genuinely showed `LIBUSB_TRANSFER_ERROR`. See the correction above. A re-plug
+  would still be useful to see whether the `0xa008` rate changes, but it is no
+  longer needed to establish that the capture path functions.
 - Polaris remains unreachable; K-1 II and the hub-path L0 remain **untested**, not failed.
