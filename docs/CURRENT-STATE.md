@@ -3506,9 +3506,101 @@ cases covering both the opt-in path and those refusals.
 
 Topology as observed, not as assumed: `lsusb` shows `25fb:0189 PENTAX K-3 Mark III`
 on this PC in PTP/MTP mode (`bInterfaceClass 6 / SubClass 1 / Protocol 1`).
-Polaris at `192.168.1.127` still does not answer ping and SSH times out, so the
-K-1 II on it is **unreachable — an access condition, not a capability result**.
-Everything below is a PC-lane result and does **not** qualify the Polaris lane.
+
+### Correction: Polaris was reachable the whole time — I pinged the wrong address
+
+An earlier entry in this section said "Polaris at `192.168.1.127` still does not
+answer ping and SSH times out, so the K-1 II on it is unreachable." **That was
+wrong, and the error was mine, not the rig's.** `192.168.1.127` is not Polaris.
+The repo documents Polaris as `root@192.168.0.1` on its own AP (`48:E7:DA` BSSID
+prefix), and this host has a wifi address on exactly that subnet:
+
+    ssh root@192.168.0.1  ->  UP, armv7l, FwVer:6.0.0.54.127;date:2026.12.03
+                              Bus 001 Device 003: ID 25fb:0183  PENTAX K-1 Mark II
+
+`ip route get 192.168.1.127` resolves it via the *default gateway* — a different
+network entirely — which is why it timed out rather than refusing. A host that is
+absent from a routable-but-unrelated subnet and a host that is down look identical
+from ping alone. Before concluding "unreachable", check the address the repo
+actually documents (`grep` for it) and the ARP table, not a remembered IP.
+
+### What is actually deployed on Polaris — v128 has never run there
+
+The device is on build **.127**, not .128, and its driver is provably not the
+v128 one:
+
+| Artifact | sha256 | `pentax-storage` strings |
+|---|---|---|
+| v128 candidate `stage2-ondisk/.../ptp2.so` | `2d753714…` — **matches `install-manifest.json`** | 5 |
+| Device `/app/lib/stage2/libgphoto2/2.5.34/ptp2.so` | `6ac8f8bd…` | **0** |
+
+Both files are exactly 1211260 bytes, so size alone would have hidden this. The
+device driver does carry `boundary=camlib-enter` (1) and `autofocusdrive` (2), so
+it is a patched build — just not one containing #405. Consequence stated plainly:
+**#405 has never executed on real hardware.** The earlier claim in this document
+that "the shipped v128 candidate contains the #405 strings" is true of the
+*candidate*, and was re-verified here — but it says nothing about the device,
+which is running something older.
+
+### Hub-path L0 topology confirmed present, but not exercised
+
+`lsusb -t` on the device shows the K-1 II behind a hub:
+
+    1-1  1a40:0101 USB2.0 HUB          <- camera hangs off this
+    usb1 1d6b:0002 xHCI Host Controller
+
+So the L0 hub scenario is genuinely live on this rig. It remains **untested**, and
+the reason is not a driver defect: `pgphoto.stage2ondisk` (PID 2622) holds
+`/dev/bus/usb/001/003`, so an outside `gphoto2` sees an empty `--auto-detect`
+table. That is contention with the running astro pipeline, and killing it to get a
+clean read was not done — it would interrupt a live session. A `-105 Unknown model`
+from my own call was a wrong model string on my side, not a device fault.
+
+### SD card corruption on Polaris, unrelated to any driver change
+
+`dmesg` on the device is **entirely** FAT errors — first and last lines alike —
+1364 occurrences of:
+
+    FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+
+`/app/sd` is still writable (a probe file was created and removed cleanly), so the
+volume is not read-only, but a cluster map pointing past EOF on the card that holds
+astro output is a plausible independent cause of capture/transfer failures, and
+would sit underneath any driver-level diagnosis. Not investigated further here.
+
+Also noted: the device clock reads `Fri May 9 17:57 UTC 2025` while files are dated
+Dec 2026 and `/proc/uptime` is ~3.3 h. RTC is unset, so any timestamp correlation
+against a Clog on this device is unreliable unless the log carries its own clock.
+
+### The offline gate's closing message names an installer that is hard-blocked
+
+The GREEN summary ends by directing the reader to "the mandatory device install
+hash checks (`scripts/o-v17a-autonomous-install.sh` verify phase against the
+immutable `install-manifest.json`)" — line 1705 of `tests/run_prerelease_gate.sh`.
+Running exactly that is refused:
+
+    ERROR: o-v17a-autonomous-install.sh is DEPRECATED and hard-blocked (issue #398).
+           It stages FwPkt.zip only; the on-boot watcher reads the extracted
+           /app/sd/FwPkt/ tree, so this path installs nothing while looking fine (#58).
+    VERIFY exit=65
+
+So the gate's own instructions for the next mandatory step cannot be followed as
+written. Its `--verify-only` mode is genuinely read-only — the dispatch calls only
+`phase_verify`, which reads `/app/FwVer` and compares digests, with no reboot or
+staging — but it sits behind a block that exists precisely because that script's
+*install* path was silently a no-op. No supported alternative offers the same
+read-only digest comparison: `scripts/release/release-fwpkt.sh` is a full installer
+(25 reboot references), and `scripts/verify-candidate-identity.py` contains zero
+SSH calls, so it verifies a local candidate, never the live device. Closing this
+needs either a standalone read-only device verifier or a corrected gate message
+naming one; not done here.
+
+Consequence for v128: it is **published and offline-qualified but not installed**.
+The device digest comparison that would have caught this is the very check the gate
+tells you to run through a blocked script.
+
+Everything below in this section is a PC-lane result and does **not** qualify the
+Polaris lane.
 
 ### First real-hardware exercise of our driver on a K-3 III
 
