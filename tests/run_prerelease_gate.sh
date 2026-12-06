@@ -21,6 +21,9 @@
 #   ./tests/run_prerelease_gate.sh --require-arm-emulation \
 #       --arm-harness-src /path/to/benro-polaris-test-harness/src
 #   ./tests/run_prerelease_gate.sh --require-bulb-cancel-return
+#   ./tests/run_prerelease_gate.sh --libgphoto2-src /path/to/libgphoto2 \
+#       # also compiles and runs the driver's own unit tests (on by default;
+#       # --skip-libgphoto2-build to opt out)
 #
 # --require-bulb-cancel-return turns the issue #251 cancellation-return
 # diagnostic from a SKIP into a FAIL when its prerequisites are missing. It is
@@ -73,6 +76,10 @@ REQUIRE_BULB_CANCEL_RETURN=0
 BULB_ARGS=()
 REQUIRE_ARM_EMULATION=0
 ARM_HARNESS_SRC="${POLARIS_HARNESS_SRC:-}"
+# Default ON whenever --libgphoto2-src is supplied: the gate's other libgphoto2
+# checks read source text only, so a tree that does not compile can pass them all.
+# See check_libgphoto2_build below. Opt out with --skip-libgphoto2-build.
+REQUIRE_LGP_BUILD=1
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -90,6 +97,8 @@ while [ $# -gt 0 ]; do
         --expected-build-dir) EXPECTED_BUILD_DIR="${2:?}"; shift 2 ;;
         --require-bulb-cancel-return) REQUIRE_BULB_CANCEL_RETURN=1; shift ;;
         --require-arm-emulation) REQUIRE_ARM_EMULATION=1; shift ;;
+        --require-libgphoto2-build) REQUIRE_LGP_BUILD=1; shift ;;
+        --skip-libgphoto2-build) REQUIRE_LGP_BUILD=0; shift ;;
         --arm-harness-src) ARM_HARNESS_SRC="${2:?}"; shift 2 ;;
         --device-libs)  DEVICE_LIBS="${2:?}"; shift 2 ;;
         --libgphoto2-src) LIBGPHOTO2_SRC="${2:?}"; shift 2 ;;
@@ -1414,6 +1423,99 @@ check_libgphoto2_storefull_reporting() {
     fi
 }
 check_libgphoto2_storefull_reporting
+
+# --- compile-and-run the driver's own unit tests
+#
+# Every other libgphoto2 check in this gate reads source TEXT; none of them
+# compiles anything (grep -c 'meson setup|meson compile|ninja' on this file
+# returned 0 on 2026-12-06). That is not theoretical: on that date this gate
+# reported GREEN -- 26 passed, 0 failed, including the #405, #369/#389 and #359
+# checks -- against a tree that ninja refused to build an hour earlier.
+# pentax-utils.h was not self-contained after dc2848f84 (#405), and four
+# standalone test targets could not link the ptp_getstorageids/
+# ptp_getstorageinfo calls that same commit added. A green gate proved "the
+# strings are still present", not "the driver builds".
+#
+# This check does what the others do not: configure, compile, and run. Flags
+# match scripts/build-host-driver-prefix.sh so the tree is exercised the way a
+# release prefix build would be, plus -Dpentax_research_capture=true because the
+# capture path is #ifndef'd out without it -- a driver built without that flag
+# returns -6 on every capture and has previously been misread as a camera defect.
+#
+# On by default whenever --libgphoto2-src is supplied: a check that only runs
+# when someone remembers to ask for it is the exact failure mode #369/#389
+# recorded for the AF check.
+check_libgphoto2_build() {
+    if [ -z "$LIBGPHOTO2_SRC" ] || [ ! -d "$LIBGPHOTO2_SRC" ]; then
+        skp "libgphoto2 compile + unit tests (no --libgphoto2-src supplied)"
+        return 0
+    fi
+    if [ "$REQUIRE_LGP_BUILD" != "1" ]; then
+        skp "libgphoto2 compile + unit tests (--skip-libgphoto2-build)"
+        return 0
+    fi
+    local missing=""
+    for t in meson ninja; do
+        command -v "$t" >/dev/null 2>&1 || missing="$missing $t"
+    done
+    if [ -n "$missing" ]; then
+        skp "libgphoto2 compile + unit tests (not installed:$missing)"
+        return 0
+    fi
+
+    # Out of tree so the source checkout is never dirtied: the release path
+    # refuses to build from a dirty tree, and build artefacts left behind here
+    # would break it.
+    local bdir="${TMPDIR:-/tmp}/polaris-gate-lgp-build"
+    local log="$bdir.gate.log"
+    rm -rf "$bdir" "$log"
+
+    if ! meson setup "$bdir" "$LIBGPHOTO2_SRC" --libdir=lib \
+            --wrap-mode=nodownload -Dcamlibs=ptp2,directory \
+            -Diolibs=libusb1,disk -Ddocs=false \
+            -Dpentax_research_capture=true >"$log" 2>&1; then
+        bad "libgphoto2 compile + unit tests (meson setup failed)"
+        tail -15 "$log" | sed 's/^/    /' >&2
+        rm -rf "$bdir" "$log"
+        return 0
+    fi
+    if ! meson compile -C "$bdir" >>"$log" 2>&1; then
+        bad "libgphoto2 compile + unit tests (compile failed -- the source-text checks above can all pass on a tree that does not build)"
+        grep -E "error:|FAILED:|undefined reference" "$log" | head -8 | sed 's/^/    /' >&2
+        rm -rf "$bdir" "$log"
+        return 0
+    fi
+
+    # The shipped capture path must be compiled in, not #ifndef'd out. Same
+    # assertion build-host-driver-prefix.sh makes, restated so this gate cannot
+    # go green on a driver that returns -6 on every capture.
+    local ptp2="$bdir/camlibs/ptp2/ptp2.so"
+    if [ ! -f "$ptp2" ]; then
+        bad "libgphoto2 compile + unit tests (compile succeeded but no ptp2.so was produced)"
+        rm -rf "$bdir" "$log"
+        return 0
+    fi
+    if [ "$(grep -ac 'boundary=camlib-enter' "$ptp2")" != "1" ]; then
+        bad "libgphoto2 compile + unit tests (ptp2.so has no Pentax capture path; pentax_research_capture did not take)"
+        rm -rf "$bdir" "$log"
+        return 0
+    fi
+
+    # --no-suite no-ci matches scripts/build-release-candidate.sh: test-gp-port
+    # needs a serial DTR/CTS fixture this host does not have.
+    local tout=()
+    command -v timeout >/dev/null 2>&1 && tout=(timeout 900)
+    if "${tout[@]}" meson test -C "$bdir" --no-suite no-ci >>"$log" 2>&1; then
+        ok "libgphoto2 compile + unit tests ($(grep -E '^Ok:' "$log" | tail -1 | tr -d ' ') $(grep -E '^Fail:' "$log" | tail -1 | tr -d ' '), capture path present)"
+    else
+        bad "libgphoto2 compile + unit tests (meson test failed)"
+        grep -E "(FAIL|TIMEOUT|CRASH)" "$log" | head -8 | sed 's/^/    /' >&2
+        rm -rf "$bdir" "$log"
+        return 0
+    fi
+    rm -rf "$bdir" "$log"
+}
+check_libgphoto2_build
 
 # --- issue #251: exact-binary cancellation-return diagnostic
 # The dispatcher retargets capture_image_with_Bulb's GP_ERROR_CANCEL branch onto

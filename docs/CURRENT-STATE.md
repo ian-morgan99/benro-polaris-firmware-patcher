@@ -3608,16 +3608,32 @@ attempt using index 0 reported success and silently did nothing, which is how a
 - The astro release path never compiles the libgphoto2 tree at all, so driver
   build breakage cannot be caught there. `3be535f61` is a descendant of the v128
   pin, so a future candidate can carry these fixes.
-- **The pre-release gate cannot see driver build breakage, and this is now proven
-  rather than inferred.** `./tests/run_prerelease_gate.sh --libgphoto2-src <tree>`
-  reported **GREEN: 26 passed, 0 failed** — including `#405`, `#369/#389` and
-  `#359` — on the *same tree that `ninja` refused to build an hour earlier*.
-  `grep -c 'meson setup|meson compile|ninja' tests/run_prerelease_gate.sh` returns
-  **0**: the gate never compiles anything, and its `#405` check reads
-  `camlibs/ptp2/config.c` as text. A green gate therefore means "the source still
-  contains the expected strings", not "the driver builds". Closing this needs a
-  compile-and-run step for the libgphoto2 targets inside the gate, which is not
-  done here.
+- **The pre-release gate could not see driver build breakage — now closed.**
+  `./tests/run_prerelease_gate.sh --libgphoto2-src <tree>` reported **GREEN: 26
+  passed, 0 failed** — including `#405`, `#369/#389` and `#359` — on the *same
+  tree that `ninja` refused to build an hour earlier*.
+  `grep -c 'meson setup|meson compile|ninja' tests/run_prerelease_gate.sh` returned
+  **0**: it never compiled anything, and its `#405` check reads
+  `camlibs/ptp2/config.c` as text. A green gate meant "the source still contains
+  the expected strings", not "the driver builds".
+
+  Fixed by adding `check_libgphoto2_build`, which configures, compiles and runs
+  the driver's own suite with the release flags plus `-Dpentax_research_capture=true`,
+  then asserts `ptp2.so` exists and carries exactly one `boundary=camlib-enter`
+  marker. **On by default** whenever `--libgphoto2-src` is supplied, because a check
+  that only runs when remembered is the exact failure mode #369/#389 recorded for
+  the AF check; opt out with `--skip-libgphoto2-build`.
+
+  Both directions measured, not assumed:
+  - fixed tree → `PASS: libgphoto2 compile + unit tests (Ok:34 Fail:0, capture path present)`, gate **27 passed, 0 failed**
+  - pre-fix tree (`git archive dc2848f84`) → gate **exit 1**, `GATE: RED`, naming
+    `pentax-utils.h:708:33: error: unknown type name 'PTPParams'`
+
+  The negative run is the important one: on that broken tree **26 checks still
+  passed** — every source-text check, including `#405` itself — so only the new
+  step catches this class of defect. Skip paths were exercised separately (no
+  `--libgphoto2-src`, `--skip-libgphoto2-build`, meson/ninja absent from PATH) and
+  all three report SKIP rather than passing silently.
 - `--capture-preview` is flaky in this session's USB state (3 fails, 1 unaided
   success, then 3 more fails, all at the transport layer). Needs a clean re-plug
   or power cycle to separate "body/link needs reset" from "our capture path has a
