@@ -386,6 +386,19 @@ PY_TESTS=(
     # time" instead of asserting unsupported/unconnectable, and power being reported
     # unobservable rather than absent. Mutation-tested against the script itself.
     tests/test_k3iii_hub_evidence_harness.py
+    # scripts/verify-device-install.py is the only read-only way to answer "what is
+    # actually installed on the device". The gate's own closing message used to send
+    # the reader to o-v17a-autonomous-install.sh, which is hard-blocked (#398) because
+    # its install path stages FwPkt.zip while the on-boot watcher reads the extracted
+    # tree -- it installs nothing while looking fine (#58). These tests pin the
+    # verifier's exit codes (0/3/4/5, never a default success) and, most importantly,
+    # its read-only guard: an AST walk asserting every ssh_run() call site passes a
+    # literal command whose verb is cat/sha256sum/sed. Writing it surfaced three ways
+    # that guard would have been silently inert -- ast.Name carries the identifier in
+    # .id not .name, the command is args[1] not args[0], and a substring check for text
+    # that also appears in its own caller -- so five mutations must be detected here.
+    # Offline-safe: fake ssh on PATH, no device, no network, 0.5 s.
+    tests/test_verify_device_install.py
     tests/test_canary_bulb.py
     tests/test_canary_two_shot.py
     tests/test_pentax_bulb_variations.py

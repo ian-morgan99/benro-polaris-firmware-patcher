@@ -193,8 +193,13 @@ def test_unreachable_device_is_not_verified(tmp_path):
         "files": [{"path": "/app/FwVer", "sha256": "0" * 64, "size": 36}],
     }))
     # Port 1 on localhost refuses immediately; no real device is contacted.
+    # --known-hosts points at a throwaway file: the verifier uses
+    # StrictHostKeyChecking=accept-new, so on a host where sshd *is* listening on
+    # 22 the default path would append a key to ~/.ssh/known_hosts. A test must not
+    # mutate the developer's ssh state.
+    kh = tmp_path / "known_hosts"
     r = run(["--manifest", str(bad), "--host", "127.0.0.1", "--ssh-user", "nobody",
-             "--timeout", "5"])
+             "--timeout", "5", "--known-hosts", str(kh)])
     assert r.returncode == 3, f"expected unreachable(3), got {r.returncode}\n{r.stdout}{r.stderr}"
     assert "not-installed (unreachable)" in r.stdout
     assert "VERDICT: verified" not in r.stdout
@@ -248,6 +253,38 @@ def test_digest_mismatch_is_not_verified(tmp_path, monkeypatch):
     assert r.returncode == 5, f"expected not-installed(5), got {r.returncode}\n{r.stdout}{r.stderr}"
     assert "MISMATCH" in r.stdout
     assert "VERDICT: verified" not in r.stdout
+
+
+def test_fake_ssh_is_used_not_the_real_one(tmp_path):
+    """Guard the fixtures themselves.
+
+    Every verdict test above drives a fake `ssh` placed first on PATH. If that shim
+    were ever ignored, those tests would talk to a real host and either hang or,
+    worse, pass for the wrong reason -- which is exactly how a device check ends up
+    asserting nothing while reporting success.
+    """
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    marker = tmp_path / "fake-ssh-was-invoked"
+    (fake_bin / "ssh").write_text(f"#!/bin/sh\ntouch {marker}\nexit 0\n")
+    (fake_bin / "ssh").chmod(0o755)
+
+    manifest = tmp_path / "install-manifest.json"
+    manifest.write_text(json.dumps({
+        "schema": 1,
+        "candidate": "v-test",
+        "fwver_content": "FwVer:6.0.0.54.128;date:2026.12.03;",
+        "stage2_mandatory": True,
+        "files": [{"path": "/app/FwVer", "sha256": "a" * 64, "size": 36}],
+    }))
+
+    env = dict(os.environ, PATH=f"{fake_bin}{os.pathsep}{os.environ['PATH']}")
+    subprocess.run(
+        [sys.executable, str(VERIFIER), "--host", "192.0.2.1", "--manifest",
+         str(manifest)],
+        capture_output=True, text=True, timeout=60, env=env,
+    )
+    assert marker.exists(), "the fake ssh was never invoked -- fixture is inert"
 
 
 def test_all_matching_is_verified(tmp_path):
