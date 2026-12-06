@@ -77,9 +77,32 @@ git -C "$SRC" checkout -q --detach "$PIN"
 BUILD="$OUT/.host-driver-build/${PIN:0:9}"
 rm -rf "$BUILD" "$PREFIX"
 echo "[build] pin=${PIN:0:9} flags: ${MESON_FLAGS[*]}"
-meson setup "$BUILD" "$SRC" --prefix="$PREFIX" "${MESON_FLAGS[@]}" > "$OUT/.host-driver-build.log" 2>&1
-ninja -C "$BUILD" -j"$(nproc)" >> "$OUT/.host-driver-build.log" 2>&1
-meson install -C "$BUILD" >> "$OUT/.host-driver-build.log" 2>&1
+# Every build step is checked explicitly. Previously only the assertions below
+# could catch a failure, which worked by accident: this script rm -rf's $PREFIX
+# first, so a failed ninja left no ptp2.so and the [ -f ] check fired. That is
+# fragile in two ways. (1) ninja can fail on an unrelated target -- a test binary,
+# say -- while still producing ptp2.so, in which case a driver built from a tree
+# that does not fully compile gets handed to tests as if it were good. (2) the
+# failure reason is buried in the log and the reported symptom is "no ptp2.so",
+# which reads like a packaging problem rather than a compile error. Both are the
+# #58 pattern: a build path that looks fine while producing nothing usable.
+if ! meson setup "$BUILD" "$SRC" --prefix="$PREFIX" "${MESON_FLAGS[@]}" > "$OUT/.host-driver-build.log" 2>&1; then
+    echo "FAIL: meson setup failed (pin ${PIN:0:9}). Last log lines:" >&2
+    tail -n 15 "$OUT/.host-driver-build.log" | sed 's/^/      /' >&2
+    exit 1
+fi
+if ! ninja -C "$BUILD" -j"$(nproc)" >> "$OUT/.host-driver-build.log" 2>&1; then
+    echo "FAIL: ninja failed (pin ${PIN:0:9}). The tree does not compile -- this is a source defect, not a missing artifact." >&2
+    echo "      Last log lines:" >&2
+    grep -E "error:|FAILED:|undefined reference" "$OUT/.host-driver-build.log" | tail -n 12 | sed 's/^/      /' >&2
+    tail -n 8 "$OUT/.host-driver-build.log" | sed 's/^/      /' >&2
+    exit 1
+fi
+if ! meson install -C "$BUILD" >> "$OUT/.host-driver-build.log" 2>&1; then
+    echo "FAIL: meson install failed (pin ${PIN:0:9}). Last log lines:" >&2
+    tail -n 15 "$OUT/.host-driver-build.log" | sed 's/^/      /' >&2
+    exit 1
+fi
 
 # --- assertion: the Pentax capture path must be compiled in -------------------------
 PTP2="$PREFIX/lib/libgphoto2/2.5.34/ptp2.so"

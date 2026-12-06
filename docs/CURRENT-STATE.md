@@ -3836,13 +3836,47 @@ attempt using index 0 reported success and silently did nothing, which is how a
 
 ### Still open, not fixed here
 
-- `scripts/build-host-driver-prefix.sh` runs `ninja -C "$BUILD"` without checking
-  its exit status and relies on a later assertion (`ptp2.so` exists, marker == 1)
-  to catch failure. It held this time — `ptp2.so` was genuinely absent — but that
-  is fail-closed by accident rather than an explicit check.
 - The astro release path never compiles the libgphoto2 tree at all, so driver
   build breakage cannot be caught there. `3be535f61` is a descendant of the v128
   pin, so a future candidate can carry these fixes.
+
+### Fixed since: `build-host-driver-prefix.sh` now checks every build step
+
+Previously `meson setup`, `ninja` and `meson install` all ran unchecked, and only
+the assertions afterwards could catch a failure — which worked **by accident**,
+because the script `rm -rf`s `$PREFIX` first, so a failed `ninja` left no `ptp2.so`
+and the `[ -f ]` check happened to fire. Two ways that is fragile: ninja can fail on
+an unrelated target (a test binary) while still producing `ptp2.so`, handing tests a
+driver built from a tree that does not fully compile; and the real reason stays buried
+in the log while the reported symptom is "no ptp2.so", which reads like a packaging
+problem. Both are the #58 pattern — a build path that looks fine while producing
+nothing usable.
+
+All three steps now fail loudly with the pin and the relevant log lines. Verified in
+both directions:
+
+- **Negative** — built from a commit with `this line is not valid C` appended to
+  `camlibs/ptp2/config.c`: exit 1, and the message says *"The tree does not compile
+  -- this is a source defect, not a missing artifact"* followed by the actual
+  `error: unknown type name 'this'`. That wording is deliberate; the old symptom
+  would have sent someone looking for a packaging bug.
+- **Positive** — pin `3be535f61` builds clean (`ptp2=b2cb49837d65f60e`,
+  `research-capture=verified`), and the resulting prefix was exercised on the real
+  K-3 III: `start-PC-LV → 0x2001`, `get-frame → 0x2001 (79006 bytes, 1 attempt,
+  14 ms)`, saved a valid 1080x720 JPEG.
+
+Two harness traps hit while verifying this, both worth remembering:
+
+- Setting a shell variable (`P=…`) does nothing unless `LD_LIBRARY_PATH`/`CAMLIBS`
+  actually point at it. The first "test" of the new prefix silently used whatever
+  was exported earlier in the persistent shell — a green result proving nothing.
+- `CAMLIBS` must be the **version directory** (`…/libgphoto2/2.5.34`), not
+  `…/libgphoto2`. Pointing at the parent gives `-105 Unknown model`, which looks like
+  a camera/driver mismatch but just means no camlib was loaded.
+
+To prove which driver actually ran, `strace -f -e trace=openat … | grep ptp2.so`
+returned exactly one path — `/tmp/bt-out2/prefix/lib/libgphoto2/2.5.34/ptp2.so`.
+`LD_DEBUG=libs` produced nothing matchable here, so strace is the reliable check.
 - **The pre-release gate could not see driver build breakage — now closed.**
   `./tests/run_prerelease_gate.sh --libgphoto2-src <tree>` reported **GREEN: 26
   passed, 0 failed** — including `#405`, `#369/#389` and `#359` — on the *same
