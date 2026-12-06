@@ -3542,6 +3542,62 @@ that "the shipped v128 candidate contains the #405 strings" is true of the
 *candidate*, and was re-verified here — but it says nothing about the device,
 which is running something older.
 
+The device's own provenance file settles which build: `build_id=astro-v127-gate-
+fairness-20261203`. Diffing the two install manifests locally confirms the device
+is a faithful v127 — **v127 and v128 differ in exactly three files**:
+
+| File | v127 vs v128 |
+|---|---|
+| `/app/lib/stage2/libgphoto2/2.5.34/ptp2.so` | **differs** (this is where #405 lives) |
+| `/app/FwVer` | differs (version string) |
+| `/app/openpolaris-libgphoto2-provenance.txt` | differs (build_id) |
+| the other 9 files | byte-identical |
+
+So `libgphoto2.so.6`, `pgphoto.stage2ondisk`, `pentax.so`, `polestar_app`,
+`libpolaris_stage2.so` and the port modules on the device are already exactly what
+v128 would install. The delta is one shared object plus two metadata files. That
+matters for how the flash is reasoned about: this is not a large migration, and a
+"9 of 12 already match" reading is far more accurate than "the device is on an old
+build".
+
+### Added: `scripts/verify-device-install.py` — read-only device install check
+
+Built because the gate's closing message pointed at a blocked script (see below)
+and nothing else could answer "what is actually on the device". It replicates
+`o-v17a-autonomous-install.sh` `phase_verify` exactly — `/app/FwVer` must equal
+`fwver_content`, every `files[]` digest compared, `/app/lib/stage2/*` skipped when
+`stage2_mandatory` is false — with no install path at all. Exit 0 verified, 3
+unreachable, 4 manifest error, 5 not-installed/unverified; it never defaults to
+success.
+
+Run against the live device:
+
+    VERDICT: not-installed -- FwVer differs from the candidate (9 of 12 mandatory files match)
+    EXIT=5
+
+`--self-test` proves by AST inspection that every `ssh_run()` call site passes a
+literal command whose verb is in `cat|sha256sum|sed`, and that `ssh_run` still
+holds a runtime `startswith` assertion. Writing it surfaced three bugs that would
+each have made the guard silently useless:
+
+- `ast.Name` stores the identifier in `.id`, not `.name`. `getattr(fn, "name",
+  None)` returned `None` for all four call sites, so the loop matched nothing and
+  the guard failed closed on every run — strict-looking, proving nothing.
+- `ssh_run(target, cmd, ...)` puts the command in `args[1]`. Reading `args[0]`
+  inspects `"root@192.168.0.1"`, which starts with neither read verb, so a
+  plausible-looking check would have flagged every legitimate call.
+- The assertion check was a substring search for the message text, but that string
+  also appears in `self_test()`'s own body — deleting the real `assert` left the
+  substring present and the check passed vacuously. It now walks the AST for an
+  `Assert` inside `ssh_run` whose test calls `.startswith`.
+
+`tests/test_verify_device_install.py` (14 tests) pins all of it, including five
+injections that must be detected: literal write, f-string write, variable command,
+runtime-built command, and a removed runtime assert. Two fixtures initially failed
+because the fake `ssh` echoed `hash path` while the verifier pipes through
+`cut -d' ' -f1` remotely — a fixture bug that made a matching device look like a
+mismatch, fixed by returning only the hash.
+
 ### Hub-path L0 topology confirmed present, but not exercised
 
 `lsusb -t` on the device shows the K-1 II behind a hub:
@@ -3588,16 +3644,18 @@ So the gate's own instructions for the next mandatory step cannot be followed as
 written. Its `--verify-only` mode is genuinely read-only — the dispatch calls only
 `phase_verify`, which reads `/app/FwVer` and compares digests, with no reboot or
 staging — but it sits behind a block that exists precisely because that script's
-*install* path was silently a no-op. No supported alternative offers the same
-read-only digest comparison: `scripts/release/release-fwpkt.sh` is a full installer
-(25 reboot references), and `scripts/verify-candidate-identity.py` contains zero
-SSH calls, so it verifies a local candidate, never the live device. Closing this
-needs either a standalone read-only device verifier or a corrected gate message
-naming one; not done here.
+*install* path was silently a no-op. No supported alternative offered the same
+comparison: `scripts/release/release-fwpkt.sh` is a full installer (25 reboot
+references), and `scripts/verify-candidate-identity.py` contains zero SSH calls, so
+it verifies a local candidate, never the live device.
 
-Consequence for v128: it is **published and offline-qualified but not installed**.
-The device digest comparison that would have caught this is the very check the gate
-tells you to run through a blocked script.
+**Closed.** `scripts/verify-device-install.py` (above) now provides that read-only
+comparison, the gate's closing message names it instead of the blocked script, and
+`check_device_verifier_readonly` keeps it honest — the gate goes RED if the file
+disappears or stops being provably read-only.
+
+Consequence for v128: it is **published and offline-qualified but not installed**,
+and that is now measurable in seconds rather than inferred from a FwVer string.
 
 Everything below in this section is a PC-lane result and does **not** qualify the
 Polaris lane.

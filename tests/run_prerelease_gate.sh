@@ -1517,6 +1517,37 @@ check_libgphoto2_build() {
 }
 check_libgphoto2_build
 
+# --- the device-install verifier must exist and stay read-only
+# The gate's own closing message tells the reader to run this script, so a gate
+# that goes green while it is missing or has acquired a write path would be
+# pointing at nothing. o-v17a-autonomous-install.sh was hard-blocked for exactly
+# the failure this guards against (#398/#58: "installs nothing while looking
+# fine"), so the replacement must be provably incapable of writing.
+check_device_verifier_readonly() {
+    local v="$ROOT/scripts/verify-device-install.py"
+    if [ ! -f "$v" ]; then
+        bad "device-install verifier (scripts/verify-device-install.py absent -- the gate's closing message points at it)"
+        return 0
+    fi
+    # AST-based, not a prose grep: the file's own docstring contains the words
+    # "reboot", "rm" and "install", so grepping for write verbs false-fails, and
+    # grepping for read verbs false-passes on a file that simply stopped checking.
+    local out
+    if out="$(python3 "$v" --self-test 2>&1)"; then
+        ok "device-install verifier present and read-only ($out)"
+    else
+        bad "device-install verifier is NOT provably read-only -- the gate's closing message points at it as the mandatory device check"
+        printf '%s\n' "$out" | sed 's/^/    /' >&2
+        return 0
+    fi
+    # The manifest it consumes must still carry the fields it compares.
+    if ! grep -qE 'fwver_content|stage2_mandatory' "$v"; then
+        bad "device-install verifier no longer compares fwver_content/stage2_mandatory"
+        return 0
+    fi
+}
+check_device_verifier_readonly
+
 # --- issue #251: exact-binary cancellation-return diagnostic
 # The dispatcher retargets capture_image_with_Bulb's GP_ERROR_CANCEL branch onto
 # its normal stop path. Two stock instructions then overwrite the helper's return
@@ -1701,10 +1732,14 @@ if [ "$fail" -gt 0 ]; then
 fi
 if [ -z "$BUILD" ] && [ "$CANARY" != "1" ] && [ "$TWO_SHOT" != "1" ]; then
     echo "GATE: GREEN — OFFLINE-QUALIFIED only (no package/device gates ran)."
-    echo "This is NOT device-qualified or release-qualified: the mandatory device install"
-    echo "hash checks (scripts/o-v17a-autonomous-install.sh verify phase against the"
-    echo "immutable install-manifest.json) and the physical Benro Connect / Manual / Bulb"
-    echo "regression remain separate mandatory gates before a release is declared."
+    echo "This is NOT device-qualified or release-qualified. Two mandatory gates remain:"
+    echo "  1. device install hash check (read-only, safe against a live session):"
+    echo "       python3 scripts/verify-device-install.py --build-dir out/<candidate>"
+    echo "     It compares /app/FwVer and every install-manifest.json digest on the"
+    echo "     device. Do NOT use o-v17a-autonomous-install.sh for this: it is hard-"
+    echo "     blocked (issue #398) and its install path installs nothing while looking"
+    echo "     fine (#58). A published candidate is not evidence it was installed."
+    echo "  2. the physical Benro Connect / Manual / Bulb regression."
 else
     echo "GATE: GREEN (skips, if any, are prerequisite gaps — record them in the release evidence)."
 fi
