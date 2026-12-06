@@ -3608,6 +3608,16 @@ attempt using index 0 reported success and silently did nothing, which is how a
 - The astro release path never compiles the libgphoto2 tree at all, so driver
   build breakage cannot be caught there. `3be535f61` is a descendant of the v128
   pin, so a future candidate can carry these fixes.
+- **The pre-release gate cannot see driver build breakage, and this is now proven
+  rather than inferred.** `./tests/run_prerelease_gate.sh --libgphoto2-src <tree>`
+  reported **GREEN: 26 passed, 0 failed** — including `#405`, `#369/#389` and
+  `#359` — on the *same tree that `ninja` refused to build an hour earlier*.
+  `grep -c 'meson setup|meson compile|ninja' tests/run_prerelease_gate.sh` returns
+  **0**: the gate never compiles anything, and its `#405` check reads
+  `camlibs/ptp2/config.c` as text. A green gate therefore means "the source still
+  contains the expected strings", not "the driver builds". Closing this needs a
+  compile-and-run step for the libgphoto2 targets inside the gate, which is not
+  done here.
 - `--capture-preview` is flaky in this session's USB state (3 fails, 1 unaided
   success, then 3 more fails, all at the transport layer). Needs a clean re-plug
   or power cycle to separate "body/link needs reset" from "our capture path has a
