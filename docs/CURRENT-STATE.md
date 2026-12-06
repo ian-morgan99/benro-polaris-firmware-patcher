@@ -3501,3 +3501,93 @@ cases covering both the opt-in path and those refusals.
 - The flat-battery `0x02fa` refusal near the top of this document is a different
   cause (an unresponsive body, not a resident session) and is **not** claimed
   fixed by item 2.
+
+## 2026-12-06 — rig moved: K-3 III on the PC, K-1 II on Polaris. PC-lane results only.
+
+Topology as observed, not as assumed: `lsusb` shows `25fb:0189 PENTAX K-3 Mark III`
+on this PC in PTP/MTP mode (`bInterfaceClass 6 / SubClass 1 / Protocol 1`).
+Polaris at `192.168.1.127` still does not answer ping and SSH times out, so the
+K-1 II on it is **unreachable — an access condition, not a capability result**.
+Everything below is a PC-lane result and does **not** qualify the Polaris lane.
+
+### First real-hardware exercise of our driver on a K-3 III
+
+Built from HEAD with the documented flags (`-Dcamlibs=ptp2,directory
+-Diolibs=libusb1,disk -Ddocs=false -Dpentax_research_capture=true`) and loaded
+with `LD_LIBRARY_PATH=<build>/lib CAMLIBS=<staged camlib>`. The version subdir
+must match the built library (2.5.34, not the system 2.5.31) or ltdl silently
+loads nothing.
+
+| Check | Result |
+|---|---|
+| Detection | `Pentax K-3 Mark III (MTP mode)` — our driver names the body; the system 2.5.31 driver reports only generic `USB PTP Class Camera` |
+| `--summary` | exit 0: RICOH IMAGING, model PENTAX K-3 Mark III, fw 2.20, serial 8093033, vendext 0x6/1.10 |
+| `--storage-info` | SD1, total 62334976 KB, free 4290944 KB, freeimages 76 |
+| `--list-config` | 95 entries incl. Pentax AF/live-view nodes |
+| `/main/status/pentaxconditions` | `state=0`, Manual, ISO 100 — healthy, never `state:-2` |
+| LV controls | `area=720x480; caf-active=489x288; caf-spot=64x64; af-position=360,240` |
+| Lens present | aperture f/5, `open-av-num=28` |
+| AF drive ×5 | exit 0 each, `af-mode=1 release_mode=0 focus_mode=1`, body stayed `state=0` |
+| `--capture-preview` | produced a real image: 68062 bytes, 1080x720 baseline JPEG, valid SOI/EOI |
+
+`autofocus` was set On during testing and **restored to Off** (choice index 1;
+index 0 is On — the first restore attempt used 0 and silently did nothing).
+
+### Two host-build defects from #405, found by building end-to-end — fixed in `3be535f61`
+
+Neither was visible to any release path; both appeared only when the tree was
+built with tests included.
+
+1. `pentax-utils.h` declared `pentax_report_storage_info(PTPParams *, ...)` while
+   including only `<stddef.h>`/`<stdint.h>`. It compiled for months purely
+   because `library.c` and `config.c` include `ptp.h` first;
+   `tests/test-pentax-reconcile.c` includes the header alone → `unknown type name
+   'PTPParams'`. Fixed by including `ptp.h` (guarded, same convention as
+   `pentax-publication.h`).
+2. That helper calls `ptp_getstorageids`/`ptp_getstorageinfo`, which live in
+   `ptp.c`. Four standalone targets compile `pentax-utils.c` without `ptp.c` and
+   failed at link: `test-pentax-session`, `test-pentax-bulb-action`,
+   `test-pentax-reconcile`, `test-pentax-utils`. Attribution verified, not
+   assumed: `pentax-utils.c` referenced those symbols **0 times** at
+   `dc2848f84^` and **2 times** at HEAD. Fixed with inert link stubs in
+   `tests/ptp-storage-stubs.c` reporting an empty storage list, so the helper
+   takes its documented early-return path instead of inventing numbers.
+
+Measured: before — `ninja` exit 1 and **no `ptp2.so` produced**; after — `ninja`
+exit 0, `ptp2.so` 3428056 bytes with `boundary=camlib-enter`=1 and #405 strings
+present, and `meson test --no-suite no-ci` → **Ok 34, Fail 0**.
+
+**Severity, stated precisely: the shipped v128 candidate is unaffected.** Its
+manifest pins `dc2848f84ffe`, which is #405 exactly (v126/v127 pin `a7e9fc38b`,
+which predates it), and the shipped `stage2-ondisk/.../ptp2.so` does contain the
+#405 `pentax-storage[...]` strings — confirmed by string, not by trusting the
+manifest. What this broke is host verification: `ninja`/`meson compile` exit
+non-zero for reasons unrelated to the change under review.
+
+### Two false alarms I raised and then retracted
+
+- **"#405 never fires."** Zero `pentax-storage` log lines on a healthy card is
+  correct: both call sites are gated on `ptpres == PTP_RC_StoreFull`. Nothing was
+  wrong.
+- **"The LV path hangs the camera."** It did not. The stuck process was in state
+  `Tl` — *stopped*, because I ran the loop in a backgrounded terminal, so it
+  could not act on SIGTERM and my own 90 s timeout never fired. It held interface
+  0, which is why later calls returned `-53 Could not claim the USB device`.
+  After killing it properly, `--summary`, `--storage-info`, `--list-config`,
+  `pentaxconditions` (`state=0`) and AF drive all returned exit 0 again.
+  `--capture-preview` then returned `-1` with `LIBUSB_TRANSFER_ERROR` (status 3)
+  — consistent with the link being degraded by an aborted bulk transfer, since
+  the same body had produced a valid preview minutes earlier and the **system**
+  driver cannot do preview at all (`-6 Unsupported operation`). Preview after
+  abort needs a clean re-plug to re-confirm; it is **not** claimed broken.
+
+### Still open, not fixed here
+
+- `scripts/build-host-driver-prefix.sh` runs `ninja -C "$BUILD"` without checking
+  its exit status and relies on a later assertion (`ptp2.so` exists, marker == 1)
+  to catch failure. It held this time — `ptp2.so` was genuinely absent — but that
+  is fail-closed by accident rather than an explicit check.
+- The astro release path never compiles the libgphoto2 tree at all, so driver
+  build breakage cannot be caught there. `3be535f61` is a descendant of the v128
+  pin, so a future candidate can carry these fixes.
+- Polaris remains unreachable; K-1 II and the hub-path L0 remain **untested**, not failed.
