@@ -3657,6 +3657,46 @@ disappears or stops being provably read-only.
 Consequence for v128: it is **published and offline-qualified but not installed**,
 and that is now measurable in seconds rather than inferred from a FwVer string.
 
+### Verified the published packet really contains #405, end to end
+
+Mid-session I concluded "v128 is not published" — **that was wrong, and retracted.**
+I had checked `firmware-packets/` in this repo (it does not exist here), then
+`git ls-tree origin/main` in the `PrivateResearch` clone, which returned no v127 or
+v128 entry. Both checks were of the wrong thing: publication goes to a *separate*
+checkout (`publish-astro-candidate.sh` writes `$PR_CHECKOUT/firmware-packets/…`,
+defaulting to a temp clone), and that clone's `origin/main` ref was **stale** at
+`31f9adf9d` while the real remote HEAD was `b46bdd1a601a…` — precisely the commit
+the doc cites. `git cat-file -t b46bdd1a6` said "Not a valid object name" and I
+nearly took that as proof of absence; it only proved my local refs were out of date.
+`git ls-remote origin HEAD` was the check that actually answered it.
+
+Verified against the real remote, in order:
+
+1. `git fetch --depth 1 --filter=blob:none origin b46bdd1a601a…` →
+   `firmware-packets/6.0.0.54.128--astro-v128-reply-correlation-20261203` exists.
+2. Published `FwPkt.zip` blob is **byte-identical** to the local candidate
+   (`b917753b4c45…`, 68429548 bytes, `cmp` clean).
+3. The driver is not a loose file in the zip — it lives inside
+   `FwPkt/camera/appfs.ubifs` (64 MB), which is a compressed UBI image, so
+   `strings` on it returns zero for every marker and proves nothing either way.
+4. Extracted with the already-installed `ubireader`:
+   `ubireader_extract_images` → `img-…_vol-ubifs.ubifs`, then
+   `ubireader_extract_files` → a real file tree containing
+   `lib/stage2/libgphoto2/2.5.34/ptp2.so`.
+5. That extracted driver: sha256 `2d7537141c1cfbbe…`, size 1211260,
+   `pentax-storage` = **5**, `boundary=camlib-enter` = 1 — matching
+   `install-manifest.json` exactly.
+
+So the flashable artifact genuinely carries #405, and the device's
+`6ac8f8bd…` genuinely does not. This is the strongest available evidence short of
+flashing: the bytes that would land on `/app/lib/stage2/libgphoto2/2.5.34/ptp2.so`
+were read out of the published packet itself, not from a build directory.
+
+Reusable method: to inspect what a FwPkt would actually install, do not grep the
+zip or the `.ubifs` — decompress through `ubireader_extract_images` then
+`ubireader_extract_files`. And before concluding "not published", run
+`git ls-remote origin HEAD` rather than trusting a local `origin/main`.
+
 Everything below in this section is a PC-lane result and does **not** qualify the
 Polaris lane.
 
