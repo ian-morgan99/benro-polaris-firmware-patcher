@@ -3575,11 +3575,29 @@ non-zero for reasons unrelated to the change under review.
   0, which is why later calls returned `-53 Could not claim the USB device`.
   After killing it properly, `--summary`, `--storage-info`, `--list-config`,
   `pentaxconditions` (`state=0`) and AF drive all returned exit 0 again.
-  `--capture-preview` then returned `-1` with `LIBUSB_TRANSFER_ERROR` (status 3)
-  — consistent with the link being degraded by an aborted bulk transfer, since
-  the same body had produced a valid preview minutes earlier and the **system**
-  driver cannot do preview at all (`-6 Unsupported operation`). Preview after
-  abort needs a clean re-plug to re-confirm; it is **not** claimed broken.
+
+`--capture-preview` after the abort is **intermittent, not dead**: it failed
+three times with `-1`, succeeded once unaided (exit 0, saved a file), then
+failed three more times. The debug log shows the failure at the transport layer
+— ten `LIBUSB_TRANSFER_ERROR` (status 3) transfers — while every read path and
+AF drive keeps returning exit 0. That pattern is consistent with a degraded bulk
+link after aborted transfers rather than a driver logic defect, but it is **not**
+confirmed either way: no re-plug or power cycle has been done, so preview on this
+body is recorded as **partially exercised and flaky under this session's USB
+state**, not as working and not as broken. The system 2.5.31 driver cannot be used
+as a control here — it returns `-6 Unsupported operation` for this body, so it
+never reaches the transfer that fails.
+
+### Side effect worth knowing before any AF test
+
+Driving AF mutates the body's autofocus setting: after `--set-config
+/main/actions/autofocusdrive=1` runs, `/main/settings/autofocus` reads `On` even
+though it was `Off` beforehand, and it stayed `On` across later calls. A test
+that drives AF therefore leaves the body in AF-On unless it explicitly restores
+it. Restoring requires **choice index 1** (`Choice: 0 On`, `Choice: 1 Off`) — an
+attempt using index 0 reported success and silently did nothing, which is how a
+"restored" state can be wrong while looking correct. Final state left on the body:
+`autofocus=Off`, `state=0`, `shooting=no`.
 
 ### Still open, not fixed here
 
@@ -3590,4 +3608,8 @@ non-zero for reasons unrelated to the change under review.
 - The astro release path never compiles the libgphoto2 tree at all, so driver
   build breakage cannot be caught there. `3be535f61` is a descendant of the v128
   pin, so a future candidate can carry these fixes.
+- `--capture-preview` is flaky in this session's USB state (3 fails, 1 unaided
+  success, then 3 more fails, all at the transport layer). Needs a clean re-plug
+  or power cycle to separate "body/link needs reset" from "our capture path has a
+  bug". Neither conclusion is recorded.
 - Polaris remains unreachable; K-1 II and the hub-path L0 remain **untested**, not failed.
