@@ -157,6 +157,27 @@ capture flow**; making it visible there is a separate piece of work, and until t
 and emitting its diagnostic at the StoreFull site. Still open: it does not fire for head-initiated
 captures, and `af-drive-storefull` has not been exercised on hardware.
 
+**Why head-initiated captures did not reach #405 — what is verified, and what is not.** Verified on the
+device: `polestar_app` owns port 9090, maps only `ld-2.24`, `libc-2.24`, `libm-2.24`, and holds no
+`/dev/bus/usb` fd; pgphoto is the process that owns `/dev/bus/usb/001/003` and maps our patched camlib.
+`k1ii-latency.py` drives 9090, so its captures demonstrably never enter libgphoto2. `polaris-httpd.c`
+defines an INDI server (`indi_send`, `INDI_DEV "Benro Polaris"`) and separately shells out to
+`polaris-mount --host 127.0.0.1 --port 9090 pose|state` for **mount** control (lines 124-125, 407, 412).
+
+What I have **not** traced is the exact hop that carries the webui's `sendOrder(264, 2, "state:…")` from
+`polaris-httpd` to whatever services it. An earlier draft of this section asserted lines 124-125 were the
+capture path; they are mount control, so that assertion is removed rather than left as inference. The
+conclusion still holds on the evidence that does exist — a capture arriving on 9090 cannot reach our
+camlib, because the process listening there loads no libgphoto2 — but "where 264 is forwarded from" is an
+open question, not a documented fact.
+
+Consequence for anyone picking up the open item: **this is not fixable in the driver**, which already
+works as shown above. It needs either the head to surface pgphoto's storage state, or the astro layer to
+query storage itself and report it. Cheapest interim option worth scoping first: a pre-capture storage
+check that refuses with "card full" instead of letting the operator see a bare `state:-115` — the failure
+mode is now known to be `free_images=0`, so the same fact can be surfaced without touching pgphoto's path.
+Not implemented here; it is a design decision about components not audited for this purpose.
+
 ## 2026-12-07 — v128 flashed and verified; reads are fast; capture fails with `state:-115` = the body's SD card is full
 
 The operator asked for current K-1 II performance numbers on the latest build. v128 was flashed with
