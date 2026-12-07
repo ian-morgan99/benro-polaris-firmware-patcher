@@ -210,8 +210,19 @@ def main() -> int:
         # first version only stopped on 0/-1/-6, so a run that failed in 2.2 s with
         # state:-112 sat and reported total_ms=180001 -- a fabricated latency number for
         # a capture that had already ended. Failures are timed like successes.
-        terminal = {0, -1, -6, -110, -112, -1005}
+        #
+        # -115 was added on 2026-12-07 after measuring v128: the capture returned
+        # state:1 then state:-115 at 153 ms, produced no file, and because -115 was not
+        # in this set the loop spun the full 180 s deadline and reported total_ms=180001.2
+        # as if it were a latency measurement. What -115 *means* is not documented
+        # anywhere in this repo -- it is not a gphoto2 code (nothing in libgphoto2 maps
+        # to -115) and no doc or script defines it -- so it is recorded here as
+        # observed-and-unexplained, deliberately NOT renamed into one of the known
+        # classes. Treating an unknown negative state as "still running" is the bug;
+        # guessing its meaning would be a second, worse one.
+        terminal = {0, -1, -6, -110, -112, -115, -1005}
         deadline = time.monotonic() + 180
+        outcome = "timeout"          # only "success" or "terminal" end the wait early
         while time.monotonic() < deadline:
             try:
                 c, b = p.frame(deadline)
@@ -226,10 +237,18 @@ def main() -> int:
                 if iv not in states:
                     states.append(iv)
                     phases[f"state_{iv}"] = round((time.monotonic() - t) * 1000.0, 1)
-                if iv in terminal:
+                # Success is state 0; every negative value seen so far is a failure or a
+                # refusal. So stop on ANY negative state, not just the ones named above:
+                # an undocumented code (like -115) must never be treated as "still
+                # running", because that is what turns a 153 ms failure into a reported
+                # 180 s latency. It is still labelled undocumented rather than renamed
+                # into a known class.
+                if iv in terminal or iv < 0:
+                    outcome = "success" if iv == 0 else "terminal"
                     if iv != 0:
+                        note = "" if iv in terminal else " (UNDOCUMENTED state code)"
                         print(f"  TERMINAL state={iv} at "
-                              f"{phases[f'state_{iv}']}ms -- not a latency measurement",
+                              f"{phases[f'state_{iv}']}ms -- not a latency measurement{note}",
                               flush=True)
                     break
             elif c == FILE_NOTIFY:
@@ -239,11 +258,17 @@ def main() -> int:
                     phases["file_notify"] = round((time.monotonic() - t) * 1000.0, 1)
         total_ms = (time.monotonic() - t) * 1000.0
         results["capture"] = {"states": states, "phases_ms": phases, "files": files,
-                              "total_ms": round(total_ms, 1), "shutter_written": wrote}
+                              "total_ms": round(total_ms, 1), "shutter_written": wrote,
+                              "outcome": outcome}
         print(f"  states={states} shutter_written={wrote} exposure={resolved_s}s", flush=True)
         for k in sorted(phases):
             print(f"    {k:14} {phases[k]:8.1f} ms", flush=True)
-        print(f"    {'TOTAL':14} {total_ms:8.1f} ms  files={files}", flush=True)
+        if outcome == "timeout":
+            # Never print a bare number here: it reads like a measurement of something.
+            print(f"    {'TOTAL':14} NO RESULT within 180 s -- no state, no file. "
+                  f"This is not a latency.", flush=True)
+        else:
+            print(f"    {'TOTAL':14} {total_ms:8.1f} ms  files={files}", flush=True)
 
     p.close()
 

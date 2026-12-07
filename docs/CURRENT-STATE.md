@@ -114,6 +114,88 @@ Caveat on provenance: `device-identity.py` exits **1** on this build. Component
 MD5s match `installed-with-astro-v117` / `OBSERVED-NOT-PUBLISHED`; `.122` has
 no registry release row. Bytes are accounted for, the release id is not.
 
+## 2026-12-07 — v128 flashed and verified; reads are fast, **capture now fails with `state:-115`**, and #405 is present but has never been observed executing
+
+The operator asked for current K-1 II performance numbers on the latest build. v128 was flashed with
+the supported installer (`scripts/release/release-fwpkt.sh`) and confirmed twice by
+`verify-device-install.py`: **exit 0, `VERDICT: verified`, all 12 mandatory digests match**, including
+`ptp2.so` = `2d753714…`. Uptime went 37138 s → 23 s. This is the first time #405's bytes have been on
+real hardware.
+
+**Attribution caveat found first.** `device-identity.py` exits **1** with `UNREGISTERED ARTIFACT`, which
+reads like a tampered device. It is not: all three component MD5s match my local v128 build exactly
+(`ptp2.so 4ec26808…`, `pentax.so d3f9c711…`, `libpolaris_stage2.so 721b2e3a…`). The registry simply has
+no row for `.128`. Bytes are accounted for; the release id is not — same shape as the `.122` caveat above.
+
+**Reads: healthy, reproduced across two runs.** `scripts/k1ii-latency.py --samples 10`:
+
+| metric | run A | run B |
+|---|---|---|
+| tcp connect | 7.7 ms | 6.0 ms |
+| handshake (284/820/823/286) | 61.7 ms | 86.3 ms |
+| iso p50 / p95 | 5.9 / 108.9 ms | 5.8 / 118.8 ms |
+| white_balance p50 / p95 | 4.9 / 117.8 ms | 5.7 / 112.6 ms |
+| ev p50 / p95 | 6.0 / 114.4 ms | 5.8 / 109.7 ms |
+| shutter p50 / p95 | 7.9 / 115.6 ms | 7.4 / 115.4 ms |
+| aperture p50 / p95 | 6.1 / 114.2 ms | 5.8 / 109.7 ms |
+| 5-command concurrent burst | 59.2 ms (5/5) | 53.5 ms (5/5) |
+
+`empty_reads` is `{}` in both runs. p50 ≈ 6 ms with a ~110 ms tail matches the 2026-11-26 baseline
+(p50 6–32 ms, p95 ≤216 ms) — **the #369/#389 read fix still holds on v128**, and nothing here needs
+fixing.
+
+**Capture: fails.** `state:1` at ~3 ms, then `state:-115`, no file notify, `files=[]`. Reproduced twice:
+refused at **153.1 ms** and at **56.9 ms**. `shutter_written` was true on the first run (index 15 →
+`00-01`, 1.0 s) and false on the second because the shutter was already there. This is not the ~27 s
+`gp_capture_image` cost recorded on 2026-11-26 — it is a fast refusal before any transfer.
+
+**A harness bug that was reporting a fabricated number.** `-115` was not in `k1ii-latency.py`'s
+`terminal` set, so the loop spun the full 180 s deadline and printed `TOTAL 180001.2 ms` as if it were a
+latency measurement — precisely the failure its own comment documents for `-112`. Fixed: any negative
+state now ends the wait, an undocumented code is labelled `(UNDOCUMENTED state code)`, a
+`capture.outcome` field was added, and a deadline expiry prints `NO RESULT within 180 s … This is not a
+latency` instead of a bare number. Re-running after the fix reported `TERMINAL state=-115 at 56.9ms`
+correctly.
+
+**What `-115` means is not established.** It appears nowhere in this repo, and nothing in libgphoto2 maps
+to `-115`. Recorded as observed-and-unexplained; I have deliberately not folded it into the `-110` /
+`-112` "busy or candidate pending" class, because guessing would be a worse error than leaving it open.
+
+**The important negative result: #405 has never been observed executing.** It is *present* (hash matches,
+and pgphoto maps it) but no marker has ever been seen:
+
+- `/app/Clog.txt` — where pgphoto's stdout **and** stderr both point, and where the driver's
+  `fprintf(stderr, "[pentax] … boundary=…")` would land — is **0 bytes**, unchanged across two capture
+  attempts (`before=0 after=0`).
+- `pentax-storage` only logs when the body returns `PTP_RC_StoreFull` (0x200c). The card has 238.1 G
+  free, so that branch cannot be reached without filling it. Both call sites are `capture-storefull` and
+  `af-drive-storefull`.
+- **The path this harness measures does not use libgphoto2.** `polestar_app` (port 9090 — exactly what
+  `k1ii-latency.py` drives) maps only `ld-2.24`, `libc-2.24`, `libm-2.24`: no libgphoto2, and it holds no
+  `/dev/bus/usb` fd. pgphoto is the process that owns `/dev/bus/usb/001/003` and maps the patched driver.
+  So an app-protocol capture is not proof the camlib ran, and `state:-115` cannot be attributed to #405 or
+  to any part of our driver on the evidence I have.
+
+**Also found: the driver pgphoto maps is not the manifest path.** pgphoto's environment says
+`CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34`, but `/proc/<pid>/maps` shows it mapped
+`/app/lib/libgphoto2/2.5.27.1/ptp2.so` — a path `install-manifest.json` never mentions. Both hash to
+`2d753714…`, so the fix is live, but that was luck: had the shadow copy been stale, all 12 digests would
+still have matched while the process ran an old driver and the verifier still printed "verified". The
+verifier now hashes `/app/lib/libgphoto2/*/ptp2.so` and fails on a mismatch.
+
+**Two things I did to the device, recorded.** I killed `pgphoto.stage2ondisk` twice (operator-approved) to
+get a manual claim window, restoring it via `/app/restart_gphoto` each time; it also respawns on its own
+under the supervisor's identity-change restart. `/app/Clog.txt` was truncated to 0 by that restart, so any
+pre-flash log content is gone. Manual `gphoto2` on the device needs **`IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2`**
+in addition to `LD_LIBRARY_PATH` and a version-dir `CAMLIBS` — without it `--list-ports` returns
+`Devices found: -2`, which reads like "no camera" but is a missing io module. With all three set, ports
+enumerate; the remaining blocker is `Could not claim interface 0 (Device or resource busy)` while pgphoto
+holds the node, and killing it does not yield a durable window because the supervisor restarts it.
+
+**Net state for the operator:** reads work and are fast; **capture on the K-1 II is currently broken**
+(`state:-115`, no file) and that failure is *not* attributable to #405 with the evidence in hand; #405 is
+installed and mapped but has never produced a log line, so it remains unqualified on hardware.
+
 ## 2026-12-04 — driver-tree recommendation in this file was stale and unbuildable; gate blind to #405
 
 Found while closing the gate's four `--libgphoto2-src` SKIPs offline (rig battery flat, no device
