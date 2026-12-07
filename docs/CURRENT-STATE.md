@@ -114,7 +114,50 @@ Caveat on provenance: `device-identity.py` exits **1** on this build. Component
 MD5s match `installed-with-astro-v117` / `OBSERVED-NOT-PUBLISHED`; `.122` has
 no registry release row. Bytes are accounted for, the release id is not.
 
-## 2026-12-07 — v128 flashed and verified; reads are fast, **capture now fails with `state:-115`**, and #405 is present but has never been observed executing
+## 2026-12-07 (later) — **#405 observed executing on hardware for the first time**, and it produced exactly the fact it was built to surface
+
+After establishing that the camera's card is full, I drove a capture through the patched driver
+directly (`gphoto2 --capture-image`, pgphoto stopped, `LD_LIBRARY_PATH` + version-dir `CAMLIBS` +
+`IOLIBS` all set). This is the first time any #405 marker has ever appeared on real hardware — every
+previous run left `/app/Clog.txt` at 0 bytes because the app-protocol path never enters libgphoto2.
+
+The driver's stderr, captured to a file:
+
+```
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x200c          <-- PTP_RC_StoreFull
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+pentax-storage[capture-storefull]: id=0x00010001 type=0x0004 total=59608 MB free=49 MB free_images=0 used=59559 MB
+pentax-storage[capture-storefull]: id=0x00030001 type=0x0004 total=67108863 MB free=67108863 MB free_images=0 used=0 MB
+pentax-storage[capture-storefull]: id=0x00040001 type=0x0004 total=67108863 MB free=67108863 MB free_images=0 used=0 MB
+```
+
+**What this proves.** `initiate-return ptp=0x200c` is `PTP_RC_StoreFull`, and the very next thing the
+driver did was call `pentax_report_storage_info()` with context `capture-storefull` — so the wiring #405
+added (`camera_pentax_capture_internal` -> `capture-storefull`) fires on real hardware, not just in the
+gate's source-level check. The line it emits is the operator-actionable fact that was previously
+invisible from the head: **storage 0x00010001 has 49 MB free of 59608 MB and `free_images=0`**. That is
+the same card measured independently by `--storage-info`, reached through a different path, so the two
+agree.
+
+Storages `0x00030001` / `0x00040001` report `total=67108863 MB` (0xFFFFFFFF/1024 — a sentinel, not real
+capacity) with `used=0`. The camera exposes them; only 0x00010001 is the actual card. Worth noting so
+nobody reads "67 TB free" as headroom.
+
+**Why this needed pgphoto stopped.** The markers went to gphoto2's stderr, which I redirected to a file.
+Under normal operation pgphoto's stdout/stderr both point at `/app/Clog.txt`, and the app-protocol
+capture path (`polestar_app`, port 9090) never calls into libgphoto2 — which is why Clog stayed empty
+through every earlier capture attempt. So #405 works, but **it is not reachable from the head's own
+capture flow**; making it visible there is a separate piece of work, and until then an operator sees
+`state:-115` with no explanation, exactly as before.
+
+**Status change.** #405 is now qualified on hardware at the driver level: present, mapped, executing,
+and emitting its diagnostic at the StoreFull site. Still open: it does not fire for head-initiated
+captures, and `af-drive-storefull` has not been exercised on hardware.
+
+## 2026-12-07 — v128 flashed and verified; reads are fast; capture fails with `state:-115` = the body's SD card is full
 
 The operator asked for current K-1 II performance numbers on the latest build. v128 was flashed with
 the supported installer (`scripts/release/release-fwpkt.sh`) and confirmed twice by
@@ -240,12 +283,15 @@ only when the camera node is free; while pgphoto holds `/dev/bus/usb/001/003` th
 `CAMLIBS`, **and** `IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2` all set, then `/app/restart_gphoto`
 and confirm the respawned pid. pgphoto was restored after this probe (pid 17558).
 
-**Net state for the operator:** reads work and are fast; **capture on the K-1 II fails because the
-camera's SD card is full** (`free=49 MB`, `freeimages=0` → `state:-115`), not because of our driver —
-freeing card space is the fix, per `docs/issue-capture-delivery-camera-busy.md`. #405 is installed and
-mapped but has still never produced a Clog line: its `pentax-storage` branch only fires on
-`PTP_RC_StoreFull`, and the app-protocol capture path (`polestar_app`, port 9090) never reaches
-libgphoto2, so it remains unqualified on hardware.
+**Net state for the operator (as written at the time; superseded on one point by the section above):**
+reads work and are fast; **capture on the K-1 II fails because the camera's SD card is full**
+(`free=49 MB`, `freeimages=0` → `state:-115`), not because of our driver — freeing card space is the fix,
+per `docs/issue-capture-delivery-camera-busy.md`. At this point #405 was installed and mapped but had not
+yet produced a log line: its `pentax-storage` branch only fires on `PTP_RC_StoreFull`, and the app-protocol
+capture path (`polestar_app`, port 9090) never reaches libgphoto2. **That last sentence is now out of date**
+— driving a capture through the driver directly did produce the markers, including
+`pentax-storage[capture-storefull]`; see the section at the top of this file. What remains true is that the
+branch does not fire for head-initiated captures.
 
 ## 2026-12-04 — driver-tree recommendation in this file was stale and unbuildable; gate blind to #405
 

@@ -1,0 +1,14 @@
+[libgphoto2] gp_camera_capture: enter camera=0x3c058 type=0 path=0xbeacb738 context=0x3ecb0
+Observing Pentax camera state.
+Pentax init stage vendor enable succeeded; function flags 0x00000003.
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x200c
+[pentax-recovery] capture=1 path=initiate reason=initiate-not-confirmed ptp=0x200c gp=-8 output_pending=0 action=do-not-replay-initiate; resolve-ambiguous-output-before-next-request
+
+*** Error ***              
+Pentax InitiateCapture was not confirmed (PTP 0x200c, GP -8); do not replay it. A fresh strict readiness probe and any ambiguous output recovery are required before a later request.
+ERROR: Could not capture image.
+ERROR: Could not capture.
