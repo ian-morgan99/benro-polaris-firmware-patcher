@@ -211,15 +211,21 @@ def main() -> int:
         # state:-112 sat and reported total_ms=180001 -- a fabricated latency number for
         # a capture that had already ended. Failures are timed like successes.
         #
-        # -115 was added on 2026-12-07 after measuring v128: the capture returned
-        # state:1 then state:-115 at 153 ms, produced no file, and because -115 was not
-        # in this set the loop spun the full 180 s deadline and reported total_ms=180001.2
-        # as if it were a latency measurement. What -115 *means* is not documented
-        # anywhere in this repo -- it is not a gphoto2 code (nothing in libgphoto2 maps
-        # to -115) and no doc or script defines it -- so it is recorded here as
-        # observed-and-unexplained, deliberately NOT renamed into one of the known
-        # classes. Treating an unknown negative state as "still running" is the bug;
-        # guessing its meaning would be a second, worse one.
+        # -115 was added on 2026-12-07 after measuring v128: the capture returned state:1
+        # then state:-115 at 153 ms, produced no file, and because -115 was not in this set
+        # the loop spun the full 180 s deadline and reported total_ms=180001.2 as if it were
+        # a latency measurement.
+        #
+        # -115 is GP_ERROR_NO_SPACE ("Not enough free space", gphoto2/gphoto2-result.h:132),
+        # and pgphoto passes gphoto2 codes through as state -- the stock binary carries the
+        # literal string "GP_ERROR_NO_SPACE -115". docs/issue-capture-delivery-camera-busy.md
+        # already records this exact signature (PTP 0x200c then pgphoto verdict -115) and its
+        # resolution: freeing space on the body's SD card, after which the verdict became
+        # ARG_CAPTURE_IMAGE 0. So -115 is a known, documented refusal shape, not a mystery.
+        # What is NOT established is the mechanism: translate_ptp_result() maps
+        # PTP_RC_StoreFull to GP_ERROR_FIXED_LIMIT_EXCEEDED (-8), and nothing in camlibs/ptp2
+        # or libgphoto2 returns GP_ERROR_NO_SPACE, so the code that turns a full card into -115
+        # lives outside the driver and has not been traced here.
         terminal = {0, -1, -6, -110, -112, -115, -1005}
         deadline = time.monotonic() + 180
         outcome = "timeout"          # only "success" or "terminal" end the wait early
@@ -246,7 +252,7 @@ def main() -> int:
                 if iv in terminal or iv < 0:
                     outcome = "success" if iv == 0 else "terminal"
                     if iv != 0:
-                        note = "" if iv in terminal else " (UNDOCUMENTED state code)"
+                        note = "" if iv in terminal else " (state code not in the known set)"
                         print(f"  TERMINAL state={iv} at "
                               f"{phases[f'state_{iv}']}ms -- not a latency measurement{note}",
                               flush=True)

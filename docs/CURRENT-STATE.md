@@ -157,9 +157,25 @@ state now ends the wait, an undocumented code is labelled `(UNDOCUMENTED state c
 latency` instead of a bare number. Re-running after the fix reported `TERMINAL state=-115 at 56.9ms`
 correctly.
 
-**What `-115` means is not established.** It appears nowhere in this repo, and nothing in libgphoto2 maps
-to `-115`. Recorded as observed-and-unexplained; I have deliberately not folded it into the `-110` /
-`-112` "busy or candidate pending" class, because guessing would be a worse error than leaving it open.
+**What `-115` is.** `GP_ERROR_NO_SPACE` — "Not enough free space" (`gphoto2/gphoto2-result.h:132`).
+pgphoto passes gphoto2 codes through as the capture state; the stock binary carries the literal string
+`GP_ERROR_NO_SPACE -115`. **This signature is already documented in this repo**: `docs/issue-capture-delivery-camera-busy.md`
+records PTP `0x200c` followed by pgphoto's verdict `-115`, and its resolution — freeing space on the
+body's SD card, after which the verdict became `ARG_CAPTURE_IMAGE 0`. So the current failure matches a
+known, previously-diagnosed shape: **the K-1 II's own card is the prime suspect**, not our driver.
+What remains unestablished is the mechanism: `translate_ptp_result()` maps `PTP_RC_StoreFull` to
+`GP_ERROR_FIXED_LIMIT_EXCEEDED` (-8), and nothing in `camlibs/ptp2` or `libgphoto2` returns
+`GP_ERROR_NO_SPACE`, so whatever turns a full card into `-115` lives outside the driver and I have not
+traced it.
+
+**A mistake I made and corrected.** My first pass at this section claimed `-115` "appears nowhere in this
+repo" and that "nothing in libgphoto2 maps to `-115`". Both were false, and both came from bad greps: I
+searched only `docs/CURRENT-STATE.md` and `scripts/*.py` (missing `docs/issue-capture-delivery-camera-busy.md`),
+and searched for error codes with a pattern that did not match the `#define GP_ERROR_X   -115` formatting
+while pointing at `gphoto2-port-result.h`, which stops at -70. The correct header is `gphoto2/gphoto2-result.h`,
+which continues to -115 and beyond. Recording the failed command shapes so the same false negative is not
+re-derived: a grep scoped to one doc file is not "the repo", and a regex that assumes one whitespace style
+silently returns nothing on a header that uses another.
 
 **The important negative result: #405 has never been observed executing.** It is *present* (hash matches,
 and pgphoto maps it) but no marker has ever been seen:
@@ -193,8 +209,11 @@ enumerate; the remaining blocker is `Could not claim interface 0 (Device or reso
 holds the node, and killing it does not yield a durable window because the supervisor restarts it.
 
 **Net state for the operator:** reads work and are fast; **capture on the K-1 II is currently broken**
-(`state:-115`, no file) and that failure is *not* attributable to #405 with the evidence in hand; #405 is
-installed and mapped but has never produced a log line, so it remains unqualified on hardware.
+with `state:-115` (`GP_ERROR_NO_SPACE`) and no file. That code is documented in this repo as the shape a
+full body SD card produces, so the leading hypothesis is the camera's card rather than our driver — but
+the mechanism that yields `-115` instead of `-8` is untraced, and `state:-115` still cannot be attributed
+to #405: the path this harness measures never reaches libgphoto2. #405 is installed and mapped but has
+never produced a log line, so it remains unqualified on hardware.
 
 ## 2026-12-04 — driver-tree recommendation in this file was stale and unbuildable; gate blind to #405
 
