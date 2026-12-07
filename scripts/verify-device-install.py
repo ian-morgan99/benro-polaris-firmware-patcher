@@ -127,6 +127,15 @@ def self_test() -> int:
             problems.append(f"line {node.lineno}: ssh_run command is not a literal string")
         elif not val.startswith(allowed):
             problems.append(f"line {node.lineno}: non-read-only command {val[:40]!r}")
+        # A prefix check alone is not enough: "cat /app/FwVer; reboot" starts with an
+        # allowed verb and would pass it while rebooting the device. Reject shell
+        # chaining and substitution in every literal command.
+        if isinstance(val, str):
+            for bad in (";", "&&", "||", "`", "$("):
+                if bad in val:
+                    problems.append(
+                        f"line {node.lineno}: command contains {bad!r} -- chaining defeats the read-only prefix check"
+                    )
 
     # The runtime guard must exist as an actual Assert inside ssh_run, whose test
     # calls .startswith. A substring search cannot work: this function's own body
@@ -255,6 +264,48 @@ def main() -> int:
     ).strip()
     if prov:
         print(f"on-device build_id: {prov}")
+
+    # --- shadow driver check -------------------------------------------------------
+    # A manifest path matching proves nothing about what the running process uses.
+    # Measured on the device after flashing v128: pgphoto's environment says
+    # CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34, yet /proc/<pid>/maps shows it has
+    # mapped /app/lib/libgphoto2/2.5.27.1/ptp2.so -- a path the manifest never
+    # mentions. Here both happen to be byte-identical (2d753714...), so #405 is live,
+    # but that was luck, not a guarantee: if the shadow copy were stale the verifier
+    # would still print "verified" while the process ran an old driver. That is the
+    # same false-green class as #58 and #369/#389 -- a check that passes while the
+    # thing it claims to confirm is not true.
+    want_ptp2 = next(
+        (e.get("sha256", "") for e in m["files"]
+         if e.get("path", "").endswith("libgphoto2/2.5.34/ptp2.so")), "",
+    )
+    shadow = ssh_run(
+        target, "sha256sum /app/lib/libgphoto2/*/ptp2.so", args.timeout, args.known_hosts,
+    )
+    if not shadow.strip():
+        print("  (no /app/lib/libgphoto2/*/ptp2.so -- no shadow driver)")
+    else:
+        for line in shadow.splitlines():
+            parts = line.split()
+            if len(parts) < 2:
+                continue
+            digest, path = parts[0], parts[1]
+            if "*" in path:
+                # Glob did not expand: no such file. Report, do not fail.
+                print("  (no /app/lib/libgphoto2/*/ptp2.so -- no shadow driver)")
+                continue
+            if not want_ptp2:
+                print(f"  SHADOW   {path} ({digest[:12]}...) -- manifest has no ptp2.so to compare")
+            elif digest != want_ptp2:
+                mismatches.append(path)
+                print(f"  MISMATCH {path}  <-- a driver outside the manifest is present")
+                print(f"      device   = {digest[:16]}...")
+                print(f"      expected = {want_ptp2[:16]}... (manifest ptp2.so)")
+                print("      The running process may map this copy instead of the staged one,")
+                print("      so a matching manifest path would not mean the fix is live.")
+            else:
+                ok_count += 1
+                print(f"  OK       {path} ({digest[:12]}...) -- shadow copy identical to manifest")
 
     if stage2_skipped:
         print(f"skipped {stage2_skipped} /app/lib/stage2/* entries (stage2_mandatory=false)")

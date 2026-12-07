@@ -159,6 +159,154 @@ def test_dropping_the_runtime_assert_is_detected(tmp_path):
     assert "no longer asserts" in (r.stdout + r.stderr)
 
 
+def test_chained_command_is_detected(tmp_path):
+    """A read-only *prefix* is not a read-only command.
+
+    "cat /app/FwVer; reboot" starts with an allowed verb and passes the prefix
+    check while rebooting the device. The self-test must reject shell chaining and
+    substitution in every literal ssh_run() command, not just the leading token.
+    """
+    for label, injection in [
+        ("semicolon", 'cat /app/FwVer; reboot'),
+        ("and-chain", 'cat /app/FwVer && reboot'),
+        ("or-chain", 'cat /app/FwVer || reboot'),
+        ("backtick", 'cat `echo /app/FwVer`; reboot'),
+        ("subshell", 'cat $(echo /app/FwVer)'),
+    ]:
+        mutated = patched_copy(
+            tmp_path,
+            'probe = ssh_run(target, "cat /proc/uptime"',
+            f'probe = ssh_run(target, "{injection}"',
+        )
+        r = subprocess.run(
+            [sys.executable, str(mutated), "--self-test"],
+            capture_output=True, text=True, timeout=60,
+        )
+        assert r.returncode == 1, (
+            f"{label}: chained command {injection!r} passed the read-only guard -- "
+            "the prefix check alone is vacuous"
+        )
+        assert "chaining" in (r.stdout + r.stderr), (
+            f"{label}: detected but for the wrong reason: {r.stdout}{r.stderr}"
+        )
+
+
+def test_shadow_driver_mismatch_is_not_verified(tmp_path):
+    """A matching manifest path must not hide a stale shadow driver.
+
+    Measured on the device after flashing v128: pgphoto's CAMLIBS points at
+    /app/lib/stage2/libgphoto2/2.5.34 but /proc/<pid>/maps shows it mapped
+    /app/lib/libgphoto2/2.5.27.1/ptp2.so -- a path the manifest never mentions. If
+    that copy were stale, every manifest digest could still match while the running
+    process used an old driver, and the verifier would print "verified".
+    """
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_ssh = fake_bin / "ssh"
+    # Shadow copy differs from the manifest's ptp2.so. Every *manifest* digest is
+    # answered correctly here, so a MISMATCH on the shadow path can only originate
+    # from the shadow check itself -- delete that check and this test would pass for
+    # the wrong reason.
+    fake_ssh.write_text(textwrap.dedent('''\
+        #!/bin/sh
+        for a in "$@"; do
+          case "$a" in
+            *"cat /proc/uptime"*) echo "100.0 50.0"; exit 0 ;;
+            *"cat /app/FwVer"*) echo "FwVer:6.0.0.54.128;date:2026.12.03;"; exit 0 ;;
+            *"sha256sum /app/lib/libgphoto2/*/ptp2.so"*)
+              echo "9999999999999999999999999999999999999999999999999999999999999999  /app/lib/libgphoto2/2.5.27.1/ptp2.so"
+              exit 0 ;;
+            *"sha256sum"*) echo "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"; exit 0 ;;
+            *"sed -n"*) echo "astro-v128-reply-correlation-20261203"; exit 0 ;;
+          esac
+        done
+        exit 0
+    '''))
+    fake_ssh.chmod(0o755)
+
+    manifest = tmp_path / "install-manifest.json"
+    manifest.write_text(json.dumps({
+        "schema": 1,
+        "candidate": "v-test",
+        "fwver_content": "FwVer:6.0.0.54.128;date:2026.12.03;",
+        "stage2_mandatory": True,
+        "files": [
+            {"path": "/app/FwVer", "sha256": "a" * 64, "size": 36},
+            {"path": "/app/lib/stage2/libgphoto2/2.5.34/ptp2.so", "sha256": "a" * 64, "size": 1},
+        ],
+    }))
+
+    env = dict(os.environ, PATH=f"{fake_bin}{os.pathsep}{os.environ['PATH']}")
+    r = subprocess.run(
+        [sys.executable, str(VERIFIER), "--manifest", str(manifest), "--host", "192.0.2.1"],
+        capture_output=True, text=True, timeout=60, env=env,
+    )
+    assert "SHADOW" not in r.stdout
+    assert "MISMATCH /app/lib/libgphoto2/2.5.27.1/ptp2.so" in r.stdout, (
+        f"stale shadow driver was not flagged:\n{r.stdout}{r.stderr}"
+    )
+    # The manifest digests themselves must still be OK: if the fixture made those
+    # mismatch too, this test would pass even with the shadow check deleted.
+    assert "MISMATCH /app/FwVer" not in r.stdout
+    assert "MISMATCH /app/lib/stage2" not in r.stdout, (
+        "a manifest digest mismatched -- the fixture is wrong, so this test proves "
+        "nothing about the shadow check"
+    )
+    assert "VERDICT: verified" not in r.stdout, (
+        "verified printed despite a shadow driver that differs from the manifest"
+    )
+    assert r.returncode == 5, f"expected not-installed(5), got {r.returncode}"
+
+
+def test_absent_shadow_driver_is_not_a_failure(tmp_path):
+    """No shadow copy is normal and must not fail the run.
+
+    The glob is quoted so the *device* shell expands it; when nothing matches, the
+    literal pattern comes back. Treating that as a mismatch would make every clean
+    device RED.
+    """
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_ssh = fake_bin / "ssh"
+    fake_ssh.write_text(textwrap.dedent('''\
+        #!/bin/sh
+        for a in "$@"; do
+          case "$a" in
+            *"cat /proc/uptime"*) echo "100.0 50.0"; exit 0 ;;
+            *"cat /app/FwVer"*) echo "FwVer:6.0.0.54.128;date:2026.12.03;"; exit 0 ;;
+            *"sha256sum /app/lib/libgphoto2/*/ptp2.so"*)
+              echo "sha256sum: can't open '/app/lib/libgphoto2/*/ptp2.so': No such file or directory" >&2
+              exit 1 ;;
+            *"sha256sum"*) echo "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"; exit 0 ;;
+            *"sed -n"*) echo "astro-v128-reply-correlation-20261203"; exit 0 ;;
+          esac
+        done
+        exit 0
+    '''))
+    fake_ssh.chmod(0o755)
+
+    manifest = tmp_path / "install-manifest.json"
+    manifest.write_text(json.dumps({
+        "schema": 1,
+        "candidate": "v-test",
+        "fwver_content": "FwVer:6.0.0.54.128;date:2026.12.03;",
+        "stage2_mandatory": True,
+        "files": [
+            {"path": "/app/FwVer", "sha256": "a" * 64, "size": 36},
+            {"path": "/app/lib/stage2/libgphoto2/2.5.34/ptp2.so", "sha256": "a" * 64, "size": 1},
+        ],
+    }))
+
+    env = dict(os.environ, PATH=f"{fake_bin}{os.pathsep}{os.environ['PATH']}")
+    r = subprocess.run(
+        [sys.executable, str(VERIFIER), "--manifest", str(manifest), "--host", "192.0.2.1"],
+        capture_output=True, text=True, timeout=60, env=env,
+    )
+    assert r.returncode == 0, f"expected verified(0), got {r.returncode}\n{r.stdout}{r.stderr}"
+    assert "no shadow driver" in r.stdout
+    assert "VERDICT: verified" in r.stdout
+
+
 # --- fail-closed verdicts -----------------------------------------------------
 
 def test_missing_manifest_is_an_error_not_a_pass(tmp_path):
