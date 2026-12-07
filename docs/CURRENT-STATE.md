@@ -183,9 +183,12 @@ and pgphoto maps it) but no marker has ever been seen:
 - `/app/Clog.txt` — where pgphoto's stdout **and** stderr both point, and where the driver's
   `fprintf(stderr, "[pentax] … boundary=…")` would land — is **0 bytes**, unchanged across two capture
   attempts (`before=0 after=0`).
-- `pentax-storage` only logs when the body returns `PTP_RC_StoreFull` (0x200c). The card has 238.1 G
-  free, so that branch cannot be reached without filling it. Both call sites are `capture-storefull` and
-  `af-drive-storefull`.
+- `pentax-storage` only logs when the body returns `PTP_RC_StoreFull` (0x200c). Both call sites are
+  `capture-storefull` and `af-drive-storefull`. My first pass claimed this branch "cannot be reached
+  without filling it" because I read `df -h /app/sd` (the **head's** 238 GB SD mount) and mistook it for
+  the camera's card. It is not: the camera's own card has ~49 MB free with `freeimages=0` (see below), so
+  the StoreFull condition **is** live right now — the branch is reachable, it just isn't reached because
+  the app-protocol capture path never calls into libgphoto2 where those call sites live.
 - **The path this harness measures does not use libgphoto2.** `polestar_app` (port 9090 — exactly what
   `k1ii-latency.py` drives) maps only `ld-2.24`, `libc-2.24`, `libm-2.24`: no libgphoto2, and it holds no
   `/dev/bus/usb` fd. pgphoto is the process that owns `/dev/bus/usb/001/003` and maps the patched driver.
@@ -208,12 +211,41 @@ in addition to `LD_LIBRARY_PATH` and a version-dir `CAMLIBS` — without it `--l
 enumerate; the remaining blocker is `Could not claim interface 0 (Device or resource busy)` while pgphoto
 holds the node, and killing it does not yield a durable window because the supervisor restarts it.
 
-**Net state for the operator:** reads work and are fast; **capture on the K-1 II is currently broken**
-with `state:-115` (`GP_ERROR_NO_SPACE`) and no file. That code is documented in this repo as the shape a
-full body SD card produces, so the leading hypothesis is the camera's card rather than our driver — but
-the mechanism that yields `-115` instead of `-8` is untraced, and `state:-115` still cannot be attributed
-to #405: the path this harness measures never reaches libgphoto2. #405 is installed and mapped but has
-never produced a log line, so it remains unqualified on hardware.
+**Root cause of `-115` — measured, not inferred.** Read the body's storage directly through the
+patched driver (`gphoto2 --storage-info`, `rc=0`, camera `Pentax K-1 Mark II (PTP mode)`):
+
+```
+[Storage 0]  type=4 Removable RAM  fstype=4 Camera layout (DCIM)
+             totalcapacity=61038592 KB (~58 GB)   free=50176 KB (~49 MB)   freeimages=0
+```
+
+**The K-1 II's SD card is full.** 49 MB free of ~58 GB, and the camera reports `freeimages=0` — it
+cannot accept another frame. That is the direct cause of `state:-115` (`GP_ERROR_NO_SPACE`) on every
+capture, and it is the exact signature `docs/issue-capture-delivery-camera-busy.md` already documents
+(PTP `0x200c` → pgphoto verdict `-115`, resolved by freeing space on the card). So **capture is not
+broken by our driver — the body's card is full.** The fix is an operator action: free space on the
+K-1 II's SD card (or swap it), exactly as that issue records.
+
+Head-side space was ruled out first, so `-115` is not the Polaris running out of room: `/app` 84%
+(11 MB free), `/app/sd` 0% used (238 GB free), `/` 54%, and `df -i` shows no inode exhaustion on any
+filesystem. The only storage that is actually full is the camera's own card.
+
+Storages 1 and 2 report a bogus `totalcapacity=4294967280 KB` (0xFFFFFFFF, an uninitialized/sentinel
+count) with `freeimages=0`; Storage 0 is the real card. Worth a look someday but not the cause here.
+
+**How this was measured, and why it needed pgphoto stopped.** `gphoto2 --storage-info` returns `rc=0`
+only when the camera node is free; while pgphoto holds `/dev/bus/usb/001/003` the claim fails with
+`Could not claim interface 0 (Device or resource busy)`. The working recipe is one atomic script:
+`pkill -f pgphoto.stage2ondisk`, run `gphoto2 --storage-info` with `LD_LIBRARY_PATH`, version-dir
+`CAMLIBS`, **and** `IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2` all set, then `/app/restart_gphoto`
+and confirm the respawned pid. pgphoto was restored after this probe (pid 17558).
+
+**Net state for the operator:** reads work and are fast; **capture on the K-1 II fails because the
+camera's SD card is full** (`free=49 MB`, `freeimages=0` → `state:-115`), not because of our driver —
+freeing card space is the fix, per `docs/issue-capture-delivery-camera-busy.md`. #405 is installed and
+mapped but has still never produced a Clog line: its `pentax-storage` branch only fires on
+`PTP_RC_StoreFull`, and the app-protocol capture path (`polestar_app`, port 9090) never reaches
+libgphoto2, so it remains unqualified on hardware.
 
 ## 2026-12-04 — driver-tree recommendation in this file was stale and unbuildable; gate blind to #405
 
