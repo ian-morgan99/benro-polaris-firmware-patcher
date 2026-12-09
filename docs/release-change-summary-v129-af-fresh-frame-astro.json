@@ -1,0 +1,46 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v128-reply-correlation-20261203",
+    "libgphoto2_commit": "dc2848f84ffecfe8f5a460e12e73929466e7a22d",
+    "libgphoto2_ref": "main. UNCHANGED from v128. This release touches no driver code: every change is in the astro kit (/app/astro). The pin is repeated verbatim so a regression in the camera path can be attributed to something other than this build."
+  },
+  "purpose": "Fix two defects in the astro kit that share one root cause -- polaris-httpd is a single-threaded select() server and treated a live-view grab as something to wait for. #370: an inline liveview_grab() blocked the accept thread, so while one /api/snapshot was in flight every other endpoint waited out the full SO_RCVTIMEO, including POST /api/link/send, which is how every order leaves the process. #402: the autofocus sweep scored a cached frame that pre-dated its own focus nudge, so the V-curve measured the previous focus position and nothing reported it.",
+  "changes": [
+    {
+      "component": "astro/polaris-httpd",
+      "summary": "Issue #370 -- live-view grabs now run in a child process; /api/snapshot answers from disk immediately instead of blocking the accept thread. Measured on 192.168.0.1 with a K-1 II attached, before the change: while one snapshot grab was in flight /api/state took 6141 ms, /api/version 6141 ms, /api/media/list 6141 ms and POST /api/link/send 6140 ms. That last number is the important one -- /api/link/send carries shutter release (264) and AF/MF drive (262), so a single overlay image polling once a second could delay a shutter press by the whole 6 s SO_RCVTIMEO. After the change, on the same device with a real frame delivered (snapshot file grew to 30540 bytes) and preview held open on control code 291, the slowest concurrent probe was 19 ms."
+    },
+    {
+      "component": "astro/polaris-httpd",
+      "summary": "Issue #402 -- /api/snapshot/meta reports the cached frame's mtime in whole milliseconds (st_mtim; whole-second mtimes truncate DOWN and cannot distinguish two frames at this cadence), and /api/snapshot?need_after=<ms> serves only a strictly newer frame or 503 with retry_after_ms. Both are answered from disk and never block the accept thread, so waiting for a fresh frame cannot delay a shutter release or an AF/MF drive."
+    },
+    {
+      "component": "astro/autofocus.sh",
+      "summary": "Issue #402 -- the sweep now reads /api/snapshot/meta BEFORE each nudge and polls need_after until it gets a frame that genuinely post-dates that reading, so every sample is scored against the focus position it was taken at. Previously it nudged, slept AF_SETTLE (0.8 s) and GET /api/snapshot, which is served from cache inside its freshness window while the K-1 II delivers one preview frame every ~15.1 s -- so most steps scored the frame fetched before their nudge. The V-curve was noise and the reported best step was wherever stale frames happened to score highest. Every response was 200 with a valid JPEG, so nothing said so: the AF analogue of #368. Against a kit without the new endpoint it degrades to the previous behaviour and reports handshake:0 rather than pretending."
+    },
+    {
+      "component": "astro/polaris-httpd",
+      "summary": "Two defaults corrected from measurement on the head rather than assumed. g_snap_fresh_sec 12 -> 18: delivered cadence measured at 15.12 s (gaps 15.12/15.11/15.12/14.13/15.14), so a 12 s window closed before the next frame landed and refused polls instead of serving them. Repeated A/B, two runs of 60 polls each: fresh=12 gave 47/60 and 14/60 refusals; fresh=18 gave 0/60 and 6/60. AF_FRESH_WAIT 8 -> 12: asking need_after and polling every 0.5 s took 9.04/9.06/9.06/9.62/9.79 s to yield a genuinely newer frame, so an 8 s wait timed out on every step and silently scored stale frames anyway -- the exact bug this handshake exists to prevent."
+    },
+    {
+      "component": "astro/webui",
+      "summary": "The Astro AF card draws stale samples as hollow dots and states when most of a pass was scored blind, using the sweep's new handshake, gave_up, fresh_frames, stale_frames and wait_ms fields."
+    }
+  ],
+  "known_limits": [
+    "NO AF SWEEP WAS RUN. The handshake was measured without any focuser movement, which proves a newer frame is obtainable within AF_FRESH_WAIT but does NOT prove the V-curve is meaningful. Whether autofocus actually improved is unmeasured, and that is the headline unknown of this release.",
+    "AF_FRESH_GIVEUP=3 is untested against a real sweep; it was chosen to bound wall clock when live view is off (12 steps x 12 s would otherwise be ~144 s of polling that can never succeed).",
+    "g_snap_refresh_ahead_sec=9 is carried forward unchanged, but its tuning table (ahead=6 -> 24/45 served, ahead=9 -> 31/45, ahead=0 -> 22/45) was measured at fresh=12 and has NOT been re-measured at the new 18 s window. It is unlikely to be worse -- the lead before expiry is larger now -- but it is unverified at 18 s and should not be called optimal.",
+    "The ~5.25 s cadence quoted throughout older notes and docs is FIRST-FRAME latency after the stream opens, not the steady-state gap. Using it as if it were cadence is what made both defaults above too small. Delivered cadence also exceeds production cadence because pgphoto returns 403 on a second fetch inside ~2 s (direct grabs took 14.39/6.61/5.02/5.04 s).",
+    "Two same-class defects were found by auditing every remaining liveview_grab() call site and are deliberately NOT fixed, because both sit in paths that are device-verified today and neither can be reproduced without a camera session. (a) alpaca_cam_capture() calls liveview_grab(..., 8000) inline on the request path from Alpaca startexposure; measured pgphoto fetches took 14.39/6.61/5.02/5.04 s, so that budget usually expires and every other request queues behind it. (b) polaris-goto-solve.sh sleeps SETTLE then fetches a snapshot without ever asking whether the frame post-dates the GOTO it just performed -- if the source serves a cached frame the solver aligns stars from before the slew and reports a pose the mount is not at, silently, because the solve succeeds.",
+    "scripts/verify-bg-grab-on-device.py was itself broken and its earlier PASS was hollow: busybox timeout needs -t (plain 'timeout 3' failed with \"can't execute '3'\" and rc=0), and with no preview held open nothing produced a frame, so every grab returned 502 in ~10 ms and the snapshot file stayed at its 11-byte seed. It reported 'orders not held behind a grab' when there was never a grab to be slow behind. Fixed to hold code 291 open, assert the snapshot file grew, and print INCONCLUSIVE rather than PASS if it did not.",
+    "Not device-qualified or release-qualified. The device install hash check and the physical Benro Connect / Manual / Bulb regression both remain outstanding."
+  ],
+  "validation_focus": [
+    "Run a real AF sweep against a target and read fresh_frames vs stale_frames in the sweep JSON. This is the only test that addresses the headline unknown; everything else here is plumbing.",
+    "Confirm /api/snapshot never blocks: with preview open, poll it once a second and time /api/state and POST /api/link/send concurrently. Expect milliseconds, not seconds.",
+    "Confirm live view does not freeze: poll /api/snapshot once a second for at least 60 s with preview held open (code 291) and count 502s. At fresh=18 expect roughly none; a run of consecutive 502s means the window or refresh-ahead is wrong.",
+    "Re-measure refresh-ahead at fresh=18 before treating 9 s as tuned.",
+    "Benro Connect must still report the exact five-component version from code 780, and Manual and Bulb must still work -- these are the standing physical regressions and are not covered by any offline test."
+  ]
+}
