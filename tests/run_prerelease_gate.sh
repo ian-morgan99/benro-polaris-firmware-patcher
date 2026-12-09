@@ -640,6 +640,28 @@ PY_TESTS=(
     # only test that would have caught polaris-httpd failing to build on x86-64,
     # which silently skipped both suites while the gate still said GREEN.
     tests/test_snapshot_refuses_stale_frame.py
+    # A live-view grab ran inline on polaris-httpd's single select() thread, so while
+    # one /api/snapshot was in flight every other endpoint waited for the full 6 s
+    # SO_RCVTIMEO. Measured on 192.168.0.1 with a K-1 II attached: /api/state 6141 ms,
+    # /api/version 6141 ms and POST /api/link/send 6140 ms -- that last one being the
+    # path every order takes, including shutter release (264) and AF/MF drive (262). So
+    # one overlay image polling once a second could delay a shutter press by six seconds.
+    # The grab now runs in a child; these tests run the real binary against a controlled
+    # MJPEG source on a free port (--mjpeg-port) and assert the other endpoints answer in
+    # milliseconds while it is stuck. Offline-safe, skips loudly without gcc.
+    tests/test_snapshot_grab_does_not_block_httpd.py
+    # autofocus.sh stepped the focuser (311), slept AF_SETTLE and then GET /api/snapshot,
+    # which is served from cache inside its freshness window while the K-1 II delivers one
+    # frame every ~15.1 s (measured on 192.168.0.1; the ~5.25 s figure in older notes is
+    # first-frame latency after the stream opens, not the steady-state gap).
+    # So most steps scored the frame fetched BEFORE their nudge: the V-curve was noise and
+    # the "best step" it settled on was wherever stale frames happened to score highest.
+    # Every response was 200 with a valid JPEG, so nothing said so -- the AF analogue of
+    # #368. /api/snapshot/meta + ?need_after= make "a frame newer than this one" expressible
+    # in milliseconds; these tests run the real httpd and the real sweep against a fake
+    # source and assert each step scores a distinct, post-nudge frame. Mutation-checked both
+    # directions: reverting either half fails this file. Offline-safe.
+    tests/test_af_sweep_scores_fresh_frames.py
     # /api/version is the only way to tell, from the device, which astro kit is
     # installed and which firmware it was built against. Before it existed the sole
     # version on a Polaris was /app/FwVer -- the appfs version -- which an SD-kit-only

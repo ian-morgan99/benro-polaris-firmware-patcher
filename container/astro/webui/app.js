@@ -2211,13 +2211,24 @@ function afDrawCurve(prog) {
   var bstep = (prog.best && typeof prog.best.step === 'number') ? prog.best.step : -1;
   var svgtext = '<polyline class="afline" points="' + pts + '"/>';
   if (bstep >= 0) { var bx = X(bstep).toFixed(1); svgtext += '<line class="afbest" x1="' + bx + '" y1="0" x2="' + bx + '" y2="' + H + '"/>'; }
-  svgtext += s.map(function (p, i) { return '<circle class="afdot" cx="' + X(i).toFixed(1) + '" cy="' + Y(+p.score || 0).toFixed(1) + '" r="2.2"/>'; }).join('');
+  /* A sample carries fresh:1 when the frame it scored was taken AFTER that step's
+     nudge. fresh:0 means the sweep had to score whatever was cached — a frame of the
+     PREVIOUS focus position — so that point says nothing about this step. Marking them
+     is the whole point: before this, a sweep that measured nothing drew the same tidy
+     curve as one that did. */
+  svgtext += s.map(function (p, i) {
+    var cls = (+p.fresh === 1) ? 'afdot' : 'afdot afstale';
+    return '<circle class="' + cls + '" cx="' + X(i).toFixed(1) + '" cy="' + Y(+p.score || 0).toFixed(1) + '" r="2.2"/>';
+  }).join('');
   svg.innerHTML = svgtext;
   if (prog.best) {
     var h = prog.best.hfr;
     best.textContent = 'best: step ' + prog.best.step +
       (h != null && +h > 0 ? ' · HFR ' + (+h).toFixed(2) + ' px' : '') +
-      (prog.step && prog.steps ? '  ·  swept ' + prog.step + '/' + prog.steps : '');
+      (prog.step && prog.steps ? '  ·  swept ' + prog.step + '/' + prog.steps : '') +
+      (typeof prog.fresh_frames === 'number'
+        ? '  ·  ' + prog.fresh_frames + ' fresh' + (prog.stale_frames ? ', ' + prog.stale_frames + ' stale' : '')
+        : '');
   }
 }
 
@@ -2233,8 +2244,19 @@ function afRender(d) {
     run.hidden = false; stop.hidden = true;
     if (st === 'done') {
       msg.hidden = false;
+      /* Say so when the sweep could not get a fresh frame for most of its steps. It
+         still settled somewhere, and that is better than nothing — but the V-curve was
+         largely scored from cached frames taken at the previous position, so "Focused"
+         on its own would be a claim the data does not support. */
+      var fr = +prog.fresh_frames || 0, st_n = +prog.stale_frames || 0, tot = fr + st_n;
+      var blind = (tot > 0 && fr * 2 < tot);
       msg.innerHTML = '<b>Focused.</b> Settled on the sharpest step' +
-        (prog.best && +prog.best.hfr > 0 ? ' — HFR ' + (+prog.best.hfr).toFixed(2) + ' px.' : '.');
+        (prog.best && +prog.best.hfr > 0 ? ' — HFR ' + (+prog.best.hfr).toFixed(2) + ' px.' : '.') +
+        (blind ? ' <span class="warn">Only ' + fr + ' of ' + tot + ' steps scored a frame '
+                  + 'taken after their focus nudge; the curve is partly stale'
+                  + (+prog.gave_up ? ' — live view stopped answering, so the wait was abandoned.'
+                                   : '.') + '</span>'
+               : '');
     } else if (st === 'failed') {
       msg.hidden = false; msg.innerHTML = '<b>Auto-focus:</b> ' + (prog.error || 'the sweep could not complete.');
     } else { msg.hidden = true; }

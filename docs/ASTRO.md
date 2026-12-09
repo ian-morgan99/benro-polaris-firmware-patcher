@@ -656,6 +656,48 @@ point. Astro tab ▸ **Auto-focus** (step ④).
   Progress and a V-curve are written to JSON for the UI to poll. With no position
   read-out this is a *relative* pass — run it again if one lands short.
 
+- **Each step scores a frame taken *after* its nudge.** This was not true before, and
+  the sweep was quietly measuring the wrong thing. The loop used to be: nudge, sleep
+  `AF_SETTLE` (0.8 s), `GET /api/snapshot`. That request is answered from cache while the
+  cached frame is inside its freshness window (18 s default), and the K-1 II delivers one
+  preview frame every ~15.1 s — so most steps scored the frame fetched *before* their nudge,
+  i.e. an image of the previous focus position. The V-curve was
+  noise and the "best step" was wherever stale frames happened to score highest. Nothing
+  said so, because every response was 200 with a valid JPEG: the AF analogue of #368.
+
+  (The ~15.1 s is *delivered* cadence, measured by polling once a second and hashing each
+  body. pgphoto gates rapid fetches — a second request inside ~2 s returns 403 — so what a
+  poller receives is slower than what the source produces. The ~5.25 s figure quoted in older
+  notes is the *first-frame* latency after the stream opens, not the steady-state gap; using
+  it as if it were the cadence is what made two defaults too small.)
+
+  `/api/snapshot/meta` now reports the cached frame's mtime in **milliseconds** (whole
+  seconds cannot distinguish two frames here at all), and `/api/snapshot?need_after=<ms>`
+  answers only a strictly newer frame, otherwise 503 with `retry_after_ms`. The sweep reads
+  the mtime *before* each nudge — which also kicks the background fetch, so the frame is
+  likely landing while the focuser settles — then polls `need_after` until it gets one.
+  Both are answered from disk and never block the accept thread, so waiting for a fresh
+  frame cannot delay a shutter release (264) or an AF/MF drive (262); that is asserted by
+  `tests/test_af_sweep_scores_fresh_frames.py`, which fails on a 3 s blocking wait.
+
+  Tunables: `AF_FRESH_WAIT` (s to wait per step, default **12**),
+  `AF_RETRY_S` (poll gap, default 0.5), `AF_FRESH_GIVEUP` (consecutive timeouts before the
+  sweep stops waiting, default 3), `AF_FRESH_MODE=0` to disable. Both defaults are measured on
+  a K-1 II, not guessed: asking `need_after` and polling every 0.5 s took **9.04/9.06/9.06/
+  9.62/9.79 s** to yield a genuinely newer frame, so the original 8 s default timed out on
+  every step and the handshake silently scored stale frames anyway. 12 s clears the observed
+  maximum with margin.
+  Waiting is abandoned once
+  it is clearly futile: with live view off every step would otherwise sit through the full
+  `AF_FRESH_WAIT`, and a stalled source was measured at **81 s for a 10-step sweep, 25 s
+  with the give-up** (that pair used the old 8 s wait; at 12 s the saving is larger) —
+  the sweep finishes on cached frames and reports `gave_up:1`. A fresh
+  frame resets the counter, so a merely slow source is never abandoned. The sweep's JSON
+  carries `handshake`, `gave_up`, `fresh_frames`, `stale_frames` and `wait_ms`; the Astro
+  card draws stale samples as hollow dots and says so if most of the pass was scored blind.
+  Against a kit without the endpoint it degrades to the old behaviour and reports
+  `handshake:0` rather than pretending.
+
 - **The endpoint** is `/api/astro/autofocus`: `GET` returns `{status, progress}`
   (the sweep's own JSON — step, samples, best); `POST confirm=1` forks a sweep
   (link-up and not-already-running gated; tunable `steps`/`adj`/`settle`/

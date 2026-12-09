@@ -212,6 +212,11 @@ main { flex: 1 1 auto; overflow-y: auto; padding: 14px; padding-bottom: 22px; }
 #af-curve .afline { fill: none; stroke: var(--acc); stroke-width: 2; vector-effect: non-scaling-stroke; }
 #af-curve .afbest { stroke: var(--ok); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .8; }
 #af-curve .afdot { fill: var(--acc); }
+/* Scored from a cached frame taken before this step's nudge — not a real measurement. */
+#af-curve .afdot.afstale { fill: none; stroke: var(--warn); stroke-width: 1.4; opacity: .75; }
+/* #af-msg is class="tiny dim", so the caveat span needs its own rule — .tiny.warn
+ * matches one element carrying both classes, not a child. */
+#af-msg .warn { color: var(--warn); }
 .af-stat { margin-top: 6px; }
 #af-best { font-size: 12px; color: var(--fg); }
 

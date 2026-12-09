@@ -123,6 +123,10 @@ static const char *g_fwver_file = "/app/FwVer";
  * error against a 10 arcsec tolerance. We ask for 0.1 arcmin (6 arcsec). */
 static const char *g_mount_host = "127.0.0.1";
 static int         g_mount_port = 9090;
+/* pgphoto's MJPEG stream port. 8080 on the head, and what the WebUI's streamURL()
+ * points a browser at directly -- so this is the live-view source for both the
+ * browser stream and /api/snapshot. Configurable only so tests can drive it. */
+static int         g_mjpeg_port = 8080;
 static int         g_http_port  = 8080;   /* our own port, for the autofocus job */
 static const char *g_media_root = "/app/sd";   /* where captured JPEGs land */
 /* The site.conf the BOOT SCRIPT reads (polaris-astro-boot.sh: SITE=...) and
@@ -1025,7 +1029,7 @@ static long liveview_grab(const char *path, int timeout_ms) {
 
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
-    sa.sin_port = htons(8080);
+    sa.sin_port = htons(g_mjpeg_port);
     if (inet_pton(AF_INET, g_mount_host, &sa.sin_addr) != 1) {
         struct hostent *he = gethostbyname(g_mount_host);
         if (!he || he->h_addrtype != AF_INET || !he->h_addr_list[0]) { close(s); return 0; }
@@ -1034,9 +1038,9 @@ static long liveview_grab(const char *path, int timeout_ms) {
     if (connect(s, (struct sockaddr *)&sa, sizeof sa) < 0) { close(s); return 0; }
 
     snprintf(req, sizeof req,
-             "GET /?action=stream HTTP/1.0\r\nHost: %s:8080\r\n"
+             "GET /?action=stream HTTP/1.0\r\nHost: %s:%d\r\n"
              "User-Agent: polaris-httpd\r\nAccept: */*\r\nConnection: close\r\n\r\n",
-             g_mount_host);
+             g_mount_host, g_mjpeg_port);
     send_all(s, req, strlen(req));
 
     buf = malloc(cap);
@@ -1076,12 +1080,25 @@ static long liveview_grab(const char *path, int timeout_ms) {
     close(s);
 
     if (jpg_start >= 0 && jpg_end > jpg_start) {
+        /* Write to a sibling temp file and rename it into place. serve_snapshot()
+         * can now have a background grab running while another request is reading
+         * the frame, so a direct fopen(path, "wb") would let a reader see a
+         * truncated file -- a JPEG with an SOI and no EOI decodes as a half image,
+         * which is the "top of the frame decodes, rest is grey" symptom this file
+         * already documents at :973. rename() is atomic within a filesystem, so a
+         * reader sees either the old complete frame or the new complete frame. */
+        char tmp[PATH_MAX + 8];
         sz = jpg_end - jpg_start;
-        f = fopen(path, "wb");
-        if (!f) sz = 0;
+        if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) { sz = 0; }
         else {
-            if (fwrite(buf + jpg_start, 1, (size_t)sz, f) != (size_t)sz) sz = 0;
-            fclose(f);
+            f = fopen(tmp, "wb");
+            if (!f) sz = 0;
+            else {
+                if (fwrite(buf + jpg_start, 1, (size_t)sz, f) != (size_t)sz) sz = 0;
+                if (fclose(f) != 0) sz = 0;
+                if (sz > 0 && rename(tmp, path) != 0) sz = 0;
+                if (sz == 0) unlink(tmp);      /* never leave a partial frame behind */
+            }
         }
     }
     free(buf);
@@ -1117,31 +1134,221 @@ static int alpaca_cam_capture(double dur) {
  * cached to whole-second granularity so an overlay polling at a couple of fps
  * opens at most one upstream connection per second and never starves the jog
  * loop. */
-static time_t g_snap_t = 0;       /* second of the last SUCCESSFUL grab */
 static time_t g_snap_fail_t = 0;  /* second of the last FAILED attempt */
 
 /* How old a frame may be and still be served without re-grabbing, and how long
- * to wait after a failure before trying again. Both are derived from one
- * measured fact: pgphoto Stage-2 emits one preview frame every ~10.3 s (measured
- * on 192.168.68.25 with a K-1 II attached -- first frame ~5.25 s after the
- * stream opens, then gaps of 10.69/10.30/10.05/10.28 s). The overlay in app.js
- * polls /api/snapshot once a second, so it asks for frames ten times faster than
- * the source can produce them.
+ * to wait after a failure before trying again. Both are derived from the source's
+ * frame cadence, which has been measured twice and disagrees:
+ *
+ *   192.168.68.25, K-1 II: first frame ~5.25 s after the stream opens, then gaps
+ *     of 10.69/10.30/10.05/10.28 s  -> ~10.3 s
+ *   192.168.0.1,  K-1 II (astro-v128 + this build), preview held open on code 291,
+ *     polling /api/snapshot every 1 s for 90 s and hashing each 200 body: content
+ *     changed 6 times, gaps 15.12/15.11/15.12/14.13/15.14 s -> ~15.1 s
+ *
+ * The second is the one that matters here because it measures what a poller is
+ * actually DELIVERED, not how fast pgphoto produces: pgphoto gates rapid fetches
+ * (a second request inside ~2 s returns 403), so delivered cadence is longer than
+ * production cadence. The overlay in app.js polls once a second regardless, so it
+ * asks for frames fifteen times faster than the source can produce them.
  *
  * That mismatch is #370. polaris-httpd is a single-threaded select() server and
  * liveview_grab() blocks that one thread for its whole timeout, so with a 6000 ms
- * budget against a 10.3 s cadence the grab usually expires without a frame and
- * every other request queues behind it: /api/state measured 22 ms alone and 5.74 s
+ * budget against a cadence longer than that the grab usually expires without a frame
+ * and every other request queues behind it: /api/state measured 22 ms alone and 5.74 s
  * while a snapshot was in flight -- a 260x degradation.
  *
  * Serving a frame that is already fresh enough costs one stat() and one read
  * instead of a blocking recv(), so the accept thread stays free. The window has
- * to be at least one full cadence or it defeats itself; 12 s covers 10.3 s with
- * margin. The failure backoff matters just as much: without it, a head with no
- * camera attached re-grabs on every poll and the thread is never free (#368's
- * original symptom was a 6.3 s response to *every* request). */
-static int g_snap_fresh_sec = 12;
-static int g_snap_retry_sec = 5;
+ * to be at least one full DELIVERED cadence or it defeats itself: it closes before
+ * the next frame lands, and every poll in that dead interval is refused. That was
+ * happening at 12 s against a 15.1 s cadence -- measured on the device, 23 of 90
+ * polls answered 502 with fresh_sec=12, versus 6 of 75 with fresh_sec=18. Hence 18.
+ * The failure backoff matters just as much: without it, a head with no camera
+ * attached re-grabs on every poll and the thread is never free (#368's original
+ * symptom was a 6.3 s response to *every* request). */
+static int g_snap_fresh_sec = 18;
+/* Minimum gap between grab ATTEMPTS while grabs are failing.
+ *
+ * It used to be 5 s, which was right when every attempt blocked the accept thread for
+ * the full SO_RCVTIMEO. Attempts are now free -- they run in a child -- and 5 s of
+ * silence after one failure cost real availability: measured on the device with the first
+ * version of this fix, a failed child grab plus that backoff produced an 11 s run of
+ * 502s while the cached frame sat expired. pgphoto's grabs are intermittent (~1 in 2 on
+ * this build), so a failure is routine rather than exceptional and the next attempt has
+ * to come quickly. 2 s keeps at most one child alive and stops a head with no camera
+ * attached from forking per poll. */
+static int g_snap_retry_sec = 2;
+/* How long a caller that asked for a NEWER frame (/api/snapshot?need_after=) should
+ * wait before polling again. Declared up here because snap_limits() reads its env
+ * override, and that runs before the snapshot handler.
+ *
+ * The source cannot produce a frame faster than its cadence (~15.1 s delivered on
+ * the K-1 II at 192.168.0.1; ~10.3 s gaps were recorded earlier at 192.168.68.25), so
+ * a tight retry loop only burns connections against pgphoto's own loader gate -- which
+ * is what made grabs succeed LESS often when the refresh-ahead knob was tuned: kicking
+ * an attempt on every poll served 22/45 against 31/45 at a 9 s lead.
+ * 1 s is a compromise: responsive enough that a caller waiting on a fresh frame gets it
+ * within a few hundred ms of it landing, slow enough not to hammer the loader. */
+#define SNAP_RETRY_HINT_MS 1000
+static int g_snap_retry_hint_ms = SNAP_RETRY_HINT_MS;
+/* Start a background refresh this long BEFORE the cached frame goes stale, so a newer
+ * one is already on disk when the window closes.
+ *
+ * Without it there is a dead gap. Measured on the device with the first version of this
+ * fix (fresh=1 for the test, first-frame latency ~5.25 s): 200, 200, then eight consecutive 502
+ * for ~8 s, then 200 again. The window expired, the poll was answered immediately with
+ * "no live-view frame" because nothing newer existed yet, and the child needed another
+ * ~5 s to fetch one -- so every poll in that interval was refused. Pre-fix the same poll
+ * blocked for up to 6 s and usually came back WITH the frame. Answering faster is only a
+ * win if the answer is still a frame; otherwise this trades a stall for a freeze, which
+ * is the complaint #368 was opened about.
+ *
+ * Tuning, measured on the device with a K-1 II attached (fresh=12 at the time, first-frame
+ * latency ~5.25 s, pgphoto grabs succeed roughly half the time), polling /api/snapshot once
+ * a second for 45 s and counting polls that were served a frame:
+ *
+ *   ahead=6  -> 24/45 served, longest refusal run 11 s
+ *   ahead=9  -> 31/45 served, longest refusal run 3 s   <-- chosen
+ *   ahead=0  -> 22/45 served, longest refusal run 16 s
+ *
+ * Carried forward unchanged when the window moved from 12 s to 18 s: that table was
+ * measured at fresh=12 and has NOT been re-measured at 18. At 18 s the lead ahead of
+ * expiry is larger than it was, so 9 s is unlikely to be worse -- but it is unverified
+ * at the new window and should be re-tuned on hardware before being called optimal.
+ *
+ * 0 is worse, not better: kicking an attempt on every poll keeps a grab running almost
+ * continuously, and pgphoto's own loader gate allows one upstream fetch per ~2 s, so the
+ * extra connections contend with each other and succeed less often. 9 s leaves room for
+ * roughly two attempts inside the window (one at age 9, a retry ~2 s later) without
+ * competing with the source for the whole lifetime of the frame.
+ *
+ * The remaining gap is real and is not hidden here: when both attempts fail -- which on
+ * this build happens about a quarter of the time -- the polls between expiry and the next
+ * success answer 502 rather than serving an expired frame. That is deliberate. Serving a
+ * frame past the window is #368, a frozen image indistinguishable from a live one, and
+ * the age header exists so a client can say "this is N seconds old" instead of the server
+ * quietly lying about it.
+ */
+static int g_snap_refresh_ahead_sec = 9;
+
+/* A grab that is running in a child process, so the accept thread never waits on it.
+ *
+ * Measured on 192.168.0.1 with a K-1 II attached (astro-v128), with each probe issued
+ * from its own thread so nothing queued behind another of my own requests: while one
+ * /api/snapshot grab was in flight, /api/state took 6141 ms, /api/version 6141 ms,
+ * /api/media/list 6141 ms and POST /api/link/send 6140 ms. That last one is the
+ * important number -- /api/link/send is how every order leaves this process, including
+ * shutter release (264) and AF/MF drive (262), so a single overlay image polling once a
+ * second can delay a shutter press by the whole 6 s SO_RCVTIMEO. The #370 fix removed
+ * the *redundant* grabs; it could not remove the ones that genuinely have to happen,
+ * and those still block every order behind them.
+ *
+ * So: refresh in a child, answer immediately from whatever is on disk. The frame is at
+ * most one source cadence old either way -- measured distinct-frame gaps on this build
+ * are 5.25/5.24/5.46/4.85 s -- and the age header already tells the client how old it
+ * is, which is the contract #368 established. */
+static pid_t g_snap_bg_pid = 0;
+static time_t g_snap_bg_start = 0;
+
+/* Record the outcome of a finished background grab and clear the slot.
+ *
+ * Shared with the accept loop's catch-all reap below. That loop collects children with
+ * waitpid(-1), so it can take this one before snap_reap() sees it; if the status is not
+ * recorded there, g_snap_fail_t never advances and a head with no camera attached forks
+ * a fresh child on every poll -- the rate-limiting hole the retry interval exists to
+ * close. The comment at :5950 documents this exact trap for the slew child.
+ *
+ * A child killed mid-write also leaves its half-written sibling temp file behind:
+ * liveview_grab() unlinks it on a write failure it can observe, but SIGKILL gives it no
+ * chance to. Harmless in the normal case -- the next grab truncates and renames the same
+ * path -- but it accumulates wherever the watchdog fires repeatedly, and a stale .tmp
+ * beside the frame misleads whoever reads /tmp next. */
+static void snap_note_exit(int st) {
+    time_t now = time(NULL);
+    if (WIFEXITED(st) && WEXITSTATUS(st) == 0) g_snap_fail_t = 0;
+    else {
+        g_snap_fail_t = now;      /* failed, killed by the watchdog, or signalled */
+        if (!WIFEXITED(st)) {
+            char tmp[PATH_MAX + 8];
+            if (snprintf(tmp, sizeof tmp, "%s.tmp", g_snap_jpg) < (int)sizeof tmp)
+                unlink(tmp);
+        }
+    }
+    g_snap_bg_pid = 0;
+    g_snap_bg_start = 0;
+}
+
+/* Collect a finished background grab. Called from the accept loop, not only from
+ * serve_snapshot(): SIGCHLD is deliberately not SIG_IGN here (see the note in main()),
+ * so an unreaped child becomes a zombie, and a server that is never polled would
+ * accumulate one per expired freshness window forever. waitpid(WNOHANG) costs nothing
+ * when there is no child. */
+static void snap_reap(void) {
+    if (g_snap_bg_pid <= 0) return;
+    int st = 0;
+    pid_t r = waitpid(g_snap_bg_pid, &st, WNOHANG);
+    if (r == g_snap_bg_pid) snap_note_exit(st);
+    else if (r < 0) {                /* ECHILD: reaped by the catch-all loop below */
+        g_snap_bg_pid = 0;
+        g_snap_bg_start = 0;
+    }
+}
+
+/* How long a background grab may run before it is killed. liveview_grab() sets
+ * SO_RCVTIMEO/SO_SNDTIMEO, which bound recv() and send() but NOT connect(): a mount
+ * host that silently drops SYNs leaves connect() in TCP SYN retries for minutes. In
+ * the foreground that would have been a 6 s stall anyway; in a child it becomes a
+ * permanent one, because g_snap_bg_pid stays non-zero and no new grab is ever started.
+ * The watchdog is therefore load-bearing, not hygiene -- without it one wedged connect
+ * stops live view refreshing until the head reboots. */
+#define SNAP_BG_MAX_MS_DEFAULT 15000
+static int g_snap_bg_max_ms = SNAP_BG_MAX_MS_DEFAULT;
+
+/* Defined below with the other knobs; needed here so the watchdog bound can be
+ * overridden by POLARIS_SNAP_BG_MAX_MS. Without this forward declaration the call
+ * is an implicit declaration, which then collides with the static definition. */
+static void snap_limits(void);
+
+static void snap_start_background(void) {
+    pid_t pid;
+    snap_limits();
+    snap_reap();
+    if (g_snap_bg_pid > 0) {
+        long long ran = (long long)(time(NULL) - g_snap_bg_start) * 1000LL;
+        if (ran < g_snap_bg_max_ms) return;       /* one refresh at a time */
+        kill(g_snap_bg_pid, SIGKILL);             /* wedged: stop it and retry */
+        waitpid(g_snap_bg_pid, NULL, 0);
+        g_snap_bg_pid = 0;
+        g_snap_bg_start = 0;
+    }
+    /* Rate limit between FAILED attempts. This is the POLARIS_SNAP_RETRY_SEC knob; it
+     * used to be enforced by serve_snapshot() refusing to ask at all, which also refused
+     * the user their frame. Limiting attempts here instead keeps the head from being
+     * hammered while every poll still kicks a refresh when one is allowed. */
+    if (g_snap_fail_t != 0 &&
+        (long long)(time(NULL) - g_snap_fail_t) * 1000LL < (long long)g_snap_retry_sec * 1000LL)
+        return;
+    pid = fork();
+    if (pid < 0) return;                           /* out of processes: this poll 502s */
+    if (pid == 0) {
+        int i;
+        /* CLOSE EVERYTHING ABOVE STDERR, including the client socket we were called
+         * with. fork() hands the child a copy of the accepted connection, so if it is
+         * left open the parent's response is written but the socket never reaches EOF
+         * and the browser hangs on a request that was already answered -- the exact
+         * bug documented at :543 for long-lived jobs. The listening sockets would be
+         * inherited too, which keeps them alive across a restart. */
+        for (i = 3; i < 1024; i++) close(i);
+        { int d = open("/dev/null", O_RDWR);
+          if (d >= 0) { dup2(d, 0); dup2(d, 1); dup2(d, 2); if (d > 2) close(d); } }
+        /* _exit, not exit: exit() would run the parent's atexit handlers and flush
+         * buffers the child inherited but does not own. */
+        _exit(liveview_grab(g_snap_jpg, 6000) > 0 ? 0 : 1);
+    }
+    g_snap_bg_pid = pid;
+    g_snap_bg_start = time(NULL);
+}
 
 static void snap_limits(void) {
     static int done = 0;
@@ -1151,6 +1358,18 @@ static void snap_limits(void) {
       if (e && *e) { int v = atoi(e); if (v > 0) g_snap_fresh_sec = v; } }
     { const char *e = getenv("POLARIS_SNAP_RETRY_SEC");
       if (e && *e) { int v = atoi(e); if (v >= 0) g_snap_retry_sec = v; } }
+    { const char *e = getenv("POLARIS_SNAP_BG_MAX_MS");
+      if (e && *e) { int v = atoi(e); if (v > 0) g_snap_bg_max_ms = v; } }
+    { const char *e = getenv("POLARIS_SNAP_REFRESH_AHEAD_SEC");
+      if (e && *e) { int v = atoi(e); if (v >= 0) g_snap_refresh_ahead_sec = v; } }
+    { const char *e = getenv("POLARIS_SNAP_RETRY_HINT_MS");
+      if (e && *e) { int v = atoi(e); if (v > 0) g_snap_retry_hint_ms = v; } }
+    /* Refreshing ahead of a window that has already closed is meaningless, and with
+     * ahead >= fresh every cached serve would fork a child. Clamp rather than trust the
+     * combination: a site.conf with FRESH_SEC=2 and no AHEAD override must not turn into
+     * a fork-per-poll loop. */
+    if (g_snap_refresh_ahead_sec >= g_snap_fresh_sec)
+        g_snap_refresh_ahead_sec = g_snap_fresh_sec > 0 ? g_snap_fresh_sec - 1 : 0;
 }
 
 /* mtime of the cached frame, or 0 if there is no usable one. */
@@ -1161,7 +1380,60 @@ static time_t snap_frame_age(time_t now) {
     return now - st.st_mtime;
 }
 
-static void serve_snapshot(int fd) {
+/* The cached frame's mtime in whole milliseconds since the epoch, or -1.
+ *
+ * Sub-second, deliberately. Two reasons, both measured:
+ *
+ *   * Whole-second mtimes truncate DOWN, so snap_frame_age() reports a frame as
+ *     younger than it is -- by up to 999 ms. Against a delivered cadence of ~15.1 s
+ *     and a refresh-ahead trigger of 9 s, that late report is a late trigger.
+ *   * The AF sweep needs to tell two frames apart, not two SECONDS apart. The K-1 II
+ *     delivers one frame every ~15.1 s; whole-second granularity plus the freshness
+ *     window means a sweep polling once a second sees the same frame for fifteen
+ *     polls and cannot ask for a newer one at all.
+ *
+ * st_mtim is a glibc extension; this file defines _GNU_SOURCE and both targets
+ * that build it (host gcc and arm-linux-gnueabi-gcc) are glibc. The device clock
+ * is wrong by hours, which does not matter here: the value is only ever compared
+ * against itself, echoed back by a client, or subtracted from time(NULL).
+ */
+static long long snap_frame_mtime_ms(void) {
+    struct stat st;
+    if (stat(g_snap_jpg, &st) != 0) return -1;
+    if (st.st_size <= 0) return -1;
+    return (long long)st.st_mtime * 1000LL + (long long)(st.st_mtim.tv_nsec / 1000000);
+}
+
+/* Age in milliseconds, for the same reason. */
+static long long snap_frame_age_ms(time_t now) {
+    long long m = snap_frame_mtime_ms();
+    if (m < 0) return -1;
+    return (long long)now * 1000LL - m;
+}
+
+/* Answer one live-view frame.
+ *
+ * `qs` is the request query string, and it carries one optional contract that
+ * exists for autofocus: need_after=<ms>. The caller passes back the
+ * X-Polaris-Frame-Mtime-Ms of the frame it already has, and the server answers
+ * with a frame strictly newer than that or refuses -- never blocking.
+ *
+ * Why this is load-bearing for AF rather than a nicety: autofocus.sh steps the
+ * focuser (opcode 311), sleeps AF_SETTLE (0.8 s default) and then GETs
+ * /api/snapshot. Against a ~15.1 s delivered cadence, that poll is served the frame
+ * that was fetched BEFORE the nudge landed. The
+ * sweep scores a frame of the previous focus position, records it against the
+ * current step, and its V-curve is noise -- the peak it settles on is wherever
+ * the stale frames happened to score highest. There is no way for the caller to
+ * know: every response is 200 with an image.
+ *
+ * need_after makes "give me a frame from after this moment" expressible. It is
+ * answered from disk, so it costs the accept thread nothing; when no newer frame
+ * exists yet the reply is 503 plus a retry hint, and the caller polls. That is
+ * the same non-blocking rule the rest of this file now follows -- a snapshot
+ * poll must never delay a shutter release (264) or an AF/MF drive (262).
+ */
+static void serve_snapshot(int fd, const char *qs) {
     FILE *f; long sz; char *buf; time_t now = time(NULL);
     /* time_t, not long: on 32-bit ARM with _TIME_BITS=64 time_t is 64-bit while
      * long is 32, so a long here would silently truncate the age. e5b5d61 was
@@ -1170,12 +1442,23 @@ static void serve_snapshot(int fd) {
      * host target. Keep the type of the value being held equal to the type the
      * API returns. */
     time_t age;
+    long long need_after = -1, mtime_ms, age_ms;
+    char na[32] = "";
     snap_limits();
 
-    /* g_snap_t is the second in which SNAP_JPG was last SUCCESSFULLY written,
-     * not the second we last tried. liveview_grab() only writes the file when it
-     * has a complete SOI..EOI frame (see :1004-1012) and returns 0 otherwise, so
-     * on failure the path still holds whatever an earlier success left there.
+    /* Optional: serve only a frame strictly newer than this mtime (see above).
+     * Malformed or absent means "no requirement", which is every existing caller,
+     * so the overlay and the browser stream are unaffected. */
+    if (qs && param(qs, "need_after", na, sizeof na)) {
+        long v = 0;
+        if (parse_long_strict(na, &v) && v >= 0) need_after = (long long)v;
+    }
+
+    /* Freshness is the cached file's mtime, not a timestamp we kept in memory:
+     * liveview_grab() only writes the file when it has a complete SOI..EOI frame
+     * (see :1004-1012) and now renames it into place, so the mtime is exactly the
+     * moment a real frame landed. A failed grab leaves the previous frame there
+     * untouched.
      *
      * The old code ignored the return value and opened the file regardless, so a
      * dead or absent camera answered 200 image/jpeg with a frame from hours ago.
@@ -1183,31 +1466,75 @@ static void serve_snapshot(int fd) {
      * was 7h06m old, byte-identical across requests, and every response was
      * 200 after ~6.3 s. polaris-httpd.c:890 already documents the intended
      * behaviour -- "on timeout we return 0 and the caller serves its usual 'no
-     * frame' response" -- this is the caller not honouring it. */
+     * frame' response" -- this is the caller not honouring it. The age check below
+     * is what honours it now, and it holds for frames written by a background child
+     * just as it did for frames written inline. */
     age = snap_frame_age(now);
+    mtime_ms = snap_frame_mtime_ms();
+    age_ms = snap_frame_age_ms(now);
+
+    /* A newer frame than the caller already holds is required, and what is on
+     * disk does not qualify. Kick a refresh and say when to ask again. This runs
+     * BEFORE the freshness window check on purpose: the window says "this frame
+     * is recent enough to serve", which is true of a frame the caller has just
+     * scored and wants replaced. */
+    if (need_after >= 0 && !(mtime_ms > need_after)) {
+        snap_start_background();
+        {
+            char m[192];
+            int n = snprintf(m, sizeof m,
+                "{\"ok\":false,\"error\":\"no live-view frame newer than the one "
+                "you hold\",\"retry_after_ms\":%d}", g_snap_retry_hint_ms);
+            /* 503, not 502: #368's 502 means "there is no frame at all". Here a
+             * frame exists and is simply the one the caller already scored, so
+             * the two conditions stay distinguishable in a client's log. */
+            respond(fd, 503, "application/json", m, (size_t)n);
+        }
+        return;
+    }
 
     if (age >= 0 && age <= g_snap_fresh_sec) {
         /* Fresh enough: hand it over without touching the network. This is the
          * whole point -- the source cannot produce a newer frame than this yet,
          * so blocking to ask for one buys nothing and starves every other
-         * endpoint for the duration. */
-    } else if (g_snap_fail_t != 0 && (now - g_snap_fail_t) < g_snap_retry_sec) {
-        /* Recently failed and the cached frame is too old to serve: answer
-         * immediately rather than re-blocking the accept thread on every poll. */
+         * endpoint for the duration.
+         *
+         * But start the next grab now, in the background, if we are close enough to
+         * expiry that it will not land in time. The delivered cadence is ~15.1 s, so a
+         * refresh begun only after the window closes leaves every poll in the following
+         * ~5-15 s answering "no live-view frame" -- faster than the old 6 s stall, but still
+         * a freeze to the user. Beginning it here means the newer frame is already on
+         * disk when this one expires. snap_start_background() is non-blocking and keeps
+         * at most one child alive, so this costs nothing on the polls that do not need it. */
+        if (age >= g_snap_refresh_ahead_sec) snap_start_background();
+    } else if (age >= 0) {
+        /* A frame exists but is past the freshness window. Answer immediately --
+         * serving it would be #368, a frozen image indistinguishable from a live one --
+         * and make sure a refresh is running.
+         *
+         * Do NOT skip the attempt because a recent one failed. That backoff used to
+         * protect the accept thread, which an attempt no longer touches; leaving it here
+         * meant nothing was even tried for g_snap_retry_sec while there was nothing to
+         * serve, and the measured result was an 11 s run of refusals. The rate limit now
+         * lives inside snap_start_background(), which keeps one child alive and waits
+         * g_snap_retry_sec between failed attempts. */
+        snap_start_background();
         respond(fd, 502, "text/plain", "no live-view frame", 18);
         return;
     } else {
-        if (liveview_grab(g_snap_jpg, 6000) <= 0) {
-            /* Do not advance g_snap_t: there is no fresh frame to cache. Record
-             * the failure so the next few polls answer instantly instead of each
-             * paying the full timeout again. */
-            g_snap_fail_t = now;
-            respond(fd, 502, "text/plain", "no live-view frame", 18);
-            return;
-        }
-        g_snap_t = now;
-        g_snap_fail_t = 0;
+        /* Nothing on disk at all. Same rule: never block the accept thread. The
+         * first poll after a boot answers 502 in microseconds and the child's
+         * frame lands shortly after, instead of every consumer queueing behind a
+         * 6 s recv() before any of them get an answer. */
+        snap_start_background();
+        respond(fd, 502, "text/plain", "no live-view frame", 18);
+        return;
     }
+    /* No re-check of need_after against the file we are about to read. A background
+     * grab can rename a frame in between the stat above and this fopen, but
+     * liveview_grab() only ever writes a COMPLETE frame it just fetched and renames it
+     * into place, so whatever lands here is newer than what was stat'd -- never older.
+     * A re-check would be a branch justified by a state that cannot occur. */
     f = fopen(g_snap_jpg, "rb");
     if (!f) { respond(fd, 502, "text/plain", "no live-view frame", 18); return; }
     fseek(f, 0, SEEK_END); sz = ftell(f); fseek(f, 0, SEEK_SET);
@@ -1225,24 +1552,73 @@ static void serve_snapshot(int fd) {
      * most responses legitimately carry a frame a few seconds old; the client
      * needs to be able to show that rather than silently display a freeze. */
     {
-        char hdr[512];
+        char hdr[640];
         time_t a = snap_frame_age(time(NULL));
         /* long long + %lld rather than long + %ld: same 32-bit-ARM truncation
          * concern as above, and the format must match the promoted type. */
         long long age_s = (long long)(a < 0 ? 0 : a);
+        /* The mtime is echoed so a caller can ask for "anything newer than this"
+         * without owning a clock. The head's clock is wrong by hours and the
+         * device running autofocus.sh has no sub-second date at all (busybox %N
+         * is absent -- see polaris-align.sh:130), so a wall-clock handshake
+         * between them would not work. This one needs neither side to know what
+         * time it is. */
+        long long mt_ms = snap_frame_mtime_ms();
         int n = snprintf(hdr, sizeof hdr,
             "HTTP/1.1 200 OK\r\n"
             "Content-Type: image/jpeg\r\n"
             "Content-Length: %ld\r\n"
             "X-Polaris-Frame-Age-Sec: %lld\r\n"
+            "X-Polaris-Frame-Age-Msec: %lld\r\n"
+            "X-Polaris-Frame-Mtime-Ms: %lld\r\n"
             "Cache-Control: no-store\r\n"
             "Access-Control-Allow-Origin: *\r\n"
             "Connection: close\r\n\r\n",
-            sz, age_s);
+            sz, age_s, (long long)(age_ms < 0 ? 0 : age_ms), mt_ms);
         send_all(fd, hdr, (size_t)n);
         send_all(fd, buf, (size_t)sz);
     }
     free(buf);
+}
+
+/* Metadata about the cached frame, WITHOUT the bytes.
+ *
+ * autofocus.sh runs on the head, where the only HTTP client is busybox curl.
+ * Reading a response header from it portably is not a solved problem here --
+ * -D writes headers to stdout mixed with the body unless -o separates them, and
+ * that behaviour is version-dependent on this exact busybox. The sweep needs the
+ * frame's identity (its mtime) BEFORE it asks for the next one, so make the
+ * identity directly readable: one small JSON GET, no headers to parse.
+ *
+ * It also kicks a refresh when asked (?kick=1), which is how a sweep starts the
+ * fetch it is about to wait for instead of sitting through the whole cadence
+ * first. Non-blocking by the same rule as serve_snapshot(): the accept thread
+ * never waits on a grab, so a shutter release or an AF/MF drive cannot queue
+ * behind either of these.
+ */
+static void serve_snapshot_meta(int fd, const char *qs) {
+    char out[320]; int n;
+    long long mt = snap_frame_mtime_ms();
+    long long age = snap_frame_age_ms(time(NULL));
+    char kick[8] = "";
+
+    snap_limits();
+    if (qs && param(qs, "kick", kick, sizeof kick) &&
+        (kick[0] == '1' || !strcmp(kick, "true")))
+        snap_start_background();
+
+    /* fresh mirrors what serve_snapshot() would decide right now, so a caller
+     * can tell "this frame is inside the window" from "it is stale and a refresh
+     * is running" without re-implementing the policy. */
+    n = snprintf(out, sizeof out,
+        "{\"ok\":%s,\"mtime_ms\":%lld,\"age_ms\":%lld,"
+        "\"fresh\":%s,\"fresh_sec\":%d,\"retry_after_ms\":%d}\n",
+        mt >= 0 ? "true" : "false", mt, (long long)(age < 0 ? -1 : age),
+        (mt >= 0 && age >= 0 && age <= (long long)g_snap_fresh_sec * 1000LL) ? "true" : "false",
+        g_snap_fresh_sec, g_snap_retry_hint_ms);
+    if (n < 0) n = 0;
+    if (n > (int)sizeof out - 1) n = (int)sizeof out - 1;
+    respond(fd, 200, "application/json", out, (size_t)n);
 }
 
 /* ===========================================================================
@@ -3836,7 +4212,11 @@ static void handle(int fd) {
     if (serve_asset(fd, path, header_wants_gzip(req))) return;
 
     /* One live-view frame, same-origin, so the overlays can read its pixels. */
-    if (!strcmp(path, "/api/snapshot")) { serve_snapshot(fd); return; }
+    if (!strcmp(path, "/api/snapshot")) { serve_snapshot(fd, qs); return; }
+
+    /* The cached frame's identity without its bytes, for callers that cannot
+     * parse response headers (see serve_snapshot_meta). */
+    if (!strcmp(path, "/api/snapshot/meta")) { serve_snapshot_meta(fd, qs); return; }
 
     /* Kit identity, and the firmware it is running beside.
      *
@@ -5602,6 +5982,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--mount-host") && i+1 < argc) g_mount_host = argv[++i];
         else if (!strcmp(argv[i], "--mount-port") && i+1 < argc) g_mount_port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--snap-jpg") && i+1 < argc) g_snap_jpg = argv[++i];
+        /* pgphoto's MJPEG stream. Default 8080, which is what the head runs it on and
+         * what the WebUI's streamURL() points a browser at; the option exists so the
+         * grab path can be exercised against a controlled source in tests without
+         * taking that port over on a developer machine. */
+        else if (!strcmp(argv[i], "--mjpeg-port") && i+1 < argc) {
+            int v = atoi(argv[++i]);
+            if (v > 0 && v < 65536) g_mjpeg_port = v;
+        }
         else {
             fprintf(stderr,
                 "usage: %s [--port N] --lat DEG --lon DEG [--focal MM] [--astro DIR]\n", argv[0]);
@@ -5693,6 +6081,7 @@ int main(int argc, char **argv) {
         jog_tick();
         prog_tick();
         astro_tick();
+        snap_reap();
         if (FD_ISSET(sfd, &rf)) {
             int c = accept(sfd, NULL, NULL);
             /* CLOSE-ON-EXEC. Anything we launch with system() forks a shell
@@ -5739,8 +6128,13 @@ int main(int argc, char **argv) {
              * liveness IS the Slewing property. Reaping it with waitpid(-1)
              * made every async slew report Slewing=false immediately. */
             int st; pid_t r;
-            while ((r = waitpid(-1, &st, WNOHANG)) > 0)
+            while ((r = waitpid(-1, &st, WNOHANG)) > 0) {
                 if (r == g_slew_pid) g_slew_pid = -1;
+                /* Same trap for the snapshot grab: this loop can collect it before
+                 * snap_reap() runs, and its exit status is what enforces the retry
+                 * interval. Dropped silently, a head with no camera forks per poll. */
+                if (r == g_snap_bg_pid) snap_note_exit(st);
+            }
         }
     }
     return 0;
