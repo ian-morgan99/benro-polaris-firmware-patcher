@@ -1,0 +1,13 @@
+source_kind=git-directory
+requested_version=2.5.34
+actual_version=2.5.34
+git_commit=a7e9fc38b4b0fa83d4e8ffb2d62d60f2f3c9c466
+dirty_diff_hash=
+input_sha256=
+vanilla_source_explicit=0
+patcher_commit=78268e5773684ef7c2329f22d14e4eceb090ae5e
+patcher_dirty_diff_hash=
+selected_camlibs=ptp2,pentax
+legacy_usbscsi=1
+build_id=astro-v127-gate-fairness-20261203
+display_fwver=6.0.0.54.127

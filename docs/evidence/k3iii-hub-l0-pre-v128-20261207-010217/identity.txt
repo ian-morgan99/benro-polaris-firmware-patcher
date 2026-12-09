@@ -1,0 +1,3 @@
+FwVer:6.0.0.54.127;date:2026.12.03;
+/app/bin/pgphoto
+/app/bin/polestar_app

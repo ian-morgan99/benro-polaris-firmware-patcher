@@ -1,0 +1,10 @@
+32c6612b089462c621ff9a5e06d16ec6  /app/lib/libexif.so.12
+453a1f4d468cad07c3e21f70e3d638f5  /app/lib/libgphoto2/2.5.27.1/ptp2.so
+18848f0a09841f83fabf296cb52f7173  /app/lib/libgphoto2_port/0.12.0/usb1.so
+f0f6c445a18a910233ace54e9f5f3db1  /app/lib/libltdl.so.7
+37f5ad423cffd308faa0e2cfc1d3cb4e  /app/lib/liblzma.so.5
+5e17a208a82bb6fc8e8f6e9a0e31ffe9  /app/lib/libusb-1.0.so.0
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+230b6fbc8cfe9190022c49d93febac45  /app/lib/stage2/libgphoto2_port.so.12
+721b2e3a2fe4227bd18b598188c0710a  /app/lib/stage2/libpolaris_stage2.so
+79d4454fe2a674b32127698d0ee7aac1  /app/lib/stage2/pgphoto.stage2ondisk

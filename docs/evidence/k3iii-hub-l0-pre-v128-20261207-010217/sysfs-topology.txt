@@ -1,0 +1,4 @@
+1-1 1a40:0101 product=USB2.0 HUB bMaxPower=100mA speed=480 parent=
+1-1.2 25fb:0183 product=PENTAX K-1 Mark II bMaxPower=100mA speed=480 parent=
+usb1 1d6b:0002 product=xHCI Host Controller bMaxPower=0mA speed=480 parent=
+usb2 1d6b:0003 product=xHCI Host Controller bMaxPower=0mA speed=5000 parent=
