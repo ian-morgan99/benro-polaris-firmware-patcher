@@ -3,6 +3,13 @@
 Run 2026-12-09 immediately after flashing `astro-v129-af-fresh-frame-20261209`.
 Everything below was measured against the installed build on :8090.
 
+> **SUPERSEDED ON THE AF SECTION — read `v129-af-sweep-inert-no-curl-20261209.md` first.**
+> A later sweep proved `autofocus.sh` cannot make any HTTP call on this head: it drives every
+> request through `$CURL` (`${AF_CURL:-curl}`) and there is no `curl` on the device, none in the
+> kit, and no busybox applet for it. The focuser never moved and no frame was ever fetched, so
+> the sweep JSON is not evidence about the freshness handshake in either direction. The #370
+> latency results below stand — they were taken over HTTP from the host, which does have a client.
+
 ## Install proof (not taken from the installer's own word)
 
 | check | value |
