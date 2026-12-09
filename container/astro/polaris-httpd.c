@@ -1583,12 +1583,20 @@ static void serve_snapshot(int fd, const char *qs) {
 
 /* Metadata about the cached frame, WITHOUT the bytes.
  *
- * autofocus.sh runs on the head, where the only HTTP client is busybox curl.
- * Reading a response header from it portably is not a solved problem here --
- * -D writes headers to stdout mixed with the body unless -o separates them, and
- * that behaviour is version-dependent on this exact busybox. The sweep needs the
- * frame's identity (its mtime) BEFORE it asks for the next one, so make the
- * identity directly readable: one small JSON GET, no headers to parse.
+ * The sweep needs the frame's identity (its mtime) BEFORE it asks for the next
+ * one, so make the identity directly readable: one small JSON GET, no headers to
+ * parse. This matters more than it looks because the head has NO HTTP client at
+ * all -- no curl, no wget, and busybox offers only nc (verified on rig
+ * 192.168.0.1: `find / -name "curl*"` is empty, `type curl` is "not found",
+ * `/bin/busybox --list | grep -c '^curl$'` is 0). polaris-autoalign.sh already
+ * records this and does its GET through `polaris-mount ... fetch`. autofocus.sh
+ * still shells out to ${AF_CURL:-curl}, so on a head it cannot reach this
+ * endpoint at all: every call returns 127 with empty output, the sweep moves no
+ * lens and scores nothing, and the probe below reports handshake:0 -- which reads
+ * as "older kit" but actually means "no client". See
+ * docs/evidence/v129-af-sweep-inert-no-curl-20261209.md. Giving autofocus.sh a
+ * client that exists (polaris-mount fetch, or nc) is a prerequisite for any claim
+ * about AF sweep quality.
  *
  * It also kicks a refresh when asked (?kick=1), which is how a sweep starts the
  * fetch it is about to wait for instead of sitting through the whole cadence

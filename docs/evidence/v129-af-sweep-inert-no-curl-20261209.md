@@ -47,10 +47,43 @@ $ git show 9776613:container/astro/ondisk/autofocus.sh | grep CURL=
 CURL="${AF_CURL:-curl}"
 ```
 
-`AF_CURL` appears nowhere in `docs/` or `scripts/`, so nothing ever set it. Autofocus via the
-Astro AF card has therefore never worked on a head without curl, and this head never had one.
-The freshness handshake I shipped is untestable on this hardware by construction — and I shipped
-it as if it were testable.
+`AF_CURL` is set nowhere outside the test suite, so nothing ever overrode the default. Autofocus
+via the Astro AF card has therefore never worked on a head without curl, and this head never had
+one. The freshness handshake I shipped is untestable on this hardware by construction.
+
+## How I shipped it anyway — the repo already knew
+
+**This codebase documented the constraint six weeks before I wrote the code that ignores it.**
+`container/astro/ondisk/polaris-autoalign.sh:121`:
+
+```sh
+# the device has neither curl nor wget; polaris-mount does the GET
+"$ASTRO/polaris-mount" --host ... fetch --url-path ... --out "$out"
+```
+
+Introduced in `7cca8f1b`, 2026-10-26. There is an established house pattern for HTTP on the head:
+`polaris-mount ... fetch`. I did not search for it, and instead wrote the opposite into
+`polaris-httpd.c` as a factual claim:
+
+```
+ * autofocus.sh runs on the head, where the only HTTP client is busybox curl.
+```
+
+That sentence was false when I wrote it (commit `37c98e39`, 2026-12-09) and it is the premise the
+whole design rests on — the `/api/snapshot/meta` endpoint exists specifically because I believed a
+header-parsing client was available. Corrected in place to state what is actually on the head.
+
+**And the test suite could not have caught it.** `tests/test_af_sweep_scores_fresh_frames.py:114`
+sets `"AF_CURL": "curl"` and runs the sweep under `/bin/sh` **on the build host**, which has
+`/usr/bin/curl`. The test exercises the handshake logic against a client that exists on the host
+and does not exist on the target. It passes for exactly the reason the device fails: it is not
+testing the target's environment. A test that asserts behaviour through an injected client must
+also assert that the default client resolves on the deployment target, or the seam silently
+becomes a fiction.
+
+The lesson is not "AF is broken" — it is that I reasoned about the target from assumptions instead
+of searching the repo, which already contained the answer, and then wrote the assumption into a
+comment where it would mislead the next reader.
 
 ## Two real defects in my own v129 code, found only by running it
 
