@@ -184,6 +184,24 @@ The disabled path costs nothing new per accept-loop tick: `snap_stream_supervise
 before `time(NULL)` when the feature is off and no reader exists, and `snap_stream_reap()`
 already returns on `pid <= 0`. No mmap is allocated until the feature is enabled.
 
+### #370 latency re-verified against the committed binary
+
+This change touches the accept loop -- the same loop that made `/api/link/send` block for
+6140 ms before #370. Re-measured on the head with the committed ARM build deployed alongside
+the installed one, requests interleaved so both see the same network and camera state
+(25 samples each):
+
+| build | min | median | p95 | max |
+| --- | --- | --- | --- | --- |
+| installed v129 (`:8090`) | 7.5 ms | 12.9 ms | 25.0 ms | 30.7 ms |
+| committed build (`:8099`) | 5.1 ms | 7.2 ms | 8.8 ms | 13.9 ms |
+
+**No regression**; the headline #370 property holds and the tail is tighter. Do not read
+"faster" as a win from this change: with the feature off the added code is three early-return
+checks, which cannot make anything quicker. The gap is most likely process state (the installed
+instance had been running far longer and was serving other traffic), so the honest claim is
+*equal or better, within noise* -- not "improved".
+
 ## What has to happen before this ships enabled
 
 1. Dump the reader's first 512 bytes on device and diff against a working `liveview_grab()`.
