@@ -251,11 +251,14 @@ def live_server(tmp_path):
     snap = tmp_path / "snap.jpg"
     port = _free_port()
     # A short watchdog so the wedged-child path is reachable inside a test run; the
-    # default is 15 s, which no test should sit through.
+    # default is 15 s, which no test should sit through. The persistent reader gets
+    # the same treatment: its silence bound defaults to 30 s, and without shortening
+    # it here a wedged reader would never be observed recovering in a 6 s test.
     proc = _start(binary, port, tmp_path, snap,
                   env={"POLARIS_SNAP_FRESH_SEC": "1",
                        "POLARIS_SNAP_RETRY_SEC": "0",
-                       "POLARIS_SNAP_BG_MAX_MS": "2000"},
+                       "POLARIS_SNAP_BG_MAX_MS": "2000",
+                       "POLARIS_SNAP_STREAM_IDLE_SEC": "2"},
                   mjpeg_port=mjpeg)
     try:
         yield port, snap, src, proc

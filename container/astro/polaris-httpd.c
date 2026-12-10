@@ -38,6 +38,7 @@
 #include <stdarg.h>
 #include <limits.h>
 #include <stdint.h>
+#include <sys/mman.h>
 
 #include "polaris-job-token.h"
 #include "polaris-link.h"
@@ -1105,22 +1106,6 @@ static long liveview_grab(const char *path, int timeout_ms) {
     return sz;
 }
 
-/* Grab a live-view JPEG and decode it to /tmp/alpaca-cam.pgm. Returns 1 on ok. */
-static int alpaca_cam_capture(double dur) {
-    char cmd[700], magic[4]; FILE *f; int w = 0, h = 0, mx = 0;
-    if (liveview_grab("/tmp/alpaca-cam.jpg", 8000) <= 0) return 0;
-    snprintf(cmd, sizeof cmd,
-        "%s/polaris-extract --jpeg /tmp/alpaca-cam.jpg --downsample 1 --gray-pgm > %s 2>/dev/null",
-        g_astro, ALPACA_CAM_PGM);
-    if (system(cmd) == -1) {}
-    f = fopen(ALPACA_CAM_PGM, "rb");
-    if (!f) return 0;
-    if (fscanf(f, "%2s %d %d %d", magic, &w, &h, &mx) != 4) { fclose(f); return 0; }
-    fclose(f);
-    if (strcmp(magic, "P5") || w <= 0 || h <= 0) return 0;
-    g_cam_w = w; g_cam_h = h; g_cam_lastdur = dur; g_cam_ready = 1;
-    return 1;
-}
 
 /* Same-origin proxy of a single live-view frame.
  *
@@ -1231,6 +1216,32 @@ static int g_snap_retry_hint_ms = SNAP_RETRY_HINT_MS;
  * quietly lying about it.
  */
 static int g_snap_refresh_ahead_sec = 9;
+
+/* Persistent-reader knobs live here with the rest of the snapshot policy because
+ * snap_limits() reads their environment overrides, and it runs before any request
+ * is served. */
+#define SNAP_STREAM_IDLE_DEFAULT 30
+static int g_snap_stream_idle_sec = SNAP_STREAM_IDLE_DEFAULT;
+/* Default OFF, deliberately. Measured on 192.168.0.1 with a K-1 II (see
+ * docs/evidence/v129-liveview-stream-ondevice-20261210.md): against the real MJPG-Streamer
+ * the reader connected and exited having written ZERO frames across 40 polls, while the
+ * v129 one-shot fallback delivered frames in the same window. It also opened ~2 streams
+ * per poll while backing off, so on this hardware it is currently WORSE churn than the
+ * path it replaces -- the exact opposite of its purpose. The code and its host-side gates
+ * are kept (they pass against a broadcast fixture), but shipping it enabled would trade a
+ * reported annoyance for a broken image. Set POLARIS_SNAP_STREAM=1 to exercise it. */
+static int g_snap_stream_mode = 0;      /* POLARIS_SNAP_STREAM=1 enables the reader */
+/* How long to wait before restarting a reader that delivered nothing, in ms.
+ * Doubles on each empty exit up to the cap. See snap_stream_note_exit() for why a
+ * fixed interval here made churn WORSE than the path this replaces. */
+#define SNAP_STREAM_BACKOFF_MAX_MS 30000
+static long long g_snap_stream_backoff_ms = 0;   /* 0 = not yet initialised */
+/* The reader's OWN failure clock. It must not be g_snap_fail_t: that one also gates
+ * snap_start_background(), so a reader that cannot connect was suppressing the fallback
+ * grab as well -- nothing fetched at all, and /api/snapshot answered 502 indefinitely.
+ * Measured on 192.168.0.1: the candidate delivered zero frames across 45 s while the
+ * installed build served 60/60 polls from the same camera in the same minute. */
+static time_t g_snap_stream_fail_t = 0;
 
 /* A grab that is running in a child process, so the accept thread never waits on it.
  *
@@ -1364,6 +1375,10 @@ static void snap_limits(void) {
       if (e && *e) { int v = atoi(e); if (v >= 0) g_snap_refresh_ahead_sec = v; } }
     { const char *e = getenv("POLARIS_SNAP_RETRY_HINT_MS");
       if (e && *e) { int v = atoi(e); if (v > 0) g_snap_retry_hint_ms = v; } }
+    { const char *e = getenv("POLARIS_SNAP_STREAM");
+      if (e && *e) g_snap_stream_mode = (atoi(e) != 0); }
+    { const char *e = getenv("POLARIS_SNAP_STREAM_IDLE_SEC");
+      if (e && *e) { int v = atoi(e); if (v >= 1) g_snap_stream_idle_sec = v; } }
     /* Refreshing ahead of a window that has already closed is meaningless, and with
      * ahead >= fresh every cached serve would fork a child. Clamp rather than trust the
      * combination: a site.conf with FRESH_SEC=2 and no AHEAD override must not turn into
@@ -1433,7 +1448,439 @@ static long long snap_frame_age_ms(time_t now) {
  * the same non-blocking rule the rest of this file now follows -- a snapshot
  * poll must never delay a shutter release (264) or an AF/MF drive (262).
  */
+/* ---- persistent live-view stream reader ------------------------------------
+ *
+ * WHY THIS EXISTS (measured, not assumed).
+ *
+ * liveview_grab() opens the MJPEG stream, takes ONE frame and closes. The source
+ * is MJPG-Streamer/0.2 serving multipart/x-mixed-replace on :8080, which is a
+ * CONTINUOUS broadcast -- so taking one frame and hanging up, then reconnecting
+ * for the next, is the expensive way to read a stream that never stops.
+ *
+ * Measured on 192.168.0.1 with a K-1 II attached (astro-v129), sampling :8080 at
+ * 4 Hz while /api/snapshot was polled once per second: a full TCP open/close
+ * cycle every ~7-9 s (conns 0->2->4->0, a grab child appearing and exiting with
+ * each). On the K-1 II each stream open puts the body into live view and each
+ * close takes it out, which the user sees as the camera screen flashing PCP and
+ * back to the menu -- reported verbatim as "clearly connecting and disconnecting".
+ * The 70 s soak that ran alongside it showed the body never left the USB bus
+ * (cam=0183 at every sample) and pgphoto's pid never changed, so this is live-view
+ * mode toggling on the body, not a link fault.
+ *
+ * An A/B with POLARIS_SNAP_REFRESH_AHEAD_SEC=0 did NOT reduce the churn -- same
+ * ~7 s cadence -- which is why the fix here is the connection pattern rather than
+ * the fetch schedule. See docs/evidence/v129-liveview-churn-k1ii-20261209.md.
+ *
+ * WHY A CHILD, AND WHY ONE CONNECTION IS SAFE TO HOLD.
+ *
+ * MJPG-Streamer broadcasts: three clients connected concurrently for 16 s each
+ * received 3 complete frames apiece (76718/75270/75270 bytes, SOI==EOI in all
+ * three). Holding a stream open therefore does not starve the Alpaca or INDI
+ * capture paths, which still call liveview_grab() directly.
+ *
+ * It runs as a child because polaris-httpd is a single-threaded select() server:
+ * recv() on a stream that delivers every ~5 s would otherwise hold the accept
+ * thread for seconds at a time and delay shutter release (264) and AF/MF drive
+ * (262) -- the exact defect #370 was raised for. The parent supervises it from
+ * the accept loop, which wakes at most every 250 ms even with no traffic, so no
+ * extra fd is needed to notice a dead reader.
+ *
+ * LIFETIME. The reader exists only while someone is actually looking. It starts
+ * on demand and exits after POLARIS_SNAP_STREAM_IDLE_SEC without a poll, so the
+ * camera returns to the menu when live view is not in use instead of sitting in
+ * PCP forever. That keeps the fix from trading "flashing" for "permanently in
+ * live view", which would be its own surprise. */
+static pid_t g_snap_stream_pid = 0;
+static time_t g_snap_stream_start = 0;
+static time_t g_snap_last_poll_t = 0;   /* last /api/snapshot[_meta] request */
+/* Churn is now a first-class metric, not something to rediscover over SSH.
+ * stream_opens is the number the PCP-flashing complaint turned on: one per
+ * second or so means the bug is back. frames_written lets a reader tell "the
+ * stream is open but the body is not producing" from "no one asked for frames". */
+static unsigned long g_snap_stream_opens = 0;
+static unsigned long g_snap_frames_written = 0;
+/* Frames the READER itself delivered, in memory shared with the child.
+ *
+ * A plain global cannot carry this across fork(): the child gets a copy and it is
+ * gone when the child exits, so an increment there is invisible to the parent. The
+ * parent could instead watch the frame file's mtime, but that cannot tell a reader
+ * delivery from anyone else touching the file -- a test (or an operator) doing
+ * utime() on the cache would look exactly like a healthy stream and silence the
+ * watchdog forever. MAP_SHARED gives one honest number owned by the child. */
+static volatile unsigned long *g_snap_stream_frames = NULL;
+/* Write [buf+start, buf+end) to `path` atomically. Same sibling-temp-and-rename
+ * discipline as liveview_grab(): a reader can be served the file while this child
+ * is mid-write, and a JPEG with an SOI and no EOI decodes as half an image. */
+static long stream_write_frame(const unsigned char *buf, long start, long end,
+                               const char *path) {
+    char tmp[PATH_MAX + 8];
+    long sz = end - start;
+    FILE *f;
+    if (sz <= 0) return 0;
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return 0;
+    f = fopen(tmp, "wb");
+    if (!f) return 0;
+    if (fwrite(buf + start, 1, (size_t)sz, f) != (size_t)sz) sz = 0;
+    if (fclose(f) != 0) sz = 0;
+    if (sz > 0 && rename(tmp, path) != 0) sz = 0;
+    if (sz == 0) unlink(tmp);           /* never leave a partial frame behind */
+    return sz;
+}
+
+/* Child body: hold one stream open and write every complete frame until the
+ * reader is no longer wanted. Returns frames written (the exit status).
+ *
+ * The buffer is compacted after each frame rather than rescanned from offset 0,
+ * so a long-lived connection does not grow the scan cost quadratically; and it
+ * keeps at most one frame's worth of bytes, because a stalled EOI must not be
+ * able to grow this child into the whole broadcast. */
+static long liveview_stream_loop(const char *path) {
+    int s; struct sockaddr_in sa; struct timeval tv;
+    char req[320]; unsigned char *buf; size_t cap = 256 * 1024, n = 0;
+    size_t scan_hdr = 0, i;
+    ssize_t got; long jpg_start = -1; long written = 0; time_t last_frame;
+
+    s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) return 0;
+    /* Bound connect() too. SO_RCVTIMEO covers recv() only, and a mount host that
+     * drops SYNs would otherwise leave this child in TCP retries for minutes while
+     * the parent believes a reader is alive. */
+    tv.tv_sec = 8; tv.tv_usec = 0;
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+    tv.tv_sec = 20; tv.tv_usec = 0;     /* > one ~15 s cadence, so a slow body is
+                                           not mistaken for a dead stream */
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+
+    memset(&sa, 0, sizeof sa);
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(g_mjpeg_port);
+    if (inet_pton(AF_INET, g_mount_host, &sa.sin_addr) != 1) {
+        struct hostent *he = gethostbyname(g_mount_host);
+        if (!he || he->h_addrtype != AF_INET || !he->h_addr_list[0]) { close(s); return 0; }
+        memcpy(&sa.sin_addr, he->h_addr_list[0], sizeof sa.sin_addr);
+    }
+    if (connect(s, (struct sockaddr *)&sa, sizeof sa) < 0) { close(s); return 0; }
+
+    /* No Connection: close semantics wanted here -- we keep reading until WE hang
+     * up. MJPG-Streamer/0.2 answers HTTP/1.0 regardless, so the request is the
+     * same one liveview_grab() sends; only what happens after it differs. */
+    snprintf(req, sizeof req,
+             "GET /?action=stream HTTP/1.0\r\nHost: %s:%d\r\n"
+             "User-Agent: polaris-httpd\r\nAccept: */*\r\n\r\n",
+             g_mount_host, g_mjpeg_port);
+    send_all(s, req, strlen(req));
+
+    buf = malloc(cap);
+    if (!buf) { close(s); return 0; }
+    last_frame = time(NULL);
+
+    while (1) {
+        /* Stop when nobody has asked for a frame recently. The parent also kills
+         * this child, but doing it here means the camera leaves live view on the
+         * reader's own terms rather than on a SIGKILL mid-frame. */
+        /* No poll-based exit here. fork() copies g_snap_last_poll_t, so the child's
+         * copy is frozen at fork time and any idle test against it would quit ~idle
+         * seconds after starting regardless of whether clients are still polling.
+         * Idle shutdown is therefore the parent's job -- see snap_stream_supervise().
+         *
+         * A stream that delivers nothing at all (live view off, body asleep) must not
+         * pin this child forever: exit and let the parent back off and retry. This one
+         * uses the child's own clock and is sound. */
+        if (time(NULL) - last_frame > (long long)g_snap_stream_idle_sec) break;
+
+        got = recv(s, buf + n, cap - n, 0);
+        if (got > 0) n += (size_t)got;
+
+        /* Parse what we hold BEFORE deciding the stream is over -- the same ordering
+         * liveview_grab() documents at :1046, and the reason this reader initially
+         * delivered nothing at all. A frame routinely arrives in one recv() and the
+         * source closes immediately after; breaking on got == 0 first threw away the
+         * complete frame already sitting in the buffer, so every child exited having
+         * written zero frames and /api/snapshot answered 502 forever. */
+        if (jpg_start < 0) {
+            for (i = scan_hdr; i + 2 < n; i++)
+                if (buf[i] == 0xFF && buf[i+1] == 0xD8 && buf[i+2] == 0xFF) {
+                    jpg_start = (long)i; break;
+                }
+            if (jpg_start < 0) scan_hdr = (n > 2) ? n - 2 : 0;
+        } else {
+            long e = jpeg_frame_end(buf, n, jpg_start);
+            if (e > 0) {
+                if (stream_write_frame(buf, jpg_start, e, path) > 0) {
+                    /* Shared with the parent (see g_snap_stream_frames): this is the
+                     * only truthful place to count frames, because only the child
+                     * knows it parsed and wrote one. */
+                    written++;
+                    if (g_snap_stream_frames) (*g_snap_stream_frames)++;
+                    last_frame = time(NULL);
+                }
+                /* Compact: keep only the bytes after this frame. */
+                memmove(buf, buf + e, n - (size_t)e);
+                n -= (size_t)e;
+                jpg_start = -1; scan_hdr = 0;
+            } else if (e < 0) {
+                /* Corrupt marker stream: drop what we hold and resync on the next
+                 * SOI rather than serving a half frame. */
+                n = 0; scan_hdr = 0; jpg_start = -1;
+            }
+        }
+
+        if (got == 0) break;             /* server hung up; anything usable is parsed */
+        if (got < 0 && errno != EINTR) break;   /* timeout or error, same reason */
+
+        if (n == cap) {
+            size_t nc = cap * 2;
+            unsigned char *nb;
+            if (nc > LV_MAX_FRAME) nc = LV_MAX_FRAME;
+            if (nc == cap) {             /* one frame bigger than the cap: drop it */
+                n = 0; scan_hdr = 0; jpg_start = -1;
+            } else {
+                nb = realloc(buf, nc);
+                if (!nb) break;
+                buf = nb; cap = nc;
+            }
+        }
+    }
+    close(s);
+    free(buf);
+    return written;
+}
+
+/* Record a finished reader and clear the slot.
+ *
+ * BACKOFF IS THE POINT HERE, not a detail. Measured on 192.168.0.1 with a K-1 II: when
+ * live view is OFF the source answers the GET with its 200 header and nothing else, then
+ * closes (280 bytes, no SOI). A reader that produced no frame exits non-zero, and with
+ * only g_snap_retry_sec (2 s) between attempts it reconnects ~30 times a minute -- WORSE
+ * churn than the one-shot path it replaced, which is gated by the 18 s freshness window
+ * and opens ~4 times a minute. That is the opposite of what this change is for, so a
+ * reader that delivers nothing backs off exponentially instead of linearly.
+ *
+ * A SIGTERM from snap_stream_supervise() is an orderly idle shutdown, not a fault: it
+ * must not advance the backoff, or reopening the webui would wait out a penalty the
+ * camera never earned. */
+static void snap_stream_note_exit(int st) {
+    int ok = WIFEXITED(st) && WEXITSTATUS(st) > 0;
+    int orderly = WIFSIGNALED(st) && WTERMSIG(st) == SIGTERM;
+    time_t now = time(NULL);
+
+    if (ok || orderly) {
+        g_snap_stream_fail_t = 0;
+        g_snap_stream_backoff_ms = (long long)g_snap_retry_sec * 1000LL;
+    } else {
+        g_snap_stream_fail_t = now;
+        /* Double, floor at the retry interval, cap at SNAP_STREAM_BACKOFF_MAX_MS. The cap
+         * keeps a head with no camera attached -- a permanently empty stream -- polling at
+         * most once every 30 s rather than hammering pgphoto forever. */
+        g_snap_stream_backoff_ms *= 2;
+        if (g_snap_stream_backoff_ms < (long long)g_snap_retry_sec * 1000LL)
+            g_snap_stream_backoff_ms = (long long)g_snap_retry_sec * 1000LL;
+        if (g_snap_stream_backoff_ms > SNAP_STREAM_BACKOFF_MAX_MS)
+            g_snap_stream_backoff_ms = SNAP_STREAM_BACKOFF_MAX_MS;
+    }
+    g_snap_stream_pid = 0;
+    g_snap_stream_start = 0;
+}
+
+/* Collect a finished reader. Called from the accept loop alongside snap_reap(). */
+static void snap_stream_reap(void) {
+    if (g_snap_stream_pid <= 0) return;
+    int st = 0;
+    pid_t r = waitpid(g_snap_stream_pid, &st, WNOHANG);
+    if (r == g_snap_stream_pid) snap_stream_note_exit(st);
+    else if (r < 0) { g_snap_stream_pid = 0; g_snap_stream_start = 0; }
+}
+
+/* Start the persistent reader if one is not already running.
+ *
+ * Demand-gated: it starts on a poll, never on its own, so a head whose webui has
+ * been closed for an hour holds no stream and the body is not in live view.
+ * Restarts are gated by g_snap_stream_backoff_ms on g_snap_stream_fail_t -- the
+ * reader's own clock -- so a missing camera costs one reconnect per backoff interval
+ * rather than one per accept-loop tick, and while that backoff is running
+ * snap_refresh_now() falls through to the v129 one-shot grab. The two clocks must
+ * stay separate: sharing g_snap_fail_t meant a failing reader also suppressed the
+ * fallback, leaving /api/snapshot on 502 with nothing even attempting to fetch. */
+static void snap_stream_start(void) {
+    pid_t pid;
+    snap_limits();
+    if (!g_snap_stream_mode) return;
+    snap_stream_reap();
+    if (g_snap_stream_pid > 0) return;
+    /* First use: seed from the configured retry interval, which snap_limits() may
+     * have overridden from the environment. */
+    if (g_snap_stream_backoff_ms <= 0)
+        g_snap_stream_backoff_ms = (long long)g_snap_retry_sec * 1000LL;
+    /* Gate on the ADAPTIVE backoff, not the fixed interval. A body with live view off
+     * answers headers-only and closes immediately, so a reader exits empty in well
+     * under a second; at a flat 2 s that is ~30 stream opens a minute, which is more
+     * PCP flashing than the one-shot path this replaces, not less. */
+    if (g_snap_stream_fail_t != 0 &&
+        (long long)(time(NULL) - g_snap_stream_fail_t) * 1000LL < g_snap_stream_backoff_ms)
+        return;
+    if (!g_snap_stream_frames) {
+        void *m = mmap(NULL, sizeof(unsigned long), PROT_READ | PROT_WRITE,
+                       MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+        if (m == MAP_FAILED) g_snap_stream_frames = NULL;
+        else { g_snap_stream_frames = (volatile unsigned long *)m; *g_snap_stream_frames = 0; }
+    }
+    pid = fork();
+    if (pid < 0) return;
+    if (pid == 0) {
+        int i;
+        /* Same fd discipline as the one-shot child: close everything above stderr,
+         * including the accepted client socket, or the parent's response is written
+         * but the connection never reaches EOF and the browser hangs on a request
+         * that was already answered. A reader lives for minutes, so inheriting a
+         * listener here would also keep it alive across a restart. */
+        for (i = 3; i < 1024; i++) close(i);
+        { int d = open("/dev/null", O_RDWR);
+          if (d >= 0) { dup2(d, 0); dup2(d, 1); dup2(d, 2); if (d > 2) close(d); } }
+        /* _exit, not exit: exit() would run the parent's atexit handlers and flush
+         * buffers this child inherited but does not own. Status > 0 means "wrote at
+         * least one frame", which is what clears the shared failure backoff. */
+        _exit(liveview_stream_loop(g_snap_jpg) > 0 ? 1 : 0);
+    }
+    /* Deliberately NOT zeroed here. Zeroing on every start discarded deliveries the
+     * parent had not yet sampled: a reader writes a frame, exits, and the next poll
+     * reaps it and resets the counter before supervise() ever read it -- measured on
+     * 192.168.0.1 as meta reporting frames_written:0 while /tmp/snap-fix.jpg was being
+     * rewritten every few seconds. The buffer is allocated once and successive children
+     * keep incrementing it, so the parent's monotonic comparison sees every delivery no
+     * matter how often readers turn over. */
+    g_snap_stream_pid = pid;
+    g_snap_stream_start = time(NULL);
+    g_snap_stream_opens++;
+}
+
+/* Is a healthy reader alive? The accept loop uses this to decide whether the
+ * one-shot path is needed at all. */
+static int snap_stream_alive(void) {
+    return g_snap_stream_mode && g_snap_stream_pid > 0;
+}
+
+/* Ask for a newer frame, by the cheapest correct means.
+ *
+ * With a reader alive the broadcast is already being read and every frame is
+ * already landing on disk, so there is nothing to fetch: opening a second
+ * connection to take one frame is precisely the per-poll reconnect that caused
+ * the K-1 II to flash PCP. Without one -- stream mode off, or the reader still
+ * coming up under the failure backoff -- fall back to the v129 one-shot grab so
+ * behaviour is unchanged when this feature is disabled.
+ *
+ * Every poll-triggered refresh in serve_snapshot() goes through here for exactly
+ * that reason: four call sites each deciding on their own is how the reconnect
+ * rate grew in the first place. */
+static void snap_refresh_now(void) {
+    if (snap_stream_alive()) return;
+    snap_start_background();
+}
+
+/* Parent-side supervision and accounting for the live-view frame pipeline.
+ *
+ * FRAMES: counted here, in the parent, by watching the cached file's mtime. A
+ * child cannot report them -- fork() gives it its own copy of every counter and
+ * that memory is gone when it exits -- so the only honest place to observe a
+ * delivered frame is whoever is left alive afterwards. rename() is atomic, so a
+ * changed mtime always means one complete frame landed, from the reader or from
+ * a one-shot grab alike.
+ *
+ * IDLE SHUTDOWN: hang up when nobody has polled for g_snap_stream_idle_sec. This
+ * must happen in the parent too -- only it sees live poll traffic, and leaving a
+ * stream open forever would keep the body in live view after the webui was
+ * closed, trading the reported flashing for a camera that never returns to its
+ * menu.
+ *
+ * Called from the accept loop, which wakes at most every 250 ms even with no
+ * traffic, so no timer fd is needed. */
+static void snap_stream_supervise(void) {
+    static unsigned long seen_frames = 0;
+    static time_t last_frame_t = 0;
+    time_t now;
+    unsigned long delivered;
+
+    /* Nothing to supervise and nothing to count while the feature is off, which is the
+     * shipped default. This runs on every accept-loop tick -- up to four a second even
+     * with no traffic -- so it must not cost a time(NULL) for a disabled feature. */
+    if (!g_snap_stream_mode && g_snap_stream_pid <= 0 && !g_snap_stream_frames) return;
+
+    now = time(NULL);
+    delivered = g_snap_stream_frames ? *g_snap_stream_frames : 0;
+
+    if (delivered > seen_frames) {
+        g_snap_frames_written += delivered - seen_frames;
+        seen_frames = delivered;
+        last_frame_t = now;
+    }
+
+    if (g_snap_stream_pid <= 0) {
+        /* No reader running: the silence clock only means something once one exists. */
+        if (last_frame_t == 0) last_frame_t = now;
+        return;
+    }
+
+    /* Watchdog. SO_RCVTIMEO bounds recv() but NOT connect(): a mount host that
+     * silently drops SYNs leaves connect() in TCP SYN retries for minutes. Without
+     * this, g_snap_stream_pid stays non-zero forever, no reader is ever started
+     * again, and live view stops refreshing until the head reboots -- the same trap
+     * the one-shot path guards with POLARIS_SNAP_BG_MAX_MS (:1298). A reader is
+     * meant to live for minutes, so the bound is on SILENCE, not on runtime: kill it
+     * when nothing has landed for g_snap_stream_idle_sec. */
+    if (last_frame_t != 0 && (long long)(now - last_frame_t) > g_snap_stream_idle_sec) {
+        kill(g_snap_stream_pid, SIGTERM);
+        return;
+    }
+
+    /* Idle shutdown: nobody has polled for g_snap_stream_idle_sec. This must happen
+     * in the parent -- only it sees live poll traffic -- and leaving a stream open
+     * forever would keep the body in live view after the webui was closed, trading
+     * the reported flashing for a camera that never returns to its menu. */
+    if (g_snap_last_poll_t != 0 &&
+        (long long)(now - g_snap_last_poll_t) > g_snap_stream_idle_sec)
+        kill(g_snap_stream_pid, SIGTERM);
+}
+
+/* Grab a live-view JPEG and decode it to /tmp/alpaca-cam.pgm. Returns 1 on ok. */
+static int alpaca_cam_capture(double dur) {
+    char cmd[700], magic[4]; FILE *f; int w = 0, h = 0, mx = 0;
+    /* Prefer the frame the persistent reader is already maintaining: it costs no
+     * connection at all, and the broadcast means it is no older than a fresh grab
+     * would have been. polaris-extract reads whatever path it is given, so there
+     * is nothing to copy -- point it at the reader's file. Falls back to a
+     * dedicated grab when the reader is not running (stream mode off, or nothing
+     * has polled recently) or its frame is past the freshness window. */
+    const char *src = "/tmp/alpaca-cam.jpg";
+    if (snap_stream_alive() && g_snap_jpg[0] &&
+        snap_frame_age(time(NULL)) >= 0 &&
+        snap_frame_age(time(NULL)) <= g_snap_fresh_sec) {
+        src = g_snap_jpg;
+    } else if (liveview_grab("/tmp/alpaca-cam.jpg", 8000) <= 0) return 0;
+    snprintf(cmd, sizeof cmd,
+        "%s/polaris-extract --jpeg %s --downsample 1 --gray-pgm > %s 2>/dev/null",
+        g_astro, src, ALPACA_CAM_PGM);
+    if (system(cmd) == -1) {}
+    f = fopen(ALPACA_CAM_PGM, "rb");
+    if (!f) return 0;
+    if (fscanf(f, "%2s %d %d %d", magic, &w, &h, &mx) != 4) { fclose(f); return 0; }
+    fclose(f);
+    if (strcmp(magic, "P5") || w <= 0 || h <= 0) return 0;
+    g_cam_w = w; g_cam_h = h; g_cam_lastdur = dur; g_cam_ready = 1;
+    return 1;
+}
+
 static void serve_snapshot(int fd, const char *qs) {
+    /* Demand signal for the persistent reader: someone is looking. Recorded here
+     * and in serve_snapshot_meta() so the parent knows when to hang up and let the
+     * body leave live view.
+     *
+     * Then start the reader if one is not already running. This is the whole point
+     * of the change: one connection maintained across polls replaces the open/close
+     * per frame that made the K-1 II flash PCP. snap_stream_start() is non-blocking,
+     * keeps at most one child, and honours the same failure backoff as the one-shot
+     * path, so a head with no camera attached costs one reconnect per retry interval
+     * rather than one per poll. */
+    g_snap_last_poll_t = time(NULL);
+    snap_stream_start();
     FILE *f; long sz; char *buf; time_t now = time(NULL);
     /* time_t, not long: on 32-bit ARM with _TIME_BITS=64 time_t is 64-bit while
      * long is 32, so a long here would silently truncate the age. e5b5d61 was
@@ -1479,7 +1926,7 @@ static void serve_snapshot(int fd, const char *qs) {
      * is recent enough to serve", which is true of a frame the caller has just
      * scored and wants replaced. */
     if (need_after >= 0 && !(mtime_ms > need_after)) {
-        snap_start_background();
+        snap_refresh_now();
         {
             char m[192];
             int n = snprintf(m, sizeof m,
@@ -1506,7 +1953,7 @@ static void serve_snapshot(int fd, const char *qs) {
          * a freeze to the user. Beginning it here means the newer frame is already on
          * disk when this one expires. snap_start_background() is non-blocking and keeps
          * at most one child alive, so this costs nothing on the polls that do not need it. */
-        if (age >= g_snap_refresh_ahead_sec) snap_start_background();
+        if (age >= g_snap_refresh_ahead_sec) snap_refresh_now();
     } else if (age >= 0) {
         /* A frame exists but is past the freshness window. Answer immediately --
          * serving it would be #368, a frozen image indistinguishable from a live one --
@@ -1518,7 +1965,7 @@ static void serve_snapshot(int fd, const char *qs) {
          * serve, and the measured result was an 11 s run of refusals. The rate limit now
          * lives inside snap_start_background(), which keeps one child alive and waits
          * g_snap_retry_sec between failed attempts. */
-        snap_start_background();
+        snap_refresh_now();
         respond(fd, 502, "text/plain", "no live-view frame", 18);
         return;
     } else {
@@ -1526,7 +1973,7 @@ static void serve_snapshot(int fd, const char *qs) {
          * first poll after a boot answers 502 in microseconds and the child's
          * frame lands shortly after, instead of every consumer queueing behind a
          * 6 s recv() before any of them get an answer. */
-        snap_start_background();
+        snap_refresh_now();
         respond(fd, 502, "text/plain", "no live-view frame", 18);
         return;
     }
@@ -1605,25 +2052,43 @@ static void serve_snapshot(int fd, const char *qs) {
  * behind either of these.
  */
 static void serve_snapshot_meta(int fd, const char *qs) {
-    char out[320]; int n;
+    char out[512]; int n;
     long long mt = snap_frame_mtime_ms();
     long long age = snap_frame_age_ms(time(NULL));
     char kick[8] = "";
 
     snap_limits();
+    g_snap_last_poll_t = time(NULL);
+    /* A metadata read is a poll too: the AF sweep and any client using the handshake
+     * are watching, so maintain the reader here as well. */
+    snap_stream_start();
     if (qs && param(qs, "kick", kick, sizeof kick) &&
-        (kick[0] == '1' || !strcmp(kick, "true")))
-        snap_start_background();
+        (kick[0] == '1' || !strcmp(kick, "true"))) {
+        /* With the reader running there is nothing to kick: it is already holding
+         * the broadcast and writing every frame. Starting a one-shot grab here would
+         * open a second connection for a frame that arrives on its own within the
+         * cadence -- exactly the per-poll reconnect this change removes. */
+        if (snap_stream_alive()) { /* nothing to do */ }
+        else snap_start_background();
+    }
 
     /* fresh mirrors what serve_snapshot() would decide right now, so a caller
      * can tell "this frame is inside the window" from "it is stale and a refresh
      * is running" without re-implementing the policy. */
+    /* stream_opens is the churn metric the PCP-flashing report turned on: with the
+     * persistent reader working it should be ~1 per live-view session, not ~1 per
+     * poll. frames_written separates "stream open but body silent" from "nobody
+     * asked". */
     n = snprintf(out, sizeof out,
         "{\"ok\":%s,\"mtime_ms\":%lld,\"age_ms\":%lld,"
-        "\"fresh\":%s,\"fresh_sec\":%d,\"retry_after_ms\":%d}\n",
+        "\"fresh\":%s,\"fresh_sec\":%d,\"retry_after_ms\":%d,"
+        "\"stream\":{\"mode\":%d,\"alive\":%s,\"opens\":%lu,\"frames_written\":%lu,"
+        "\"backoff_ms\":%lld}}\n",
         mt >= 0 ? "true" : "false", mt, (long long)(age < 0 ? -1 : age),
         (mt >= 0 && age >= 0 && age <= (long long)g_snap_fresh_sec * 1000LL) ? "true" : "false",
-        g_snap_fresh_sec, g_snap_retry_hint_ms);
+        g_snap_fresh_sec, g_snap_retry_hint_ms,
+        g_snap_stream_mode, snap_stream_alive() ? "true" : "false",
+        g_snap_stream_opens, g_snap_frames_written, g_snap_stream_backoff_ms);
     if (n < 0) n = 0;
     if (n > (int)sizeof out - 1) n = (int)sizeof out - 1;
     respond(fd, 200, "application/json", out, (size_t)n);
@@ -6090,6 +6555,8 @@ int main(int argc, char **argv) {
         prog_tick();
         astro_tick();
         snap_reap();
+        snap_stream_reap();
+        snap_stream_supervise();
         if (FD_ISSET(sfd, &rf)) {
             int c = accept(sfd, NULL, NULL);
             /* CLOSE-ON-EXEC. Anything we launch with system() forks a shell
@@ -6142,6 +6609,9 @@ int main(int argc, char **argv) {
                  * snap_reap() runs, and its exit status is what enforces the retry
                  * interval. Dropped silently, a head with no camera forks per poll. */
                 if (r == g_snap_bg_pid) snap_note_exit(st);
+                /* And the same for the persistent reader: its status decides whether
+                 * the next poll reconnects immediately or backs off. */
+                if (r == g_snap_stream_pid) snap_stream_note_exit(st);
             }
         }
     }
