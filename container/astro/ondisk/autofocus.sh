@@ -20,8 +20,9 @@
 #             AF_FRESH_GIVEUP (consecutive timeouts before stopping the wait, default 3)
 #             AF_FRESH_MODE (0 = never use the freshness handshake)
 #   files:    AF_JSON (progress, polled by the web UI)
-#   test seams: AF_CURL (default curl)  AF_EXTRACT (default $ASTRO/polaris-extract)
-#               AF_FRAME (frame path)
+#   test seams: AF_MOUNT (default $ASTRO/polaris-mount)  AF_EXTRACT (default
+#               $ASTRO/polaris-extract)  AF_FRAME (frame path)
+#               AF_CURL still honoured for host-side tests that stub a client.
 #
 # Exit 0 on a completed sweep, non-zero if it could not measure a single frame.
 
@@ -34,9 +35,71 @@ BACKLASH="${AF_BACKLASH:-3}"
 DS="${DOWNSAMPLE:-1}"
 JSON="${AF_JSON:-/tmp/polaris-af.json}"
 FRAME="${AF_FRAME:-/tmp/polaris-af.jpg}"
-CURL="${AF_CURL:-curl}"
+CURL="${AF_CURL:-}"
+MOUNT="${AF_MOUNT:-$ASTRO/polaris-mount}"
 EXTRACT="${AF_EXTRACT:-$ASTRO/polaris-extract}"
 BASE="http://127.0.0.1:$PORT"
+
+# --- HTTP client -------------------------------------------------------------
+#
+# The head has NO curl and NO wget (verified: `find / -name 'curl*'` is empty,
+# busybox offers only nc). This script used to shell out to ${AF_CURL:-curl} for
+# every request, so on a real head every call returned 127 with empty output: the
+# focuser never moved, no frame was ever fetched, and the sweep reported
+# handshake:0 -- which reads as "older kit" but actually meant "no client".
+# polaris-autoalign.sh already documents the house pattern: "the device has
+# neither curl nor wget; polaris-mount does the GET".
+#
+# So: polaris-mount fetch for GET/POST, with --status-out replacing curl's
+# -w '%{http_code}'. AF_CURL is still honoured when set (host tests stub it), and
+# curl is used if present. If NONE of them exists, fail fast naming the cause
+# instead of running a sweep that moves nothing and scores nothing.
+STATUS_FILE="${AF_STATUS_FILE:-/tmp/polaris-af-status.txt}"
+http_get() {   # $1 = path+query, $2 = outfile; prints body to stdout if $2 empty
+  if [ -n "$CURL" ]; then
+    if [ -n "$2" ]; then "$CURL" -s -m 8 -o "$2" "$BASE$1" 2>/dev/null
+    else "$CURL" -s -m 5 "$BASE$1" 2>/dev/null; fi
+  elif [ -x "$MOUNT" ]; then
+    if [ -n "$2" ]; then
+      "$MOUNT" --host 127.0.0.1 --port "$PORT" fetch --url-path "$1" --out "$2" >/dev/null 2>&1
+    else
+      _tmp=$(mktemp 2>/dev/null || echo /tmp/polaris-af-meta.json)
+      "$MOUNT" --host 127.0.0.1 --port "$PORT" fetch --url-path "$1" --out "$_tmp" >/dev/null 2>&1
+      cat "$_tmp" 2>/dev/null; rm -f "$_tmp"
+    fi
+  elif command -v curl >/dev/null 2>&1; then
+    if [ -n "$2" ]; then curl -s -m 8 -o "$2" "$BASE$1" 2>/dev/null
+    else curl -s -m 5 "$BASE$1" 2>/dev/null; fi
+  fi
+}
+http_get_code() {   # $1 = path+query, $2 = outfile; echoes the HTTP status code
+  if [ -n "$CURL" ]; then
+    "$CURL" -s -m 8 -o "$2" -w '%{http_code}' "$BASE$1" 2>/dev/null
+  elif [ -x "$MOUNT" ]; then
+    "$MOUNT" --host 127.0.0.1 --port "$PORT" fetch --url-path "$1" --out "$2" \
+      --status-out "$STATUS_FILE" >/dev/null 2>&1
+    cat "$STATUS_FILE" 2>/dev/null
+  elif command -v curl >/dev/null 2>&1; then
+    curl -s -m 8 -o "$2" -w '%{http_code}' "$BASE$1" 2>/dev/null
+  fi
+}
+http_post() {   # $1 = path, $2 = form body
+  if [ -n "$CURL" ]; then
+    "$CURL" -s -m 5 -o /dev/null -X POST "$BASE$1" --data "$2" 2>/dev/null
+  elif [ -x "$MOUNT" ]; then
+    "$MOUNT" --host 127.0.0.1 --port "$PORT" fetch --method POST --data "$2" \
+      --url-path "$1" --out /dev/null >/dev/null 2>&1
+  elif command -v curl >/dev/null 2>&1; then
+    curl -s -m 5 -o /dev/null -X POST "$BASE$1" --data "$2" 2>/dev/null
+  fi
+}
+# Fail fast if there is no way to talk HTTP at all. A sweep that cannot reach
+# httpd must say so, not run six sleeps and report a focus position.
+if [ -z "$CURL" ] && [ ! -x "$MOUNT" ] && ! command -v curl >/dev/null 2>&1; then
+  printf '{"state":"failed","error":"no HTTP client on this head (no curl, no wget, no %s); autofocus cannot run","handshake":0,"gave_up":0,"fresh_frames":0,"stale_frames":0,"wait_ms":0,"samples":[]}\n' "$MOUNT" > "$JSON"
+  echo "autofocus: no HTTP client available (looked for AF_CURL, $MOUNT, curl)" >&2
+  exit 2
+fi
 
 # How long to wait, per step, for a frame taken AFTER the nudge, and the gap between
 # polls. Both are tunables because the cadence is a property of the attached body, not
@@ -70,11 +133,10 @@ FRESH_GIVEUP="${AF_FRESH_GIVEUP:-3}"
 FRESH_MODE="${AF_FRESH_MODE:-1}"
 
 focus() {   # $1 = signed adj; nudge the focuser through the http link
-  "$CURL" -s -m 5 -o /dev/null -X POST "$BASE/api/link/send" \
-    --data "cmd=311&args=mode:1;adj:$1;" 2>/dev/null
+  http_post "/api/link/send" "cmd=311&args=mode:1;adj:$1;"
 }
 snap() {    # grab one same-origin frame, no freshness requirement
-  "$CURL" -s -m 8 -o "$FRAME" "$BASE/api/snapshot" 2>/dev/null
+  http_get "/api/snapshot" "$FRAME"
 }
 score_of() { echo "$1" | sed -n 's/.*score=\([0-9][0-9.]*\).*/\1/p'; }
 hfr_of()   { echo "$1" | sed -n 's/.*hfr=\(-*[0-9][0-9.]*\).*/\1/p'; }
@@ -109,7 +171,7 @@ hfr_of()   { echo "$1" | sed -n 's/.*hfr=\(-*[0-9][0-9.]*\).*/\1/p'; }
 # exact staleness this removes. The mtime check catches that case too.
 
 meta_json() {   # $1 = extra query string (may be empty)
-  "$CURL" -s -m 5 "$BASE/api/snapshot/meta${1:+?$1}" 2>/dev/null
+  http_get "/api/snapshot/meta${1:+?$1}" ""
 }
 meta_mtime_of() { echo "$1" | sed -n 's/.*"mtime_ms":\(-\?[0-9][0-9]*\).*/\1/p'; }
 
@@ -121,11 +183,10 @@ GOT_MS="-1"
 grab_newer() {
   want="$1"; waited=0; code=""; got=""
   while :; do
-    # -w '%{http_code}' is supported by this device's busybox curl (used the same way
-    # in docs/POLARIS-AP-HOSTAPD-EMPTY-RECOVERY.md:124). Needed because a refusal is
-    # 503 and a missing frame is 502; treating either as a frame would score garbage.
-    code=$("$CURL" -s -m 8 -o "$FRAME" -w '%{http_code}' \
-           "$BASE/api/snapshot?need_after=$want" 2>/dev/null)
+    # The status code is load-bearing: a refusal is 503 and a missing frame is 502;
+    # treating either as a frame would score garbage. polaris-mount fetch reports it
+    # via --status-out (curl's -w '%{http_code}' equivalent).
+    code=$(http_get_code "/api/snapshot?need_after=$want" "$FRAME")
     if [ "$code" = "200" ] && [ -s "$FRAME" ]; then
       if [ -z "$want" ]; then GOT_MS="-1"; return 0; fi
       got=$(meta_mtime_of "$(meta_json "")")
@@ -177,13 +238,20 @@ while [ "$step" -lt "$STEPS" ]; do
   if grab_newer "$prev"; then ok=1; fi
   # Track consecutive misses so the wait can be abandoned once it is clearly futile.
   # A fresh frame resets the counter, so a source that is merely slow keeps waiting.
-  if [ -n "$prev" ]; then
-    if [ "$ok" = "1" ] && [ "$GOT_MS" != "-1" ] && awk "BEGIN{exit !($GOT_MS > $prev)}"; then
-      miss=0
-    else
-      miss=$((miss+1))
-      if [ "$miss" -ge "$FRESH_GIVEUP" ]; then gave_up=1; fi
-    fi
+  #
+  # NOT gated on $prev being set. It used to be, which meant that when no frame ever
+  # arrived (prev empty because the probe found nothing) miss never incremented and
+  # gave_up stayed 0 forever -- every step burned the full AF_FRESH_WAIT, which is
+  # precisely the situation the giveup exists for. Measured on the head: wait_ms
+  # climbed 12390/24790/37180/49590/61990/74380 with gave_up=0. A step that did not
+  # produce a frame newer than the pre-nudge one is a miss whether or not we managed
+  # to read that pre-nudge mtime.
+  if [ "$ok" = "1" ] && [ -n "$prev" ] && [ "$GOT_MS" != "-1" ] &&
+     awk "BEGIN{exit !($GOT_MS > $prev)}"; then
+    miss=0
+  else
+    miss=$((miss+1))
+    if [ "$miss" -ge "$FRESH_GIVEUP" ]; then gave_up=1; fi
   fi
   t1=$(awk '{print $1}' /proc/uptime 2>/dev/null || echo 0)
   wait_total=$(awk "BEGIN{printf \"%.2f\", $wait_total + ($t1 - $t0)}")

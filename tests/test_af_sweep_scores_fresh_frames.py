@@ -405,6 +405,106 @@ def test_sweep_gives_up_instead_of_waiting_on_every_step(tmp_path):
         _stop(proc, src)
 
 
+def test_sweep_fails_fast_when_no_http_client_exists(tmp_path):
+    """No curl, no wget, no polaris-mount -> fail naming the cause, do not run blind.
+
+    This is the defect that shipped: autofocus.sh shelled out to ${AF_CURL:-curl} on a head
+    that has no curl at all, so every call returned 127 with empty output, the focuser never
+    moved, and the sweep reported handshake:0 -- which reads as "older kit" but actually
+    meant "no client". The host tests above stub AF_CURL=curl and run on a machine that HAS
+    curl, which is precisely why they could not catch it.
+
+    The sweep must now refuse to start and say why.
+    """
+    json_out = tmp_path / "af.json"
+    env = dict(os.environ)
+    env.update({
+        "HTTP_PORT": "1",                       # nothing listening; must not matter
+        "ASTRO": str(tmp_path),
+        "AF_STEPS": "2",
+        "AF_JSON": str(json_out),
+        "AF_FRAME": str(tmp_path / "af.jpg"),
+        "AF_CURL": "",
+        "AF_MOUNT": str(tmp_path / "no-such-mount"),
+        "PATH": "/nonexistent",                 # no curl on PATH either
+    })
+    r = subprocess.run(["/bin/sh", str(SWEEP)], env=env, capture_output=True, text=True,
+                       timeout=60)
+    assert r.returncode != 0, (
+        f"sweep exited 0 with no HTTP client available; it would have reported a "
+        f"completed run that never moved the lens. stdout={r.stdout[-300:]!r}"
+    )
+    assert json_out.exists(), "sweep wrote no JSON, so the WebUI would show nothing"
+    data = json.loads(json_out.read_text())
+    assert data.get("state") == "failed", f"expected a failed state, got {data}"
+    err = data.get("error", "")
+    assert "no HTTP client" in err, (
+        f"error does not name the cause: {err!r}. A missing client must not be reported "
+        f"as handshake:0 / 'turn preview on', which sends the operator after the wrong thing."
+    )
+
+
+def test_sweep_gives_up_when_no_frame_exists_at_all(tmp_path):
+    """Giveup must fire when the pre-nudge probe returns NOTHING (prev empty).
+
+    This is the exact on-head failure, and it is NOT the same as "no frame on disk":
+
+    * No frame on disk -> meta still answers, mtime_ms is -1, so prev="-1" (non-empty)
+      and even the OLD code counted misses. A gate built on that scenario passes with the
+      bug present -- which is what my first version of this test did, and why its negative
+      control passed.
+    * Meta returns nothing (no client, dead httpd, empty reply) -> prev="" and the old
+      code's `if [ -n "$prev" ]` gate meant miss NEVER incremented, gave_up stayed 0
+      forever, and every step burned the full AF_FRESH_WAIT. Measured on the head:
+      wait_ms climbed 12390/24790/37180/49590/61990/74380 with gave_up=0.
+
+    So this drives the sweep with a stub client whose meta replies are empty, which is
+    the condition that actually occurred. The discriminating assertion is gave_up==1.
+    """
+    # Stub client: meta -> empty (prev stays ""), snapshot -> 503, POST -> ok.
+    stub = tmp_path / "fake-client"
+    stub.write_text(
+        "#!/bin/sh\n"
+        "# AF_CURL stub: $1.. = curl-ish args; we only need to be empty for meta.\n"
+        "for a in \"$@\"; do case \"$a\" in *snapshot/meta*) exit 0;; esac; done\n"
+        "for a in \"$@\"; do case \"$a\" in *need_after*) printf '503'; exit 0;; esac; done\n"
+        "exit 0\n",
+    )
+    stub.chmod(0o755)
+    extract = _stub_extract(tmp_path / "fake-extract")
+    json_out = tmp_path / "af.json"
+    env = dict(os.environ)
+    env.update({
+        "HTTP_PORT": "1",
+        "ASTRO": str(tmp_path),
+        "AF_STEPS": "6",
+        "AF_ADJ": "1",
+        "AF_SETTLE": "0",
+        "AF_BACKLASH": "0",
+        "AF_FRESH_WAIT": "1",
+        "AF_RETRY_S": "0.2",
+        "AF_FRESH_MODE": "1",
+        "AF_JSON": str(json_out),
+        "AF_FRAME": str(tmp_path / "af.jpg"),
+        "AF_CURL": str(stub),
+        "AF_EXTRACT": str(extract),
+    })
+    t0 = time.monotonic()
+    r = subprocess.run(["/bin/sh", str(SWEEP)], env=env, capture_output=True, text=True,
+                       timeout=120)
+    elapsed = time.monotonic() - t0
+    assert json_out.exists(), f"sweep wrote no JSON (rc={r.returncode}) stderr={r.stderr[-400:]!r}"
+    data = json.loads(json_out.read_text())
+    assert data.get("gave_up") == 1, (
+        f"with meta returning nothing (prev empty) the sweep never gave up: "
+        f"gave_up={data.get('gave_up')} wait_ms={data.get('wait_ms')}. The miss counter "
+        f"must not be gated on having obtained a pre-nudge mtime -- that is exactly the "
+        f"no-frame case, and it is what made every step burn the full wait on the head."
+    )
+    # 6 steps x 1s wait = 6s if giveup never fires; with giveup after 3 it is ~3s + overhead.
+    assert elapsed < 12.0, f"sweep took {elapsed:.1f}s; giveup is not bounding the waits"
+
+
 def test_stale_source_is_reported_as_stale_not_as_best_focus(tmp_path):
     """Non-vacuity. When no newer frame can arrive, the sweep must say so.
 

@@ -398,11 +398,15 @@ static void usage(const char* me) {
 "                         send raw protocol frames, then optionally listen.\n"
 "                         For protocol archaeology -- e.g. replaying the phone\n"
 "                         app's init sequence to find what gates tracking.\n"
-"  fetch --url-path PATH --out FILE\n"
-"                         plain HTTP GET from --host/--port to a file. The\n"
+"  fetch --url-path PATH --out FILE [--method M] [--data BODY]\n"
+"                         [--status-out FILE]\n"
+"                         plain HTTP request from --host/--port to a file. The\n"
 "                         device has neither curl nor wget, and pgphoto serves\n"
 "                         live-view frames over http, so this is how we grab a\n"
-"                         frame without firing the shutter.\n"
+"                         frame without firing the shutter. --method/--data send\n"
+"                         a form POST (autofocus.sh nudges the focuser this way);\n"
+"                         --status-out writes the HTTP status code to a file.\n"
+"                         Exit status is 0 only for a 2xx reply.\n"
 "  radec2altaz --ra D --dec D      pure maths, no connection\n"
 "  altaz2radec --alt D --az D      pure maths, no connection\n", me);
 }
@@ -436,6 +440,9 @@ int main(int argc, char** argv) {
     int raw_n = 0;
     const char* urlpath = NULL;
     const char* outfn = NULL;
+    const char* fetch_method = "GET";
+    const char* fetch_data = NULL;
+    const char* fetch_status_out = NULL;
     const char* sendmsgs[24];
     int nsend = 0;
     double listen_s = 0;
@@ -476,6 +483,9 @@ int main(int argc, char** argv) {
         else if (!strcmp(a, "--listen"))   listen_s = atof(NEXT());
         else if (!strcmp(a, "--url-path")) urlpath = NEXT();
         else if (!strcmp(a, "--out"))      outfn = NEXT();
+        else if (!strcmp(a, "--method"))   fetch_method = NEXT();
+        else if (!strcmp(a, "--data"))     fetch_data = NEXT();
+        else if (!strcmp(a, "--status-out")) fetch_status_out = NEXT();
         else if (!strcmp(a, "-h") || !strcmp(a, "--help")) { usage(argv[0]); return 0; }
         else if (a[0] != '-' && !cmd)      cmd = a;
         else if (a[0] != '-' && !cmd_arg)  cmd_arg = a;
@@ -513,16 +523,30 @@ int main(int argc, char** argv) {
     if (conn_open(&c, host, port, 15) != 0) return 1;
 
     if (!strcmp(cmd, "fetch")) {
-        char req[512];
+        char req[4096];
         char buf[16384];
         FILE* f;
         ssize_t n;
         int header_done = 0;
         long total = 0;
+        int status = 0;
         if (!urlpath || !outfn) { usage(argv[0]); conn_close(&c); return 2; }
-        snprintf(req, sizeof(req),
-                 "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: polaris-mount\r\n"
-                 "Connection: close\r\n\r\n", urlpath, host);
+        /* POST support exists because autofocus.sh needs to nudge the focuser through
+         * /api/link/send and the head has no curl or wget -- only this tool and nc.
+         * Without it the sweep's focus() call silently did nothing (exit 127) and the
+         * sweep reported a completed run that had never moved the lens. See
+         * docs/evidence/v129-af-sweep-inert-no-curl-20261209.md. */
+        if (fetch_data) {
+            snprintf(req, sizeof(req),
+                     "%s %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: polaris-mount\r\n"
+                     "Content-Type: application/x-www-form-urlencoded\r\n"
+                     "Content-Length: %zu\r\nConnection: close\r\n\r\n%s",
+                     fetch_method, urlpath, host, strlen(fetch_data), fetch_data);
+        } else {
+            snprintf(req, sizeof(req),
+                     "%s %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: polaris-mount\r\n"
+                     "Connection: close\r\n\r\n", fetch_method, urlpath, host);
+        }
         if (write(c.fd, req, strlen(req)) < 0) { conn_close(&c); return 1; }
         f = fopen(outfn, "wb");
         if (!f) { fprintf(stderr, "cannot write %s\n", outfn); conn_close(&c); return 1; }
@@ -530,9 +554,13 @@ int main(int argc, char** argv) {
             char* body = buf;
             ssize_t len = n;
             if (!header_done) {
-                /* skip to the end of the HTTP headers, once */
+                /* skip to the end of the HTTP headers, once; capture the status line
+                 * on the way past so callers can tell 200 from 502/503 without curl's
+                 * -w '%{http_code}'. autofocus.sh needs this: a refusal is 503 and a
+                 * missing frame is 502, and treating either as a frame scores garbage. */
                 char* p2 = memmem(buf, n, "\r\n\r\n", 4);
                 if (!p2) continue;
+                if (n >= 12 && !strncmp(buf, "HTTP/", 5)) status = atoi(buf + 9);
                 body = p2 + 4;
                 len = n - (body - buf);
                 header_done = 1;
@@ -542,8 +570,17 @@ int main(int argc, char** argv) {
         }
         fclose(f);
         conn_close(&c);
-        printf("{\"fetched\":%s,\"bytes\":%ld,\"out\":\"%s\"}\n",
-               total > 0 ? "true" : "false", total, outfn);
+        if (fetch_status_out) {
+            FILE* sf = fopen(fetch_status_out, "w");
+            if (sf) { fprintf(sf, "%d\n", status); fclose(sf); }
+        }
+        printf("{\"fetched\":%s,\"bytes\":%ld,\"status\":%d,\"out\":\"%s\"}\n",
+               total > 0 ? "true" : "false", total, status, outfn);
+        /* Exit status follows the HTTP status when one was seen, so a shell caller can
+         * branch on $? the way it would on curl -f. A transport failure (no status at
+         * all) is 1. */
+        if (status >= 200 && status < 300) return 0;
+        if (status > 0) return 1;
         return total > 0 ? 0 : 1;
     }
 
