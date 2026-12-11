@@ -16,6 +16,10 @@
 #   3. TERM → bounded wait for process exit AND TCP/8080 unbind → KILL fallback
 #   4. Start replacement, record its PID atomically
 #   5. Verify liveness + 8080 ownership before declaring success
+#   6. Verify camera init via 286 (issue #410): port ownership alone is not
+#      readiness — pgphoto binds 8080 and serves 9090 while the camera sits at
+#      state:-2 after a direct-CLI session. Report that wedge as a failure with
+#      its recovery instead of a false success.
 #
 # Also sets a restart-in-progress marker so the polestar watchdog
 # (checkGphotoTask) can detect an in-flight restart and not race it (#34).
@@ -50,6 +54,15 @@ WAIT_MAX=10     # seconds to wait for clean exit after TERM
 # fails closed. Keep an override for deterministic tests and future measured
 # camera-specific tuning without changing the safe default.
 START_WAIT_MAX=${OPENPOLARIS_PGPHOTO_START_WAIT_MAX:-90}
+# Camera-init readiness (issue #410). After the port is owned, probe code 286 on
+# the 9090 control link: state:1 = camera initialised, state:-5/none = no camera
+# attached (a healthy idle, not a failure), state:-2 = wedged resident session.
+# The probe is a shell function so tests can stub it via OPENPOLARIS_286_PROBE
+# (a command whose stdout is the 286 frame, or empty). Default uses nc if present,
+# else bash /dev/tcp — both already used elsewhere on this firmware.
+CAMERA_WAIT_MAX=${OPENPOLARIS_PGPHOTO_CAMERA_WAIT_MAX:-30}
+CONTROL_HOST=${OPENPOLARIS_CONTROL_HOST:-127.0.0.1}
+CONTROL_PORT=${OPENPOLARIS_CONTROL_PORT:-9090}
 
 # --- helpers ---------------------------------------------------------------
 
@@ -92,6 +105,68 @@ pid_is_pgphoto() {
     [ -d "$PROC_ROOT/$1" ] || return 1
     CMD=$(tr '\0' '\n' < "$PROC_ROOT/$1/cmdline" 2>/dev/null | head -1)
     [ "$CMD" = "$STAGE2_BIN" ]
+}
+
+# --- camera-init readiness (issue #410) ------------------------------------
+#
+# probe_286 prints the first 286@ frame from the control link, or nothing.
+# sub=2 payload=-100 is the read form that reliably returns a 286 frame (the bare
+# form returns one frame in eight seconds — see release-fwpkt.sh). The wire port
+# multiplexes telemetry onto any socket, so only the 286 frame is evidence.
+probe_286() {
+    if [ -n "${OPENPOLARIS_286_PROBE:-}" ]; then
+        "$OPENPOLARIS_286_PROBE" 2>/dev/null
+        return 0
+    fi
+    if command -v nc >/dev/null 2>&1; then
+        printf '1&286&2&-100#' | timeout 4 nc "$CONTROL_HOST" "$CONTROL_PORT" 2>/dev/null | tr '#' '\n' | grep -E '^286@' | head -1
+    else
+        timeout 4 bash -c '
+          exec 3<>/dev/tcp/"$1"/"$2" || exit 1
+          printf "%s" "$3" >&3 || exit 1
+          exec 4<&3; exec 3>&-; sleep 1; cat <&4 2>/dev/null
+        ' _ "$CONTROL_HOST" "$CONTROL_PORT" '1&286&2&-100#' | tr '#' '\n' | grep -E '^286@' | head -1
+    fi
+}
+
+# camera_state_of FRAME -> prints the state:<n> value, or empty.
+camera_state_of() {
+    printf '%s' "$1" | sed -n 's/.*state:\(-*[0-9][0-9]*\).*/\1/p' | head -1
+}
+
+# wait_camera_ready PID -> 0 ready, 1 wedged/timeout (prints the reason).
+# Ready means: state:1 (initialised) or state:-5 / manufacturer:none with no
+# camera (healthy idle — nothing to init). Anything else after the bounded
+# window is a wedge: pgphoto is up but the camera session is not.
+wait_camera_ready() {
+    _pid=$1; _i=0; _frame=""; _state=""
+    while [ $_i -lt "$CAMERA_WAIT_MAX" ]; do
+        if [ ! -d "$PROC_ROOT/$_pid" ] || ! pid_is_pgphoto "$_pid"; then
+            echo "pgphoto exited during camera-init wait"
+            return 1
+        fi
+        _frame=$(probe_286)
+        _state=$(camera_state_of "$_frame")
+        case "$_state" in
+            1)  echo "camera initialised (286 state:1)"
+                return 0 ;;
+            -5) echo "no camera attached (286 state:-5) — nothing to initialise"
+                return 0 ;;
+            -2) : ;;  # wedged resident session; keep waiting, then fail below
+            "") : ;;  # no reply yet
+            *)  : ;;  # any other state: not ready yet
+        esac
+        sleep 1
+        _i=$((_i+1))
+    done
+    if [ "$_state" = "-2" ]; then
+        echo "camera wedged at 286 state:-2 after ${CAMERA_WAIT_MAX}s (resident PTP session not recovered; frame: $_frame)"
+    elif [ -z "$_frame" ]; then
+        echo "no 286 reply after ${CAMERA_WAIT_MAX}s (control link not answering camera queries)"
+    else
+        echo "camera not ready after ${CAMERA_WAIT_MAX}s (last 286 state: ${_state:-unknown}; frame: $_frame)"
+    fi
+    return 1
 }
 
 # --- helpers for lock ownership --------------------------------------------
@@ -275,12 +350,29 @@ while [ $i -lt "$START_WAIT_MAX" ]; do
         exit 1
     fi
     if port_owned_by_pid "$NEWPID"; then
-        echo "[restart_gphoto] OK: pgphoto PID $NEWPID owns the port-8080 listener — restart successful"
-        exit 0
+        echo "[restart_gphoto] pgphoto PID $NEWPID owns the port-8080 listener"
+        break
     fi
     sleep 1
     i=$((i+1))
 done
+if [ $i -ge "$START_WAIT_MAX" ]; then
+    echo "[restart_gphoto] FAIL: pgphoto stayed alive but port 8080 did not become ready" >&2
+    exit 1
+fi
 
-echo "[restart_gphoto] FAIL: pgphoto stayed alive but port 8080 did not become ready" >&2
-exit 1
+# --- step 5: verify camera init (issue #410) -------------------------------
+# Port ownership is necessary but not sufficient: after a direct-CLI session the
+# resident PTP session can be left wedged, pgphoto binds 8080 and serves 9090,
+# and the camera sits at 286 state:-2 indefinitely. Reporting success there sent
+# every downstream symptom (#408 282 instability, #411 EV empty) looking like
+# separate defects. Fail closed here, naming the cause and the recovery that
+# actually works (a Polaris reboot clears the resident session; restart_gphoto
+# alone does not).
+if ! CAMERA_REASON=$(wait_camera_ready "$NEWPID"); then
+    echo "[restart_gphoto] FAIL: pgphoto is up but the camera is not initialised: $CAMERA_REASON" >&2
+    echo "[restart_gphoto] recovery: reboot the Polaris (/sbin/reboot) — restart_gphoto alone does not clear a wedged resident PTP session (issue #410)" >&2
+    exit 1
+fi
+echo "[restart_gphoto] OK: pgphoto PID $NEWPID owns the port-8080 listener; $CAMERA_REASON — restart successful"
+exit 0

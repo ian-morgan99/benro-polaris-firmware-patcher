@@ -68,6 +68,44 @@ run_restart() {
     OPENPOLARIS_PGPHOTO_BINARY="$BIN" \
     OPENPOLARIS_PGPHOTO_LOG="$LOGF" \
     OPENPOLARIS_LAUNCH_COUNT="$LAUNCHES" \
+    OPENPOLARIS_286_PROBE="$TMP/probe-ready" \
+        sh "$RESTART" > "$output" 2>&1
+}
+
+# 286 probe stubs (issue #410). The helper must distinguish three outcomes that
+# port ownership alone cannot: initialised (state:1), no camera (state:-5, a
+# healthy idle), and wedged (state:-2, must fail closed).
+cat > "$TMP/probe-ready" <<'EOF'
+#!/bin/sh
+printf '286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;#\n'
+EOF
+cat > "$TMP/probe-wedged" <<'EOF'
+#!/bin/sh
+printf '286@manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;#\n'
+EOF
+cat > "$TMP/probe-nocam" <<'EOF'
+#!/bin/sh
+printf '286@manufacturer:none;model:none;state:-5;storage:0;photoFormat:0;#\n'
+EOF
+cat > "$TMP/probe-silent" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+chmod +x "$TMP/probe-ready" "$TMP/probe-wedged" "$TMP/probe-nocam" "$TMP/probe-silent"
+
+run_restart_probe() {
+    wrapper=$1
+    output=$2
+    probe=$3
+    camwait=$4
+    OPENPOLARIS_RUN_DIR="$RUN" \
+    OPENPOLARIS_PROC_ROOT="$PROC" \
+    OPENPOLARIS_PGPHOTO_WRAPPER="$wrapper" \
+    OPENPOLARIS_PGPHOTO_BINARY="$BIN" \
+    OPENPOLARIS_PGPHOTO_LOG="$LOGF" \
+    OPENPOLARIS_LAUNCH_COUNT="$LAUNCHES" \
+    OPENPOLARIS_286_PROBE="$probe" \
+    OPENPOLARIS_PGPHOTO_CAMERA_WAIT_MAX="$camwait" \
         sh "$RESTART" > "$output" 2>&1
 }
 
@@ -89,9 +127,17 @@ cleanup_launched() {
     if [ -f "$RUN/openpolaris-pgphoto.pid" ]; then
         pid=$(cat "$RUN/openpolaris-pgphoto.pid" 2>/dev/null || true)
         case "$pid" in ''|*[!0-9]*) pid= ;; esac
-        [ -z "$pid" ] || kill "$pid" 2>/dev/null || true
+        if [ -n "$pid" ]; then
+            kill "$pid" 2>/dev/null || true
+            # Wait for it to actually die: the next case's helper stops the old
+            # instance itself, and a still-dying wrapper makes that wait race.
+            _n=0
+            while [ $_n -lt 25 ] && kill -0 "$pid" 2>/dev/null; do sleep 0.2; _n=$((_n+1)); done
+            kill -9 "$pid" 2>/dev/null || true
+        fi
     fi
     rm -f "$RUN/openpolaris-pgphoto.pid" "$PROC/net/tcp"
+    rm -rf "$RUN/openpolaris-pgphoto.restart.lock" "$RUN/openpolaris-pgphoto.launch.lock"
     rm -rf "$PROC"/[0-9]*
 }
 
@@ -120,3 +166,53 @@ test "$(cat "$LAUNCHES")" = 1
 cleanup_launched
 
 echo 'PASS: restart_gphoto waits for slow readiness but fails closed on hung startup (issue #253)'
+
+# --- issue #410: camera-init readiness -------------------------------------
+# A fast wrapper (port ready immediately) isolates the camera check.
+cat > "$TMP/wrapper-fast" <<'EOF'
+#!/bin/sh
+PR="$OPENPOLARIS_PROC_ROOT"
+BIN="$OPENPOLARIS_PGPHOTO_BINARY"
+COUNT="$OPENPOLARIS_LAUNCH_COUNT"
+mkdir -p "$PR/$$/fd"
+printf '%s' "$BIN" > "$PR/$$/cmdline"
+count=$(cat "$COUNT" 2>/dev/null || printf '0')
+printf '%s\n' $((count + 1)) > "$COUNT"
+ln -s 'socket:[12345]' "$PR/$$/fd/3"
+printf '  sl  local_address rem_address   st\n   0: 00000000:1F90 00000000:0000 0A 00000000:0000 00:00000000 00000000   100        0 12345 1 0000000000000000 100 0 0 10 0\n' > "$PR/net/tcp"
+trap 'rm -f "$PR/net/tcp"; rm -rf "$PR/$$"; exit 0' TERM INT
+while :; do sleep 0.2; done
+EOF
+chmod +x "$TMP/wrapper-fast"
+
+# Wedged camera (state:-2): pgphoto owns the port but init never completes.
+# The helper must FAIL CLOSED naming the wedge and the reboot recovery — this
+# is the exact false-success #410 reports. Short camera window keeps it fast.
+printf '0\n' > "$LAUNCHES"
+OUT_WEDGED=$TMP/wedged.out
+rc=0
+run_restart_probe "$TMP/wrapper-fast" "$OUT_WEDGED" "$TMP/probe-wedged" 3 || rc=$?
+test "$rc" -ne 0
+grep -q 'FAIL: pgphoto is up but the camera is not initialised' "$OUT_WEDGED"
+grep -q 'state:-2' "$OUT_WEDGED"
+grep -q 'reboot the Polaris' "$OUT_WEDGED"
+cleanup_launched
+
+# No camera attached (state:-5): a healthy idle, must succeed.
+printf '0\n' > "$LAUNCHES"
+OUT_NOCAM=$TMP/nocam.out
+run_restart_probe "$TMP/wrapper-fast" "$OUT_NOCAM" "$TMP/probe-nocam" 5
+grep -q 'no camera attached' "$OUT_NOCAM"
+grep -q 'restart successful' "$OUT_NOCAM"
+cleanup_launched
+
+# Silent control link (no 286 reply at all): must fail closed, not succeed.
+printf '0\n' > "$LAUNCHES"
+OUT_SILENT=$TMP/silent.out
+rc=0
+run_restart_probe "$TMP/wrapper-fast" "$OUT_SILENT" "$TMP/probe-silent" 3 || rc=$?
+test "$rc" -ne 0
+grep -q 'no 286 reply' "$OUT_SILENT"
+cleanup_launched
+
+echo 'PASS: restart_gphoto fails closed on a wedged camera (state:-2), succeeds with no camera (state:-5), and fails on a silent control link (issue #410)'

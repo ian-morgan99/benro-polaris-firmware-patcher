@@ -45,12 +45,21 @@ while :; do sleep 0.3 & wait $!; done
 EOF
 chmod +x "$TMP/wrapper"
 
+# Camera-ready stub: this test is about the launch lock, not camera init
+# (issue #410 readiness is covered in test_restart_gphoto_readiness.sh).
+cat > "$TMP/probe-ready" <<'EOF'
+#!/bin/sh
+printf '286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:1;#\n'
+EOF
+chmod +x "$TMP/probe-ready"
+
 run_restart() {
     OPENPOLARIS_RUN_DIR="$RUN" \
     OPENPOLARIS_PROC_ROOT="$PROC" \
     OPENPOLARIS_PGPHOTO_WRAPPER="$TMP/wrapper" \
     OPENPOLARIS_PGPHOTO_BINARY="$BIN" \
     OPENPOLARIS_PGPHOTO_LOG="$LOGF" \
+    OPENPOLARIS_286_PROBE="$TMP/probe-ready" \
     sh "$RESTART" > "$1" 2>&1
 }
 

@@ -1725,13 +1725,20 @@ function focusMark(which, btn) {
 }
 
 function wireFocusRack() {
-  /* Both the focus-stack rack (.rack) and the standalone manual-focus jog (.mf)
-     on the Control tab drive the same 311 focus-adjust, so they share one wiring. */
+  /* Both the focus-stack rack (.rack) and the standalone focus-drive jog (.mf)
+     send 262 mod:1;f:<n> — electronic focus drive, matching Benro Connect's six
+     buttons exactly (far f:0/1/2 = stop/slow/fast, near f:4/5/6 = slow/mid/fast;
+     steps 1/2/3). This is NOT true manual focus: the body must be in an AF mode
+     and the lens motor moves. True manual focus is hand-turning the ring.
+    
+     Previously these sent 311 adj:±1/±4, which measured ~7 s per call (the AF
+     path) vs 11-17 ms for 262 jogs, and offered only two speeds. 311 remains in
+     use where it belongs: the AF sweep's relative adjust (autofocus.sh) — the
+     sweep and the focus-stack programme (opcode 270) are unchanged. */
   $$('.rack, .mf').forEach(function (btn) {
-    var adj = btn.dataset.adj;
-    /* Racking is a 311 focus-adjust, hold-repeats like the phone app (~300 ms).
-       It goes through the ordinary allowlisted send, not a bespoke route. */
-    function tick() { send(311, 'mode:1;adj:' + adj + ';'); }
+    var f = btn.dataset.f;
+    /* Hold-repeats like the phone app (~300 ms). Ordinary allowlisted send. */
+    function tick() { send(262, 'mod:1;f:' + f + ';'); }
     btn.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       try { btn.setPointerCapture(e.pointerId); } catch (_) {}

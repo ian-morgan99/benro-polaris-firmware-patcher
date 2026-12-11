@@ -124,31 +124,39 @@
       <div class="exposlot" data-get="265" data-set="258" data-key="iso"><span class="lbl">ISO</span><select disabled></select></div>
       <div class="exposlot" data-get="267" data-set="260" data-key="ev"><span class="lbl">EV</span><select disabled></select></div>
       <div class="exposlot" data-get="266" data-set="259" data-key="wb"><span class="lbl">WB</span><select disabled></select></div>
-      <!-- AF/MF, like the app's [ MF AF ] chips. MF is what the focus jog, the
-           focus stack and Astro auto-focus all need (they drive 311). -->
+      <!-- AF/MF chips, like the app's. NOTE the terminology trap: the app's "MF"
+           here means electronic focus drive (262 mod:1 / 311 adj) — motor-driven
+           focus with the body in an AF mode. True manual focus is hand-turning the
+           ring with the body switch in MF, which no opcode here does. The jog and
+           rack below are electronic drive; the AF sweep drives 311. -->
       <div class="exposlot">
         <span class="lbl">focus mode</span>
-        <div class="afmf" role="group" aria-label="autofocus / manual focus">
+        <div class="afmf" role="group" aria-label="autofocus / electronic focus drive">
           <button id="fm-mf" class="afmf-btn on" type="button" data-mode="mf">MF</button>
           <button id="fm-af" class="afmf-btn" type="button" data-mode="af">AF</button>
         </div>
       </div>
     </div>
 
-    <!-- Manual focus jog — the same 311 focus-adjust the focus-stack rack uses,
-         but standalone, so you can pull a star down to a hard point of light or
-         nail framing focus without opening a programme. Hold-repeats. For an
-         automatic focus that optimises the stars, use Astro ▸ Auto-focus. -->
+    <!-- Electronic focus drive jog — motor-driven focus (262 mod:1), NOT true manual
+         focus: the body must be in an AF mode and the lens motor does the moving.
+         True manual focus is hand-turning the ring with the body switch in MF.
+         Values match Benro Connect's six buttons (ParameterItemLayout): far f:0/1/2
+         (stop/slow/fast), near f:4/5/6 (slow/mid/fast) -- steps 1/2/3, not 1/10/100.
+         Hold-repeats at ~300 ms like the phone app. For an automatic focus that
+         optimises the stars, use Astro ▸ Auto-focus. -->
     <div class="focusbar">
-      <span class="lbl">focus</span>
+      <span class="lbl">focus drive</span>
       <div class="focusjog">
-        <button class="ghost sm mf" data-adj="-4" type="button" aria-label="focus nearer, fast" title="nearer (fast)">◄◄</button>
-        <button class="ghost sm mf" data-adj="-1" type="button" aria-label="focus nearer" title="nearer">◄</button>
+        <button class="ghost sm mf" data-f="6" type="button" aria-label="drive focus nearer, fast" title="nearer (fast)">◄◄</button>
+        <button class="ghost sm mf" data-f="5" type="button" aria-label="drive focus nearer" title="nearer">◄</button>
+        <button class="ghost sm mf" data-f="4" type="button" aria-label="drive focus nearer, slow" title="nearer (slow)">‹</button>
         <span class="mfhint">near · far</span>
-        <button class="ghost sm mf" data-adj="1"  type="button" aria-label="focus farther" title="farther">►</button>
-        <button class="ghost sm mf" data-adj="4"  type="button" aria-label="focus farther, fast" title="farther (fast)">►►</button>
+        <button class="ghost sm mf" data-f="0" type="button" aria-label="drive focus farther, slow" title="farther (slow)">›</button>
+        <button class="ghost sm mf" data-f="1" type="button" aria-label="drive focus farther" title="farther">►</button>
+        <button class="ghost sm mf" data-f="2" type="button" aria-label="drive focus farther, fast" title="farther (fast)">►►</button>
       </div>
-      <span class="mfnote dim">camera on manual focus</span>
+      <span class="mfnote dim">electronic drive — body in AF mode</span>
     </div>
 
     <!-- Precise single-axis pads + keyboard, tucked away — the sticks are the
@@ -364,19 +372,22 @@
       <!-- Focus stack -->
       <div class="card progpanel" data-prog="focus" hidden>
         <p class="tiny dim">
-          Set the camera to <b>manual focus</b>. Rack to the near limit and mark
-          it, rack to the far limit and mark it, then start — the head walks the
-          focus between the two and stitches an all-in-focus frame.
+          Put the camera in an <b>AF mode</b> (electronic focus drive needs it —
+          this is motor-driven focus, not hand-turned manual focus). Rack to the
+          near limit and mark it, rack to the far limit and mark it, then start —
+          the head walks the focus between the two and stitches an all-in-focus frame.
         </p>
         <div class="field">
           <label>Rack focus</label>
           <div class="rackrow">
-            <button class="ghost sm rack" data-adj="-4" type="button">◄◄ near</button>
-            <button class="ghost sm rack" data-adj="-1" type="button">◄ near</button>
-            <button class="ghost sm rack" data-adj="1"  type="button">far ►</button>
-            <button class="ghost sm rack" data-adj="4"  type="button">far ►►</button>
+            <button class="ghost sm rack" data-f="6" type="button">◄◄ near</button>
+            <button class="ghost sm rack" data-f="5" type="button">◄ near</button>
+            <button class="ghost sm rack" data-f="4" type="button">‹ near</button>
+            <button class="ghost sm rack" data-f="0" type="button">far ›</button>
+            <button class="ghost sm rack" data-f="1" type="button">far ►</button>
+            <button class="ghost sm rack" data-f="2" type="button">far ►►</button>
           </div>
-          <p class="tiny dim">Hold to keep it moving. The head drives the camera's focus directly over the USB cable.</p>
+          <p class="tiny dim">Hold to keep it moving. Electronic focus drive (262): the body must be in an AF mode and its motor moves the lens — this is not hand-turned manual focus.</p>
         </div>
         <div class="markrow">
           <button id="fs-mark-near" class="ghost" type="button">Set near limit</button>
@@ -742,8 +753,9 @@
         <p class="tiny dim">
           Sweeps the focuser and settles where the stars are tightest — smallest
           <b>HFR</b>, scored from the live view at each step, exactly how NINA and
-          Ekos focus. Put the camera on <b>manual focus</b>, aim at a starfield,
-          and turn live view on first. The head reports no focuser position, so
+          Ekos focus. Put the camera in an <b>AF mode</b> (the sweep drives the lens
+          motor electronically — it is not hand-turned manual focus), aim at a
+          starfield, and turn live view on first. The head reports no focuser position, so
           this is a <i>relative</i> sweep that returns from one side to take up
           backlash — run it again if a pass lands short.
         </p>
