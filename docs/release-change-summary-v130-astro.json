@@ -3,8 +3,8 @@
     "candidate_id": "astro-v129-af-fresh-frame-20261209",
     "libgphoto2_commit": "866eca27c328bdca70d0d1e2376ccdf17be59793",
     "libgphoto2_ref": "libgphoto2 main HEAD at build time; same pin family as v129 host prefix. No driver changes in this release -- the reconcile defect is filed as libgphoto2#171 and not yet landed.",
-    "patcher_commit": "52f3248",
-    "patcher_ref": "patcher main, 14 commits past the v129 build tree (a0c59db0..52f3248).",
+    "patcher_commit": "11bd8c2dedfb46dede266bf0fccc807ccddef578",
+    "patcher_ref": "patcher main at the v129 build (astro-v129-af-fresh-frame-20261209 provenance); this candidate builds from b6df68725b4b85d0ed956fb7a265aa14748bb911.",
     "previous_candidate_pins": {}
   },
   "purpose": "K-1 II resolution release. Makes the persistent live-view reader the default (proven on hardware: 0 stream opens per 60 polls vs 5 for v129), fixes the AF sweep so it actually runs on the head (it previously shelled out to a curl that does not exist there), rewires the focus jog to Benro Connect's 262 values, and makes restart_gphoto verify camera init so a wedged session is reported instead of a false success.",
