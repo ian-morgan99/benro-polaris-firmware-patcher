@@ -1222,15 +1222,19 @@ static int g_snap_refresh_ahead_sec = 9;
  * is served. */
 #define SNAP_STREAM_IDLE_DEFAULT 30
 static int g_snap_stream_idle_sec = SNAP_STREAM_IDLE_DEFAULT;
-/* Default OFF, deliberately. Measured on 192.168.0.1 with a K-1 II (see
- * docs/evidence/v129-liveview-stream-ondevice-20261210.md): against the real MJPG-Streamer
- * the reader connected and exited having written ZERO frames across 40 polls, while the
- * v129 one-shot fallback delivered frames in the same window. It also opened ~2 streams
- * per poll while backing off, so on this hardware it is currently WORSE churn than the
- * path it replaces -- the exact opposite of its purpose. The code and its host-side gates
- * are kept (they pass against a broadcast fixture), but shipping it enabled would trade a
- * reported annoyance for a broken image. Set POLARIS_SNAP_STREAM=1 to exercise it. */
-static int g_snap_stream_mode = 0;      /* POLARIS_SNAP_STREAM=1 enables the reader */
+/* Default ON, proven on hardware 2026-12-11. Measured on 192.168.0.1 with a K-1 II
+ * (healthy session, live view held on): 60 polls over 61 s produced ZERO stream opens
+ * above baseline and 19 frames written through one held connection, against 5 opens for
+ * the installed v129 build under the identical pattern. See
+ * docs/evidence/v129-liveview-stream-ondevice-20261210.md.
+ *
+ * It was previously shipped OFF because against a wedged/full-card session it delivered
+ * zero frames while the one-shot path served them. That failure was the camera session,
+ * not the reader: the source answers headers + first boundary (335 bytes) immediately and
+ * then waits for the body to produce a frame (~5.3 s cadence), so a reader against a body
+ * that is not producing looks exactly like a broken reader. POLARIS_SNAP_STREAM=0 remains
+ * the incident escape hatch and restores v129 behaviour exactly. */
+static int g_snap_stream_mode = 1;      /* POLARIS_SNAP_STREAM=0 restores v129 */
 /* How long to wait before restarting a reader that delivered nothing, in ms.
  * Doubles on each empty exit up to the cap. See snap_stream_note_exit() for why a
  * fixed interval here made churn WORSE than the path this replaces. */
@@ -1499,6 +1503,13 @@ static time_t g_snap_last_poll_t = 0;   /* last /api/snapshot[_meta] request */
  * stream is open but the body is not producing" from "no one asked for frames". */
 static unsigned long g_snap_stream_opens = 0;
 static unsigned long g_snap_frames_written = 0;
+/* When the reader last delivered a frame, in seconds. File-scope (not a function
+ * static) because snap_refresh_now() needs it too: it decides whether the reader is
+ * actually feeding us, which is not the same question as whether a reader process
+ * exists. Measured on 192.168.0.1: a reader can be alive, connected and writing
+ * nothing for minutes while the one-shot path serves frames -- suppressing the fallback
+ * on process existence alone turned that into a total outage. */
+static time_t g_snap_stream_last_frame_t = 0;
 /* Frames the READER itself delivered, in memory shared with the child.
  *
  * A plain global cannot carry this across fork(): the child gets a copy and it is
@@ -1772,7 +1783,20 @@ static int snap_stream_alive(void) {
  * that reason: four call sites each deciding on their own is how the reconnect
  * rate grew in the first place. */
 static void snap_refresh_now(void) {
-    if (snap_stream_alive()) return;
+    /* Suppress the fallback ONLY while the reader is demonstrably delivering.
+     *
+     * Process existence is not delivery. Measured on 192.168.0.1 with a K-1 II: the
+     * reader stayed alive and connected while writing zero frames, and the v129
+     * one-shot path served every frame in that window. Returning early on
+     * snap_stream_alive() alone therefore converts a useless reader into a total
+     * /api/snapshot outage. The window is the freshness window: a reader that landed
+     * a frame within it is feeding us; one that has not is not, whatever its pid says.
+     *
+     * This is also what makes the feature safe to leave off by default and safe to
+     * turn on: worst case it degrades to exactly v129 behaviour. */
+    if (snap_stream_alive() && g_snap_stream_last_frame_t != 0 &&
+        (long long)(time(NULL) - g_snap_stream_last_frame_t) <= g_snap_fresh_sec)
+        return;
     snap_start_background();
 }
 
@@ -1795,7 +1819,6 @@ static void snap_refresh_now(void) {
  * traffic, so no timer fd is needed. */
 static void snap_stream_supervise(void) {
     static unsigned long seen_frames = 0;
-    static time_t last_frame_t = 0;
     time_t now;
     unsigned long delivered;
 
@@ -1810,12 +1833,16 @@ static void snap_stream_supervise(void) {
     if (delivered > seen_frames) {
         g_snap_frames_written += delivered - seen_frames;
         seen_frames = delivered;
-        last_frame_t = now;
+        g_snap_stream_last_frame_t = now;
     }
 
     if (g_snap_stream_pid <= 0) {
-        /* No reader running: the silence clock only means something once one exists. */
-        if (last_frame_t == 0) last_frame_t = now;
+        /* No reader running. Deliberately do NOT stamp g_snap_stream_last_frame_t here:
+         * that variable means "a frame actually landed", and seeding it with now made a
+         * freshly started but silent reader look like it had just delivered -- which
+         * suppressed the one-shot fallback for a whole freshness window. That is the
+         * starvation test_silent_reader_does_not_starve_the_fallback caught. The watchdog
+         * below uses g_snap_stream_start instead, which is set when a reader starts. */
         return;
     }
 
@@ -1825,10 +1852,18 @@ static void snap_stream_supervise(void) {
      * again, and live view stops refreshing until the head reboots -- the same trap
      * the one-shot path guards with POLARIS_SNAP_BG_MAX_MS (:1298). A reader is
      * meant to live for minutes, so the bound is on SILENCE, not on runtime: kill it
-     * when nothing has landed for g_snap_stream_idle_sec. */
-    if (last_frame_t != 0 && (long long)(now - last_frame_t) > g_snap_stream_idle_sec) {
-        kill(g_snap_stream_pid, SIGTERM);
-        return;
+     * when nothing has landed for g_snap_stream_idle_sec.
+     *
+     * The reference point is the later of "reader started" and "last frame landed",
+     * so a reader that has never delivered is judged from its start, not from a
+     * timestamp seeded before it existed. */
+    {
+        time_t ref = g_snap_stream_start;
+        if (g_snap_stream_last_frame_t > ref) ref = g_snap_stream_last_frame_t;
+        if (ref != 0 && (long long)(now - ref) > g_snap_stream_idle_sec) {
+            kill(g_snap_stream_pid, SIGTERM);
+            return;
+        }
     }
 
     /* Idle shutdown: nobody has polled for g_snap_stream_idle_sec. This must happen

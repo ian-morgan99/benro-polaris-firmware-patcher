@@ -245,6 +245,73 @@ class EmptyStreamSource:
             pass
 
 
+class SilentStreamSource:
+    """Accepts a connection, sends the 200 header, then sends NOTHING and holds it open.
+
+    This is the shape that matters for the fallback gate: the reader connects, stays alive,
+    and delivers zero frames -- which is what the real MJPG-Streamer did on 192.168.0.1
+    (335 bytes of headers + first boundary, then silence). A reader in that state must not
+    suppress the one-shot grab, or /api/snapshot goes dark entirely.
+
+    Distinct from EmptyStreamSource, which closes immediately: a closing source makes the
+    reader exit and back off, so the fallback runs anyway and the test would pass for the
+    wrong reason. Holding the connection open is what keeps the reader "alive" while it
+    delivers nothing, which is the condition under test.
+    """
+
+    def __init__(self, port: int):
+        self.port = port
+        self.connections = 0
+        self._stop = threading.Event()
+        try:
+            self.srv = socket.socket()
+            self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self.srv.bind(("127.0.0.1", port))
+            self.srv.listen(8)
+            self.srv.settimeout(0.5)
+        except OSError as exc:
+            self.error = f"cannot bind 127.0.0.1:{port}: {exc}"
+            self.srv = None
+            return
+        self.error = None
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                c, _ = self.srv.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            self.connections += 1
+            threading.Thread(target=self._serve, args=(c,), daemon=True).start()
+
+    def _serve(self, c):
+        try:
+            c.settimeout(1.0)
+            c.recv(4096)
+            c.sendall(b"HTTP/1.0 200 OK\r\nContent-Type: multipart/x-mixed-replace"
+                      b";boundary=boundarydonotcross\r\n\r\n--boundarydonotcross\r\n")
+            while not self._stop.is_set():
+                time.sleep(0.5)            # hold open, send nothing
+        except OSError:
+            pass
+        finally:
+            try:
+                c.close()
+            except OSError:
+                pass
+
+    def close(self):
+        self._stop.set()
+        try:
+            self.srv.close()
+        except Exception:
+            pass
+
+
 def _build(work: Path) -> tuple[Path, str | None]:
     """Return (binary_path, skip_reason). Never raises: the caller turns a reason into a
     skip so the gate says why rather than going quiet."""
@@ -411,25 +478,31 @@ def test_frames_are_distinct_and_newer_than_the_first(broadcast_server):
     )
 
 
-def test_reader_is_off_by_default(tmp_path):
-    """The persistent reader must be OFF unless POLARIS_SNAP_STREAM=1 asks for it.
+def test_reader_is_on_by_default(tmp_path):
+    """The persistent reader must be ON unless POLARIS_SNAP_STREAM=0 asks for v129.
 
-    This is the safety gate, not a formality. Measured on 192.168.0.1 with a K-1 II, the
-    reader connected to the real MJPG-Streamer and exited having written zero frames across
-    40 polls while the v129 one-shot path delivered frames in the same window -- and it
-    opened roughly two streams per poll while backing off, so on that hardware it is worse
-    churn than the path it replaces. Host-side gates pass against a broadcast fixture, which
-    is why they cannot catch this and why the default has to be pinned here: a silent flip
-    to default-on would trade a reported annoyance for a broken image.
+    Pinned deliberately, in both directions. This gate exists because the default was
+    flipped twice on evidence:
 
-    Flipping the default ON is a decision that needs new on-device evidence, not just a
-    greener host suite.
+    * OFF (2026-12-10): against a wedged/full-card K-1 II session the reader delivered
+      zero frames while the one-shot path served them, so enabling it would have broken
+      the overlay image.
+    * ON (2026-12-11): with a healthy session the same build produced ZERO stream opens
+      over 60 polls and wrote 19 frames through one held connection, against 5 opens for
+      the installed v129 build under the identical pattern. The earlier failure was the
+      camera session, not the reader -- the source answers headers + first boundary
+      immediately and then waits ~5.3 s for the body to produce a frame, so a reader
+      against a body that is not producing is indistinguishable from a broken one.
+
+    Flipping this default again needs new on-device evidence, not just a greener host
+    suite. The escape hatch is POLARIS_SNAP_STREAM=0, gated separately by
+    test_stream_mode_off_restores_per_poll_reconnect.
     """
     work = tmp_path / "work"
     work.mkdir()
     binary, reason = _build(work)
     if reason:
-        pytest.skip(f"NOT EXECUTED (gate for the safe default): {reason}")
+        pytest.skip(f"NOT EXECUTED (gate for the reader default): {reason}")
     mjpeg = _free_port()
     src = BroadcastSource(mjpeg, interval_s=0.25)
     if src.error:
@@ -438,7 +511,7 @@ def test_reader_is_off_by_default(tmp_path):
     snap = work / "snap.jpg"
     # No POLARIS_SNAP_STREAM in the environment at all -- this is what ships.
     proc = _start(binary, port, work, snap, mjpeg_port=mjpeg,
-                  env={"POLARIS_SNAP_FRESH_SEC": "2", "POLARIS_SNAP_RETRY_SEC": "0"})
+                  env={"POLARIS_SNAP_FRESH_SEC": "18", "POLARIS_SNAP_RETRY_SEC": "0"})
     try:
         for _ in range(6):
             _get(port, "/api/snapshot")
@@ -446,16 +519,13 @@ def test_reader_is_off_by_default(tmp_path):
         code, body, _ = _get(port, "/api/snapshot/meta")
         assert code == 200, f"meta returned {code}: {body!r}"
         st = json.loads(body)["stream"]
-        assert st["mode"] == 0, (
-            f"stream.mode={st['mode']} with no POLARIS_SNAP_STREAM set. The reader must "
-            f"be opt-in: on the K-1 II it currently delivers no frames and adds churn, so "
-            f"defaulting it on would break the overlay image for everyone."
+        assert st["mode"] == 1, (
+            f"stream.mode={st['mode']} with no POLARIS_SNAP_STREAM set. The reader is "
+            f"proven on hardware (0 opens / 60 polls vs 5 for v129, 19 frames through one "
+            f"connection) and must be the default; POLARIS_SNAP_STREAM=0 is the escape hatch."
         )
-        assert st["alive"] is False, "a reader is running although the default is off"
-        assert st["opens"] == 0, (
-            f"{st['opens']} stream opens with the feature disabled: something is starting "
-            f"the reader regardless of the knob"
-        )
+        assert st["alive"] is True, "no reader is running although the default is on"
+        assert st["opens"] >= 1, "the reader never opened a stream"
     finally:
         proc.terminate()
         try:
@@ -623,6 +693,99 @@ def test_reader_that_gets_no_frames_backs_off_instead_of_reconnecting(tmp_path):
         assert st["opens"] <= 8, (
             f"{st['opens']} stream opens for 24 polls against a source that never "
             f"delivers a frame; expected a handful under exponential backoff"
+        )
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        src.close()
+
+
+def test_silent_reader_does_not_starve_the_fallback(tmp_path):
+    """A reader that is alive but delivers nothing must not block the one-shot grab.
+
+    Measured on 192.168.0.1 with a K-1 II: the reader stayed alive and connected while
+    writing zero frames, and every frame in that window came from the v129 one-shot path.
+    snap_refresh_now() used to return early on reader-process existence alone, which turns
+    a useless reader into a total /api/snapshot outage. It now suppresses the fallback only
+    while the reader is demonstrably delivering (a frame landed within the freshness
+    window).
+
+    The source here accepts and holds the connection open while sending nothing, which is
+    the condition that keeps the reader alive-but-silent. An immediately-closing source
+    would not test this: the reader would exit, back off, and the fallback would run anyway.
+    """
+    work = tmp_path / "work"
+    work.mkdir()
+    binary, reason = _build(work)
+    if reason:
+        pytest.skip(f"NOT EXECUTED (gate for reader/fallback coupling): {reason}")
+    mjpeg = _free_port()
+    src = SilentStreamSource(mjpeg)
+    if src.error:
+        pytest.skip(f"NOT EXECUTED: fake silent source {src.error}")
+    port = _free_port()
+    snap = work / "snap.jpg"
+    # Seed a frame so the fallback has something to serve while it refreshes.
+    snap.write_bytes(_frame(1))
+    proc = _start(binary, port, work, snap, mjpeg_port=mjpeg,
+                  env={"POLARIS_SNAP_STREAM": "1",
+                       "POLARIS_SNAP_FRESH_SEC": "2",
+                       "POLARIS_SNAP_RETRY_SEC": "0",
+                       "POLARIS_SNAP_STREAM_IDLE_SEC": "30"})
+    try:
+        # Age the seeded frame out of the freshness window BEFORE polling. Without this
+        # serve_snapshot() happily serves the cached frame and never asks for a refresh,
+        # so the test would measure nothing -- which is exactly what it did on its first
+        # run (connections 2 -> 2, reader alive, no attempt made).
+        old = time.time() - 30
+        os.utime(snap, (old, old))
+
+        # Let the reader connect and settle into its silent state first.
+        for _ in range(4):
+            _get(port, "/api/snapshot")
+            time.sleep(0.5)
+        code, body, _ = _get(port, "/api/snapshot/meta")
+        assert code == 200, f"meta returned {code}: {body!r}"
+        st = json.loads(body)["stream"]
+        assert st["alive"] is True, (
+            f"reader is not alive, so this test is not exercising the silent-reader "
+            f"condition it exists for: {st}"
+        )
+        assert st["frames_written"] == 0, (
+            f"the silent source delivered {st['frames_written']} frames; the fixture is "
+            f"not silent, so the test proves nothing"
+        )
+
+        # Poll with the frame stale. The property under test is that a refresh is
+        # ATTEMPTED while the reader is alive-but-silent. Two observable signals, either
+        # of which proves it:
+        #   * a second upstream connection (the one-shot grab), or
+        #   * a grab child of polaris-httpd (it is in recv() against the silent source
+        #     for up to 6 s, so within a short window no SECOND attempt can appear --
+        #     asserting on a second connection inside 3.6 s would fail even with the
+        #     fallback working, which is what this test did on its first two runs).
+        # The reader's own connection is the first one, so >=2 total means the fallback ran.
+        for _ in range(10):
+            _get(port, "/api/snapshot")
+            time.sleep(0.8)
+        assert src.connections >= 2, (
+            f"only {src.connections} upstream connection(s) total while a silent reader "
+            f"was alive and the cached frame was stale. The reader's own connection is "
+            f"one of them, so nothing else ever attempted a fetch: the fallback is being "
+            f"suppressed by a reader that delivers nothing, which is the outage measured "
+            f"on the head."
+        )
+        # And the reader must STILL be alive at the end, otherwise the test passed by the
+        # reader dying rather than by the fallback being allowed to run.
+        code, body, _ = _get(port, "/api/snapshot/meta")
+        assert code == 200
+        st2 = json.loads(body)["stream"]
+        assert st2["alive"] is True and st2["frames_written"] == 0, (
+            f"reader state changed during the window ({st2}); the test no longer "
+            f"exercises the silent-but-alive condition"
         )
     finally:
         proc.terminate()
