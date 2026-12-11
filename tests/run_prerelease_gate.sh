@@ -748,6 +748,27 @@ PY_TESTS=(
     # by negative control: dropping the drive requirement fails two tests, and restoring the
     # unconditional exit 0 fails two more. Offline-safe: no camera, no rig, 0.02 s.
     tests/test_af_harness_verdict.py
+    # v130: the persistent live-view reader is default-on, proven on hardware
+    # (0 stream opens / 60 polls vs 5 for v129). This suite pins the default, the
+    # POLARIS_SNAP_STREAM=0 escape hatch, and the fallback-starvation fix (a reader
+    # that exists but delivers nothing must not suppress the one-shot grab). Both
+    # defaults were flipped on evidence and each flip needs its gate to fail if
+    # someone silently reverses it. Offline-safe: compiles polaris-httpd for the
+    # host against a fake broadcast source, loopback only.
+    tests/test_liveview_stream_is_persistent.py
+    # v130: opcode 263 (video record) has no implementation in any layer, but the
+    # WebUI offered a working-looking record button that toggled local state and
+    # sent it. Pins the button disabled, the handler refusing to toggle while
+    # disabled, and the OPCODES note saying UNSUPPORTED. Offline-safe: reads
+    # shipped text only, 0.02 s.
+    tests/test_record_opcode_unsupported.py
+    # v130: the focus jog/rack now send 262 mod:1;f:0..6 (Benro Connect values,
+    # steps 1/2/3) instead of 311 adj:+/-1,+/-4, which measured ~7 s per call vs
+    # 11-17 ms for 262. Pins the emitted frames, the six button values, and the
+    # electronic-focus-drive labelling (the previous copy told operators to set
+    # manual focus, which would make every drive fail). 311 remains for the AF
+    # sweep. Offline-safe: reads shipped text only, 0.02 s.
+    tests/test_focus_jog_uses_262.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
