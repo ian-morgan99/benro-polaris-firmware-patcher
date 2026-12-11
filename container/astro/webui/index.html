@@ -97,7 +97,12 @@
       <input id="bulbsecs" class="bulbsecs" type="number" min="1" max="3600"
              step="1" inputmode="numeric" placeholder="B s"
              aria-label="Bulb duration in seconds; leave empty for the camera's own shutter">
-      <button id="rec" class="ghost rec" type="button">● rec</button>
+      <!-- Disabled: opcode 263 has no implementation in any layer (no Pentax movie
+           path in our camlib, no movie widgets on the K-1 II, no record handler in
+           pgphoto). Offering a working-looking record button that can only fail is
+           worse than no button. Re-enable when the driver gains movie capture. -->
+      <button id="rec" class="ghost rec" type="button" disabled
+              title="Video recording is not supported on this camera path">● rec</button>
     </div>
 
     <!-- Speed (the stick's top speed) + level — a slim bar. -->

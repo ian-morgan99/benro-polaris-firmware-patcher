@@ -4298,7 +4298,14 @@ static const opcode_policy_t OPCODES[] = {
      *     they are confirmed like motion is: a stray retry should not fire
      *     the shutter during a long exposure. --------------------------- */
     { 264, "photo",         2, 1, "state:<s>;bulb:<b>;c:<c> -- fires the shutter" },
-    { 263, "record",        2, 1, "state:<0|1> -- video record start/stop" },
+    /* 263 is listed so the number is documented, NOT because it works: there is no
+     * Pentax movie path in our camlib (every moviequality table in config.c is Nikon),
+     * no movie widgets in the K-1 II config tree, and no record handler in pgphoto's
+     * decompilation. Sending it can only fail. Kept in the table so the opcode is
+     * accounted for rather than refused as unknown; the WebUI button is disabled.
+     * Real movie support is a libgphoto2 feature (IT2 trace first), not a patcher fix.
+     * See docs/evidence/k1ii-what-remains-20261211.md. */
+    { 263, "record",        2, 1, "state:<0|1> -- UNSUPPORTED: no Pentax movie path in camlib or pgphoto" },
 
     /* --- motion ---------------------------------------------------------
      * The jog opcodes (513/514/521, 532/533/534) are deliberately NOT here:

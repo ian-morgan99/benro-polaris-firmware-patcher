@@ -1222,7 +1222,13 @@ function wireShutter() {
   });
   btn.addEventListener('pointerleave', leave);
 
+  /* Record is disabled in index.html: opcode 263 has no implementation in any layer
+   * (see the note there). The handler is kept so re-enabling is a one-line markup
+   * change once the driver gains Pentax movie capture, and it refuses to toggle
+   * local state in the meantime -- previously it flipped S.recording and sent a
+   * command that could only fail, reporting "recording" for a camera doing nothing. */
   $('#rec').addEventListener('click', function () {
+    if ($('#rec').disabled) return;
     S.recording = !S.recording;
     $('#rec').classList.toggle('on', S.recording);
     $('#rec').textContent = S.recording ? '■ stop' : '● record';
