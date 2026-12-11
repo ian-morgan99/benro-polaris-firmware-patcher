@@ -1,0 +1,60 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v129-af-fresh-frame-20261209",
+    "libgphoto2_commit": "866eca27c328bdca70d0d1e2376ccdf17be59793",
+    "libgphoto2_ref": "libgphoto2 main HEAD at build time; same pin family as v129 host prefix. No driver changes in this release -- the reconcile defect is filed as libgphoto2#171 and not yet landed.",
+    "patcher_commit": "52f3248",
+    "patcher_ref": "patcher main, 14 commits past the v129 build tree (a0c59db0..52f3248).",
+    "previous_candidate_pins": {}
+  },
+  "purpose": "K-1 II resolution release. Makes the persistent live-view reader the default (proven on hardware: 0 stream opens per 60 polls vs 5 for v129), fixes the AF sweep so it actually runs on the head (it previously shelled out to a curl that does not exist there), rewires the focus jog to Benro Connect's 262 values, and makes restart_gphoto verify camera init so a wedged session is reported instead of a false success.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "Persistent live-view stream reader is now ON by default (POLARIS_SNAP_STREAM=0 restores v129 behaviour). Measured on 192.168.0.1 with a K-1 II: 60 polls over 61 s produced ZERO stream opens and 19 frames through one held connection, against 5 opens for the installed v129 build. The earlier on-device failure was a wedged/full-card camera session, not the reader: the source answers headers + first boundary immediately then waits ~5.3 s for the body to produce a frame. Frame rate is unchanged (body cadence, median gap 5.25 s); what changes is churn and PCP flashing.",
+      "issues": ["374"]
+    },
+    {
+      "component": "patcher",
+      "summary": "Reader fallback no longer starved: snap_refresh_now() suppressed the one-shot grab whenever a reader process existed. A reader can be alive and connected while delivering nothing, which turned it into a total /api/snapshot outage. Now suppressed only while a frame landed within the freshness window. Gate: test_silent_reader_does_not_starve_the_fallback (negative control verified).",
+      "issues": ["374"]
+    },
+    {
+      "component": "patcher",
+      "summary": "AF sweep runs on the head for the first time. autofocus.sh shelled out to curl, which does not exist on the head, so the focuser never moved and the sweep reported handshake:0. polaris-mount fetch gains --method/--data/--status-out and the sweep is rewired to it, failing fast with a named cause if no HTTP client exists. Also fixes AF_FRESH_GIVEUP never firing (miss counter was gated on a non-empty pre-nudge mtime, i.e. exactly the no-frame case). Verified on head: handshake:1, real scores, settles; giveup fires with preview off.",
+      "issues": ["407"]
+    },
+    {
+      "component": "patcher",
+      "summary": "Focus jog and rack rewired from 311 adj:+/-1,+/-4 to 262 mod:1;f:0..6 matching Benro Connect's six buttons (far 0/1/2, near 4/5/6; steps 1/2/3, not 1/10/100). 311 measured 6989 ms (the AF path) vs 11-17 ms for 262 jogs. 311 remains for the AF sweep relative adjust; the focus-stack programme (270) is unchanged. Labels corrected: electronic focus drive (motor, body in AF mode) vs true manual focus (hand-turning the ring). Gate: tests/test_focus_jog_uses_262.py.",
+      "issues": ["320"]
+    },
+    {
+      "component": "patcher",
+      "summary": "restart_gphoto verifies camera init via 286 after port ownership (issue #410). state:1 ready, state:-5 no-camera ready, state:-2 wedged -> fail closed naming the cause and the reboot recovery, instead of reporting success into a wedge (which made #408/#411 present as separate defects). Extended test_restart_gphoto_readiness.sh with wedged/no-camera/silent cases; negative control verified.",
+      "issues": ["410", "408", "411"]
+    },
+    {
+      "component": "patcher",
+      "summary": "Record button disabled and opcode 263 marked UNSUPPORTED: there is no Pentax movie path in any layer (no movie widgets on the K-1 II, no Pentax movie implementation in our camlib, no record handler in pgphoto). The button previously reported 'recording' for a camera doing nothing. Gate: tests/test_record_opcode_unsupported.py.",
+      "issues": []
+    }
+  ],
+  "known_limits": [
+    "K-3 III is NOT qualified on the head in this release: it does not enumerate on hub path 1-1.2 (issue #70, L0). It is qualified on the PC at this pin (electronic drive 0x9017 accepted, EV round-trip, capture). Do not claim head support from this release.",
+    "K-01 is NOT usable on the head: the kernel (4.9.37) has no sg driver, so usbscsi offers no ports despite the pentax camlib and usbscsi iolib being shipped. Userspace SCSI work is complete; the missing piece is a kernel module.",
+    "Electronic focus drive on the K-1 II returns 0xa00c in cold sessions (libgphoto2#171: reconciliation reads 0xd035 before vendor enable, and 0xd035 is the wrong property for this family). The jog rewiring is correct but the drive may still be refused until #171 lands. Direction/magnitude in a working session remain to be observed.",
+    "Write cost is ~530 ms per setting through pgphoto, attributed to post-write verification in the driver (SET itself ~0 ms; verify-to-close tail ~680 ms direct). Optimisation is a separate gated driver change, not in this release.",
+    "Live-view frame rate is the body's cadence (median gap 5.25 s on K-1 II). This release removes reconnect churn and PCP flashing; it does not and cannot raise the frame rate.",
+    "AF sweep precision is cadence-limited: at the default settle most steps score a stale frame (2 fresh of 6 measured). AF_SETTLE >= 5.3 s makes every sample fresh at the cost of a ~1 minute sweep."
+  ],
+  "validation_focus": [
+    "K-1 II on head: enumeration + 286 state:1, 282 stable across 6 reads",
+    "EV/ISO/shutter/WB/aperture round-trips with restoration",
+    "Electronic focus drive via 262 at f=0/1/2/4/5/6 both directions, direction observed",
+    "AF sweep end-to-end (handshake:1, scores, settles) and giveup with preview off",
+    "Capture soak x6 with 773 events; bulb x1",
+    "Liveview reader churn: 0 opens per 60 polls; cadence recorded",
+    "restart_gphoto into a healthy session reports camera-ready; into a wedged session fails closed"
+  ]
+}
