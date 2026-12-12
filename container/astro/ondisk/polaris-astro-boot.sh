@@ -28,8 +28,15 @@ PORT=${POLARIS_HTTPD_PORT:-8090}
 LAT=""; LON=""; FOCAL=400
 SITE=/app/sd/polaris-astro/site.conf
 
+# Diagnostics (#291): record stage outcomes to a persistent log so a failed
+# start is attributable from the card alone. Guarded: cards predating
+# polaris-diagnostics.sh simply skip recording and boot as before.
+DIAG=/app/sd/polaris-astro/polaris-diagnostics.sh
+diag() { [ -x "$DIAG" ] && sh "$DIAG" record "$@" 2>/dev/null || true; }
+
 {
     echo "$(date) polaris-astro boot hook"
+    diag boot START "" "polaris-astro-boot"
 
     # CHAIN ANY HOOK THAT WAS HERE FIRST. /app/network_telnetd.sh is a single
     # slot and the patcher's ssh option uses the same file, so install_astro.sh
@@ -50,6 +57,7 @@ SITE=/app/sd/polaris-astro/site.conf
         i=$((i + 1)); sleep 2
     done
     if [ -f "$SITE" ]; then
+        diag card OK "" "site.conf loaded after ${i} tries"
         . "$SITE"
         # These are deliberately exported: the daemons are started with setsid
         # below, so a variable merely sourced into this shell would otherwise
@@ -67,6 +75,7 @@ SITE=/app/sd/polaris-astro/site.conf
         echo "site.conf loaded after ${i} tries (lat=$LAT lon=$LON focal=$FOCAL)"
     else
         echo "no $SITE after ${i} tries -- microSD not mounted?"
+        diag card FAIL SD_NOT_MOUNTED "no site.conf or astrometry dir after ${i} tries"
     fi
 
     # SILENCE THE KERNEL CONSOLE. FIRST, before anything else runs.
@@ -153,6 +162,7 @@ SITE=/app/sd/polaris-astro/site.conf
     # is still recorded.
     if [ "${POLARIS_ASTRO:-1}" != "1" ]; then
         echo "POLARIS_ASTRO=0 -- starting nothing else (baseline mode)"
+        diag astro DISABLED USB_GATE_OFF "POLARIS_ASTRO=0 baseline mode"
         exit 0
     fi
 
@@ -181,8 +191,13 @@ SITE=/app/sd/polaris-astro/site.conf
     # this test false and fall back to copy-if-missing -- which is the silent
     # no-op path. Running it via sh removes that whole failure class.
     if [ -f /app/sd/polaris-astro/polaris-astro-sync.sh ]; then
-        sh /app/sd/polaris-astro/polaris-astro-sync.sh sync \
-            /app/sd/polaris-astro "$ASTRO" 2>&1 | sed 's/^/  /'
+        diag sync START "" "polaris-astro-sync"
+        if sh /app/sd/polaris-astro/polaris-astro-sync.sh sync \
+            /app/sd/polaris-astro "$ASTRO" 2>&1 | sed 's/^/  /'; then
+            diag sync OK "" "bundle synced"
+        else
+            diag sync FAIL ASTRO_SYNC_FAILED "polaris-astro-sync returned non-zero"
+        fi
     else
         # Card predates the sync script. Keep the historical behaviour so an old
         # card still boots, but say plainly that it cannot be updated in place --
@@ -211,6 +226,7 @@ SITE=/app/sd/polaris-astro/site.conf
 
     if [ ! -x "$ASTRO/polaris-httpd" ]; then
         echo "no $ASTRO/polaris-httpd -- nothing installed; giving up"
+        diag httpd FAIL ASTRO_SYNC_FAILED "no polaris-httpd after sync"
         exit 0
     fi
     # The observing position is OPTIONAL now. Without it the server still starts,
@@ -225,6 +241,7 @@ SITE=/app/sd/polaris-astro/site.conf
     # spawn a second instance that dies on "Address already in use".
     if netstat -ltn 2>/dev/null | grep -q ":$PORT "; then
         echo "something is already listening on :$PORT -- not starting a second"
+        diag httpd SKIPPED "" "port $PORT already serving"
         exit 0
     fi
 
@@ -264,6 +281,7 @@ SITE=/app/sd/polaris-astro/site.conf
         echo "starting polaris-httpd on :$PORT (lat ${LAT:-unset} lon ${LON:-unset} focal ${FOCAL}mm)"
         setsid "$ASTRO/polaris-httpd" --port "$PORT" $POS \
             --focal "$FOCAL" </dev/null >/tmp/httpd.log 2>&1 &
+        diag httpd START "" "polaris-httpd launching on :$PORT"
     fi
 
     # Optional protocol recorder, for working out the alignment flow. Set

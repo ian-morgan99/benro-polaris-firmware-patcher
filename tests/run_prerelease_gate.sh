@@ -793,6 +793,12 @@ PY_TESTS=(
     # apsta/autojoin reads, httpd write+read) now resolve /var/lib/polaris
     # (UBIFS, mode 600 honoured) first with SD read-fallback. Offline-safe.
     tests/test_wpa_conf_ubifs_location.py
+    # #291: persistent boot/install diagnostics. polaris-diagnostics.sh records
+    # bounded secret-free stage events (boot/card/sync/httpd) to the SD card,
+    # exports a support bundle without SSH or a running WebUI, and rotates to
+    # the last boots. Boot script records at each transition, guarded for old
+    # cards. Offline-safe: real script against a temp DIAG_DIR.
+    tests/test_polaris_diagnostics.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
