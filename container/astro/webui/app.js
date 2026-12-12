@@ -3125,11 +3125,11 @@ function deviceRefresh() {
    * el.innerHTML is a race -- whichever finished last discarded the first, so the
    * kit rows disappeared at random. That is precisely the silent "looks right,
    * isn't" this panel exists to remove. */
-  var mountRows = null, kitRows = null;
+  var mountRows = null, kitRows = null, netRows = null;
 
   function render() {
-    if (mountRows === null && kitRows === null) return;
-    var rows = (mountRows || '') + (kitRows || '');
+    if (mountRows === null && kitRows === null && netRows === null) return;
+    var rows = (mountRows || '') + (kitRows || '') + (netRows || '');
     el.innerHTML = rows || '<dd class="dim">No reply yet — try Refresh.</dd>';
   }
 
@@ -3182,6 +3182,27 @@ function deviceRefresh() {
       kitRows = rows;
       render();
     }).catch(function () { kitRows = ''; render(); });
+
+  /* Secondary-network address (#352): the home-LAN IP the operator uses to
+   * reach the head without the AP. /api/wifi already reports sta_ip (the
+   * station interface's live address) separately from ap_ip; this panel
+   * previously showed neither, so the address was undiscoverable from the
+   * page. Labelled distinctly from the AP address, and 'Not connected'
+   * rather than a stale value when there is no lease. */
+  fetch('/api/wifi', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    .then(function (d) {
+      var rows = '';
+      if (d && d.ok) {
+        if (d.ap_ip)
+          rows += '<dt>Access point IP</dt><dd class="mono">' + htmlesc(d.ap_ip) + '</dd>';
+        if (d.sta_ip)
+          rows += '<dt>Secondary network IP</dt><dd class="mono">' + htmlesc(d.sta_ip) + '</dd>';
+        else
+          rows += '<dt>Secondary network</dt><dd class="dim">Not connected</dd>';
+      }
+      netRows = rows;
+      render();
+    }).catch(function () { netRows = ''; render(); });
 }
 function wireDevice() { $('#dev-refresh').addEventListener('click', deviceRefresh); }
 

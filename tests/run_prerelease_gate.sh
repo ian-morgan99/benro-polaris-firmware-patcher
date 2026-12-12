@@ -799,6 +799,10 @@ PY_TESTS=(
     # the last boots. Boot script records at each transition, guarded for old
     # cards. Offline-safe: real script against a temp DIAG_DIR.
     tests/test_polaris_diagnostics.py
+    # #352: Device panel shows the secondary-network IP (from /api/wifi sta_ip),
+    # labelled separately from the AP address, 'Not connected' when no lease.
+    # Offline-safe: text assertions on shipped app.js.
+    tests/test_device_secondary_ip.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
