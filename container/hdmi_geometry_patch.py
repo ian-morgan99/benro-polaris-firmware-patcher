@@ -45,14 +45,18 @@ def enc_mov_imm(rd, imm):
 
 
 def enc_movw(rd, imm):
-    """ARM MOVW (ARMv7). Use for values not rot-encodable (e.g. 1080)."""
+    """ARM MOVW (A32 A1 encoding): cond 0011 0000 imm4 Rd imm12.
+
+    imm16 is split imm4 (bits 19:16) : imm12 (bits 11:0). The previous
+    implementation used the modified-immediate i:imm3:imm8 split (bit 11 at
+    instruction bit 26), which coincides with imm12 only for imm < 0x800 --
+    why the 720/1080 checks passed while the helper was wrong for the rest
+    of its advertised range (issue #106)."""
     if not 0 <= imm <= 0xFFFF:
         raise ValueError(imm)
     imm4 = (imm >> 12) & 0xF
-    i = (imm >> 11) & 1
-    imm3 = (imm >> 8) & 7
-    imm8 = imm & 0xFF
-    return 0xE3000000 | (i << 26) | (imm4 << 16) | (rd << 12) | (imm3 << 8) | imm8
+    imm12 = imm & 0xFFF
+    return 0xE3000000 | (imm4 << 16) | (rd << 12) | imm12
 
 
 def enc_any(rd, imm):
