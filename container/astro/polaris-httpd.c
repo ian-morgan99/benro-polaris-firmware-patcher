@@ -5978,6 +5978,15 @@ static void handle(int fd) {
     if (!strcmp(path, "/api/wifi")) {
         char out[1024];
         const char *WD = "/app/sd/polaris-wifi";
+        /* #302: the PSK hash is a credential, but /app/sd is vfat fmask=0022
+           -- chmod 600 there is a silent no-op and the file sits world-
+           readable at 755. The config therefore lives on UBIFS
+           (/var/lib/polaris/wpa.conf) where permissions are honoured.
+           Reads fall back to the SD path so existing cards keep working;
+           writes always go to UBIFS. Keep this resolver in agreement with
+           setup-wifi.sh / polaris-apsta.sh / polaris-autojoin.sh. */
+        const char *WPA_UBIFS = "/var/lib/polaris/wpa.conf";
+        const char *WPA_SD = "/app/sd/polaris-wifi/wpa.conf";
         char action[16] = "", ssid[128] = "", psk[128] = "";
 
         if (!strcmp(method, "POST") || !strcmp(method, "PUT")) {
@@ -6022,8 +6031,9 @@ static void handle(int fd) {
                     "cd %s && { echo ctrl_interface=/var/run/wpa_supplicant; "
                     "echo update_config=1; "
                     "./wpa_passphrase '%s' < %s | grep -v '^[[:space:]]*#psk='; } "
-                    "> .wpa.tmp 2>/dev/null && mv .wpa.tmp wpa.conf && chmod 600 wpa.conf",
-                    WD, ssid, tmp);
+                    "> .wpa.tmp 2>/dev/null && mkdir -p /var/lib/polaris && "
+                    "mv .wpa.tmp %s && chmod 600 %s",
+                    WD, ssid, tmp, WPA_UBIFS, WPA_UBIFS);
                 { int rc = system(cmd);
                   unlink(tmp);
                   if (rc != 0) {
@@ -6086,12 +6096,13 @@ static void handle(int fd) {
                 { char *e = staip; while (*e) { if (*e=='\n'||*e=='\r') { *e=0; break; } e++; } }
             }
             if (run_capture("sed -n 's/^[[:space:]]*ssid=\"\\(.*\\)\"/\\1/p' "
-                            "/app/sd/polaris-wifi/wpa.conf 2>/dev/null | head -1",
+                            "/var/lib/polaris/wpa.conf /app/sd/polaris-wifi/wpa.conf 2>/dev/null | head -1",
                             res, sizeof res) == 0) {
                 snprintf(cssid, sizeof cssid, "%s", res);
                 { char *e = cssid; while (*e) { if (*e=='\n'||*e=='\r') { *e=0; break; } e++; } }
             }
-            { FILE *c = fopen("/app/sd/polaris-wifi/wpa.conf", "r");
+            { FILE *c = fopen(WPA_UBIFS, "r");
+              if (!c) c = fopen(WPA_SD, "r");
               if (c) { haskey = 1; fclose(c); } }
             { FILE *aj = fopen("/app/sd/polaris-wifi/autojoin", "r");
               if (aj) { autojoin = 1; fclose(aj); } }

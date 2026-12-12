@@ -62,7 +62,8 @@ def _run_script(tmp_path: Path) -> tuple[subprocess.CompletedProcess, Path, Path
     stub.write_text(STUB.replace("__HASH__", EXPECTED_PSK))
     stub.chmod(stub.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
 
-    env = dict(os.environ, WIFI_DIR=str(kit), ARGV_LOG=str(argv_log))
+    env = dict(os.environ, WIFI_DIR=str(kit), ARGV_LOG=str(argv_log),
+               WPA_CONF_DIR=str(tmp_path / "polaris-lib"))
     proc = subprocess.run(
         ["sh", str(SCRIPT)],
         input=f"{SSID}\n{PSK}\n",
@@ -71,7 +72,8 @@ def _run_script(tmp_path: Path) -> tuple[subprocess.CompletedProcess, Path, Path
         env=env,
         timeout=60,
     )
-    return proc, kit / "wpa.conf", argv_log
+    # #302: the config now lives in WPA_CONF_DIR (UBIFS on device), not the kit.
+    return proc, tmp_path / "polaris-lib" / "wpa.conf", argv_log
 
 
 # ── the promise in the header, checked against the code ───────────────────────────

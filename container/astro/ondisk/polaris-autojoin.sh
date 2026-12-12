@@ -24,7 +24,11 @@
 #  is "no home network", never "no device".
 # ===========================================================================
 WDIR=${WIFI_DIR:-/app/sd/polaris-wifi}
-CONF=${WPA_CONF:-$WDIR/wpa.conf}
+# #302: prefer the UBIFS config (mode 600 honoured there); fall back to the SD
+# path so existing cards keep working. Keep in agreement with setup-wifi.sh,
+# polaris-apsta.sh and polaris-httpd.c.
+CONF=${WPA_CONF:-/var/lib/polaris/wpa.conf}
+[ -f "$CONF" ] || CONF="$WDIR/wpa.conf"
 IFACE=${STA_IFACE:-wlan1}
 LOG=${AUTOJOIN_LOG:-$WDIR/autojoin.log}
 HAPCONF=${HOSTAPD_CONF:-/app/wifi/hostapd.conf}

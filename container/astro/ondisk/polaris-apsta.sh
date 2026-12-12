@@ -29,7 +29,11 @@
 #     polaris-apsta.sh status  report
 # ===========================================================================
 WDIR=${WIFI_DIR:-/app/sd/polaris-wifi}
-CONF=${WPA_CONF:-$WDIR/wpa.conf}
+# #302: prefer the UBIFS config (mode 600 honoured there); fall back to the SD
+# path so existing cards keep working. Keep in agreement with setup-wifi.sh,
+# polaris-autojoin.sh and polaris-httpd.c.
+CONF=${WPA_CONF:-/var/lib/polaris/wpa.conf}
+[ -f "$CONF" ] || CONF="$WDIR/wpa.conf"
 IFACE=${STA_IFACE:-wlan1}
 LOG=${APSTA_LOG:-/app/sd/polaris-wifi/apsta.log}
 TIMEOUT=${APSTA_TIMEOUT:-45}

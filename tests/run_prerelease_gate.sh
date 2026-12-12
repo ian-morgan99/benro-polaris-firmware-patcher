@@ -788,6 +788,11 @@ PY_TESTS=(
     # guards (negative control verified: unguarding the shutter call fails it).
     # Offline-safe: text only, never executes the probes.
     tests/test_probe_scripts_readonly_by_default.py
+    # #302: wpa.conf (a PSK hash = credential) sat world-readable on vfat SD
+    # where chmod is a no-op. All four touch-points (setup-wifi.sh write,
+    # apsta/autojoin reads, httpd write+read) now resolve /var/lib/polaris
+    # (UBIFS, mode 600 honoured) first with SD read-fallback. Offline-safe.
+    tests/test_wpa_conf_ubifs_location.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
