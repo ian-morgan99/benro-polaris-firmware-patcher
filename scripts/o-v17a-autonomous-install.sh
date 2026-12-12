@@ -325,6 +325,9 @@ phase_stage() {
   #    Stray transfer pipes from earlier interrupted runs are killed at stage
   #    start so two writers can never append concurrently. Bounded by
   #    STAGE_RETRY_LIMIT / STAGE_RETRY_WAIT.
+  # Issue #202: initialise STAGE_RETRY_WAIT once -- the unreachable-device
+  # branch expanded it bare under set -u and aborted instead of retrying.
+  STAGE_RETRY_WAIT=${STAGE_RETRY_WAIT:-60}
   local total off attempt=0
   total="$(stat -c %s "$FWPKT_ZIP" 2>/dev/null || wc -c < "$FWPKT_ZIP")"
   log "STAGE: pushing FwPkt.zip (${total} bytes) -> /app/sd/FwPkt.zip.part (resume-aware)"

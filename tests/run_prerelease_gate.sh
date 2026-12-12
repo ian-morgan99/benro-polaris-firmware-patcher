@@ -812,6 +812,10 @@ PY_TESTS=(
     # (wrong for imm >= 0x800; 720/1080 coincidentally passed). Exhaustive
     # round-trip against an independent decoder oracle. Offline-safe.
     tests/test_hdmi_movw_encoding.py
+    # #202: autonomous installer expanded ${STAGE_RETRY_WAIT} bare under set -u
+    # in the unreachable-device branch, aborting instead of retrying. Now
+    # initialised once with a default. Offline-safe: text assertions.
+    tests/test_autonomous_install_retry_wait.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
