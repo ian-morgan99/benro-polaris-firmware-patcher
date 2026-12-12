@@ -42,6 +42,26 @@ def test_jog_sends_262_not_311():
     )
 
 
+def test_jog_coalesces_while_in_flight():
+    """#403: identical jog repeats must not queue behind a slow link.
+
+    Benro Connect polls MF at ~9 Hz (162 sends/18 s, median gap 0 s), which
+    contends for the camera gate. Our hold-repeat is 300 ms by design, but
+    while a send is in flight further ticks must be skipped, not queued.
+    """
+    js = _read(WEBUI / "app.js")
+    m = re.search(r"function wireFocusRack\(\) \{.*?\n  \$\$\('\.rack, \.mf'\)\.forEach.*?\n  \}\);", js, re.S)
+    assert m, "wireFocusRack jog wiring not found in app.js"
+    body = m.group(0)
+    assert "jogInFlight" in body, (
+        "jog tick has no in-flight coalescing (#403): identical repeats queue "
+        "behind a slow link and congest the camera gate"
+    )
+    assert "if (jogInFlight) return;" in body, (
+        "jog tick does not skip while a send is in flight"
+    )
+
+
 def test_six_buttons_with_benro_connect_values():
     html = _read(WEBUI / "index.html")
     for cls in ("mf", "rack"):

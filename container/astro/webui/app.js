@@ -1737,8 +1737,18 @@ function wireFocusRack() {
      sweep and the focus-stack programme (opcode 270) are unchanged. */
   $$('.rack, .mf').forEach(function (btn) {
     var f = btn.dataset.f;
-    /* Hold-repeats like the phone app (~300 ms). Ordinary allowlisted send. */
-    function tick() { send(262, 'mod:1;f:' + f + ';'); }
+    /* Hold-repeats like the phone app (~300 ms). Ordinary allowlisted send.
+       Coalesce while a jog send is in flight (#403): identical repeats queued
+       behind a slow link are pure gate congestion -- the held button ticks
+       again in 300 ms, so skipping a busy tick loses nothing and bounds the
+       queue. Scoped to the jog only; shutter/AF sends are never coalesced. */
+    var jogInFlight = false;
+    function tick() {
+      if (jogInFlight) return;
+      jogInFlight = true;
+      send(262, 'mod:1;f:' + f + ';').then(function () { jogInFlight = false; },
+                                          function () { jogInFlight = false; });
+    }
     btn.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       try { btn.setPointerCapture(e.pointerId); } catch (_) {}
