@@ -592,6 +592,12 @@ else
   RST="$APP/restart_gphoto"
   if [ -e "$RST" ]; then
     R_UID="$(stat -c %u "$RST")"; R_GID="$(stat -c %g "$RST")"; R_MODE="$(stat -c %a "$RST")"
+    # Preserve the stock helper in the bundle so restore_stock.sh can put it
+    # back (issue #96): without this, a 'stock' rollback still runs our
+    # single-owner restart logic and is not a clean A/B control.
+    cp "$RST" /opt/patcher/ondisk/restart_gphoto.stock 2>/dev/null \
+      && log "  preserved stock restart helper -> ondisk/restart_gphoto.stock (issue #96)" \
+      || log "  WARNING: could not preserve stock restart helper (issue #96)"
   else
     R_UID="$P_UID"; R_GID="$P_GID"; R_MODE=755
   fi

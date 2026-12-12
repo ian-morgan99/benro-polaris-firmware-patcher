@@ -803,6 +803,11 @@ PY_TESTS=(
     # labelled separately from the AP address, 'Not connected' when no lease.
     # Offline-safe: text assertions on shipped app.js.
     tests/test_device_secondary_ip.py
+    # #95-#99: Stage-2 installer safety -- backup manifest verification,
+    # stock restart_gphoto restore, supervisor PID cmdline validation,
+    # fail-closed stock-path discovery, preflight + rollback transaction.
+    # Offline-safe: text assertions on the shipped on-device scripts.
+    tests/test_stage2_installer_safety.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then

@@ -70,11 +70,66 @@ else
     echo "[install] wrapper already has a baked capture cap; PENTAX_MAX_CAPTURE_SIZE env override not applied (build-time scope)"
 fi
 
+# --- 0. preflight (issue #99): verify every source exists BEFORE first
+# mutation, so a missing bundle file cannot leave a half-applied install.
+for f in "$LOADER" "$STG2BIN" "$CORE" "$PORT" "$WRAP" "$USB_SUPERVISOR"; do
+    [ -f "$f" ] || { echo "[install] FATAL preflight: missing $f -- nothing mutated" >&2; exit 1; }
+done
+(cd "$CAMLIB_SRC" && sha256sum -c camlibs.manifest >/dev/null) \
+    || { echo "[install] FATAL preflight: camlib manifest check failed -- nothing mutated" >&2; exit 1; }
+
+# Backup manifest (issue #95): path -> sha256 of the backup bytes, written
+# when each backup is created. restore_stock.sh verifies against it and
+# refuses a backup whose bytes no longer match what install recorded.
+MANIFEST=${MANIFEST:-/app/sd/prestage2-backup-manifest.txt}
+record_backup() { # $1 = backup path
+    _h=$(sha256sum "$1" 2>/dev/null | awk '{print $1}')
+    [ -n "$_h" ] || return 0
+    grep -v "^$1 " "$MANIFEST" 2>/dev/null > "$MANIFEST.tmp" || true
+    echo "$1 $_h" >> "$MANIFEST.tmp"
+    mv "$MANIFEST.tmp" "$MANIFEST" 2>/dev/null || true
+}
+
+# Transactional rollback (issue #99): any failure after mutation begins
+# restores every stock path from its .prestage2.bak (or removes files that
+# did not exist before, via .prestage2.absent markers) and removes the
+# stage2 tree, so the device is left previous-good -- never a hybrid.
+# The wrapper is installed last, so a failure before it leaves stock
+# pgphoto in place throughout.
+rollback_install() {
+    _rc=$?
+    trap - EXIT
+    [ "$_rc" -eq 0 ] && return 0
+    echo "[install] FAILURE (rc=$_rc) -- rolling back to previous-good state (issue #99)" >&2
+    if [ -e "$BACKUP" ] && [ -e "$BINP" ]; then
+        # Only restore BINP if the wrapper was already installed over it.
+        if grep -q "stage2" "$BINP" 2>/dev/null; then
+            cp "$BACKUP" "$BINP" 2>/dev/null && chmod +x "$BINP" 2>/dev/null || true
+            echo "[install] rollback: restored stock $BINP" >&2
+        fi
+    fi
+    for marker in /app/lib/libgphoto2/*/*.so.prestage2.absent /app/lib/libgphoto2_port/*/*.so.prestage2.absent; do
+        [ -e "$marker" ] || continue
+        rm -f "${marker%.prestage2.absent}" "$marker" 2>/dev/null || true
+    done
+    for f in /app/lib/libgphoto2/*/*.so /app/lib/libgphoto2_port/*/usb1.so /app/lib/libgphoto2_port/*/usbscsi.so; do
+        [ -e "$f.prestage2.bak" ] && cp "$f.prestage2.bak" "$f" 2>/dev/null || true
+    done
+    rm -rf "$STAGE2" 2>/dev/null || true
+    echo "[install] rollback complete: previous-good state restored" >&2
+    exit 1
+}
+# EXIT trap (POSIX sh has no ERR trap): fires on set -e exits too, with the
+# failing status in $?. Disarmed implicitly by the rc==0 check on success.
+trap rollback_install EXIT
+
 # --- 1. back up the REAL stock binary (only once) ----------------------------
 if [ -e "$BACKUP" ]; then
     echo "[install] backup already present ($BACKUP) -- NOT overwriting"
+    record_backup "$BACKUP"
 else
     cp "$BINP" "$BACKUP"
+    record_backup "$BACKUP"
     echo "[install] backed up $BINP -> $BACKUP"
 fi
 
@@ -102,15 +157,32 @@ echo "[install] populated $STAGE2 (loader + core/port + selected camlibs + usb1$
 # and the port loader dlopens usb1 from /app/lib/libgphoto2_port/<rev>/usb1.so.
 # So the fresh driver must live there too or the core loads the stale stock one.
 # Back up the stock files once so restore_stock.sh can reverse this.
-STOCK_PTP2=$(ls /app/lib/libgphoto2/*/ptp2.so 2>/dev/null | head -1 || true)
+# Issue #98: never select an ABI-critical stock path by lexical head -1.
+# Require exactly one revision directory; ambiguity fails closed BEFORE any
+# stock-path mutation (the stage2 tree above is inert until the wrapper
+# lands, and the rollback trap below removes it on failure).
+STOCK_PTP2_CANDS=$(ls /app/lib/libgphoto2/*/ptp2.so 2>/dev/null || true)
+STOCK_USB1_CANDS=$(ls /app/lib/libgphoto2_port/*/usb1.so 2>/dev/null || true)
+count_lines() { [ -z "$1" ] && echo 0 || printf '%s\n' "$1" | wc -l; }
+if [ "$(count_lines "$STOCK_PTP2_CANDS")" -gt 1 ] || [ "$(count_lines "$STOCK_USB1_CANDS")" -gt 1 ]; then
+    echo "[install] FATAL: ambiguous stock camlib/iolib revision (multiple candidates):" >&2
+    echo "[install]   ptp2 candidates: $STOCK_PTP2_CANDS" >&2
+    echo "[install]   usb1 candidates: $STOCK_USB1_CANDS" >&2
+    echo "[install] Refusing to guess which revision the core loads (issue #98)." >&2
+    exit 1
+fi
+STOCK_PTP2=$STOCK_PTP2_CANDS
 STOCK_CAMLIB_DIR=
 [ -n "$STOCK_PTP2" ] && STOCK_CAMLIB_DIR=$(dirname "$STOCK_PTP2")
-STOCK_USB1=$(ls /app/lib/libgphoto2_port/*/usb1.so 2>/dev/null | head -1 || true)
+STOCK_USB1=$STOCK_USB1_CANDS
 if [ -d "$STOCK_CAMLIB_DIR" ]; then
     while read -r _hash camlib_file; do
         stock_camlib="$STOCK_CAMLIB_DIR/$camlib_file"
         if [ -e "$stock_camlib" ]; then
-            [ -e "$stock_camlib.prestage2.bak" ] || cp "$stock_camlib" "$stock_camlib.prestage2.bak"
+            if [ ! -e "$stock_camlib.prestage2.bak" ]; then
+                cp "$stock_camlib" "$stock_camlib.prestage2.bak"
+                record_backup "$stock_camlib.prestage2.bak"
+            fi
         else
             : > "$stock_camlib.prestage2.absent"
         fi
@@ -119,13 +191,19 @@ if [ -d "$STOCK_CAMLIB_DIR" ]; then
     done < "$CAMLIB_SRC/camlibs.manifest"
 fi
 if [ -n "$STOCK_USB1" ]; then
-    [ -e "$STOCK_USB1.prestage2.bak" ] || cp "$STOCK_USB1" "$STOCK_USB1.prestage2.bak"
+    if [ ! -e "$STOCK_USB1.prestage2.bak" ]; then
+        cp "$STOCK_USB1" "$STOCK_USB1.prestage2.bak"
+        record_backup "$STOCK_USB1.prestage2.bak"
+    fi
     cp "$USB1" "$STOCK_USB1"
     echo "[install] placed fresh usb1 at stock iolib path $STOCK_USB1 (backup kept)"
     if [ -n "$USB_SCSI" ]; then
         STOCK_USB_SCSI="$(dirname "$STOCK_USB1")/usbscsi.so"
         if [ -e "$STOCK_USB_SCSI" ]; then
-            [ -e "$STOCK_USB_SCSI.prestage2.bak" ] || cp "$STOCK_USB_SCSI" "$STOCK_USB_SCSI.prestage2.bak"
+            if [ ! -e "$STOCK_USB_SCSI.prestage2.bak" ]; then
+                cp "$STOCK_USB_SCSI" "$STOCK_USB_SCSI.prestage2.bak"
+                record_backup "$STOCK_USB_SCSI.prestage2.bak"
+            fi
         else
             : > "$STOCK_USB_SCSI.prestage2.absent"
         fi

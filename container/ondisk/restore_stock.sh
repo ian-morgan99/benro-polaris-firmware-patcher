@@ -27,15 +27,46 @@ if [ ! -e "$BACKUP" ]; then
     exit 1
 fi
 
+# Issue #95: verify the backup against the manifest install_stage2.sh wrote
+# when it created the backup. A backup with no manifest entry (pre-manifest
+# install) is hashed now and recorded, but flagged as unestablished
+# provenance -- it is still used (refusing would strand the device), yet the
+# operator is told plainly that 'stock' here means 'whatever was there'.
+MANIFEST=${MANIFEST:-/app/sd/prestage2-backup-manifest.txt}
+verify_backup() { # $1 = backup path
+    _want=$(grep "^$1 " "$MANIFEST" 2>/dev/null | awk '{print $2}')
+    if [ -n "$_want" ]; then
+        _got=$(sha256sum "$1" 2>/dev/null | awk '{print $1}')
+        if [ "$_got" != "$_want" ]; then
+            echo "[restore] FATAL: backup $1 hash mismatch (manifest $_want, actual $_got)." >&2
+            echo "[restore] Refusing to restore a backup that is not the recorded stock bytes." >&2
+            echo "[restore] Recover from the canonical stock artifact instead." >&2
+            exit 1
+        fi
+        echo "[restore] verified $1 against backup manifest"
+    else
+        echo "[restore] WARNING: no manifest entry for $1 -- provenance unestablished (pre-manifest backup)." >&2
+    fi
+}
+verify_backup "$BACKUP"
+
 cp "$BACKUP" "$BINP";  chmod +x "$BINP"
 echo "[restore] restored stock $BACKUP -> $BINP"
 
 # A supervisor is intentionally independent of pgphoto so it survives a
 # pgphoto restart. Stop it before returning to the stock runtime.
+# Issue #97: validate the PID still belongs to the supervisor via
+# /proc/<pid>/cmdline before signalling -- a stale pidfile whose PID was
+# reused would otherwise TERM an unrelated process.
 if [ -f "$SUPERVISOR_LOCK/pid" ]; then
     SUPERVISOR_PID=$(cat "$SUPERVISOR_LOCK/pid" 2>/dev/null)
     case "$SUPERVISOR_PID" in ''|*[!0-9]*) SUPERVISOR_PID= ;; esac
-    [ -n "$SUPERVISOR_PID" ] && kill -TERM "$SUPERVISOR_PID" 2>/dev/null || true
+    if [ -n "$SUPERVISOR_PID" ] && grep -q "camera_usb_supervisor" "/proc/$SUPERVISOR_PID/cmdline" 2>/dev/null; then
+        kill -TERM "$SUPERVISOR_PID" 2>/dev/null || true
+        echo "[restore] stopped camera_usb_supervisor (pid $SUPERVISOR_PID, cmdline verified)"
+    elif [ -n "$SUPERVISOR_PID" ]; then
+        echo "[restore] WARNING: pid $SUPERVISOR_PID in supervisor pidfile is not the supervisor (cmdline mismatch) -- not signalling it (issue #97)" >&2
+    fi
 fi
 
 # Restore selected camlibs/iolibs placed at stock paths. A camlib absent before
@@ -47,8 +78,32 @@ for marker in /app/lib/libgphoto2/*/*.so.prestage2.absent /app/lib/libgphoto2_po
     echo "[restore] removed non-stock camlib $f"
 done
 for f in /app/lib/libgphoto2/*/*.so /app/lib/libgphoto2_port/*/usb1.so /app/lib/libgphoto2_port/*/usbscsi.so; do
-    [ -e "$f.prestage2.bak" ] && { cp "$f.prestage2.bak" "$f"; echo "[restore] restored stock $f"; }
+    if [ -e "$f.prestage2.bak" ]; then
+        verify_backup "$f.prestage2.bak"
+        cp "$f.prestage2.bak" "$f"; echo "[restore] restored stock $f"
+    fi
 done
+
+# Issue #96: restore the stock restart helper too. Stage-2 replaced
+# /app/restart_gphoto with our single-owner helper; leaving it in place
+# means the 'stock' runtime still runs our restart ownership/locks/
+# readiness logic. The stock copy ships in the bundle as
+# ondisk/restart_gphoto.stock (preserved by patch.sh at build time).
+HERE=$(cd "$(dirname "$0")" && pwd)
+for cand in "$HERE/restart_gphoto.stock" "$HERE/../ondisk/restart_gphoto.stock"; do
+    if [ -f "$cand" ]; then
+        cp "$cand" /app/restart_gphoto && chmod +x /app/restart_gphoto
+        echo "[restore] restored stock restart helper -> /app/restart_gphoto"
+        break
+    fi
+done
+# Clear Stage-2 runtime state so a stock test does not inherit patched
+# PID/lock/backoff state.
+for s in /var/run/openpolaris-pgphoto.pid /var/run/openpolaris-pgphoto.restart.lock \
+         /var/run/openpolaris-pgphoto.restart-in-progress /var/run/openpolaris-camera-usb-supervisor.lock; do
+    rm -rf "$s" 2>/dev/null || true
+done
+echo "[restore] cleared Stage-2 runtime state"
 
 if [ "${PURGE:-0}" = "1" ]; then
     rm -rf "$STAGE2"
