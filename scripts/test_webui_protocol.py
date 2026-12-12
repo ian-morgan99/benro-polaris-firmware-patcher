@@ -2,19 +2,28 @@
 """Exercise the full range of Astro WebUI protocol endpoints against a live Polaris.
 
 Monitors mlog/clog after each POST/GET and reports any anomalies.
-Does NOT write anything locally — only reads from the device.
+
+SAFETY (#376): by DEFAULT this script is read-only against the device. The
+state-changing probes (Wi-Fi save, /api/apply, shutter 264, solve-capture)
+run ONLY with --allow-writes, because they alter device state (network
+config, alignment, or fire the shutter). The previous version claimed
+'read-only' while sending all of them unconditionally. Host is configurable
+via --host / POLARIS_HOST (default 192.168.0.1, the AP address).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import socket
 import sys
 import time
 from urllib.parse import urlencode
 
-HOST = "192.168.68.25"
+HOST = os.environ.get("POLARIS_HOST", "192.168.0.1")
 PORT = 8090
+ALLOW_WRITES = False
 
 
 def stamp() -> str:
@@ -107,6 +116,16 @@ def log(msg: str) -> None:
 
 
 def main() -> int:
+    global HOST, ALLOW_WRITES
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--host", default=HOST, help="Polaris address (default: POLARIS_HOST or 192.168.0.1)")
+    ap.add_argument("--allow-writes", action="store_true",
+                    help="run the state-changing probes (Wi-Fi save, apply, shutter, solve-capture)")
+    args = ap.parse_args()
+    HOST = args.host
+    ALLOW_WRITES = args.allow_writes
+    if not ALLOW_WRITES:
+        log("read-only mode: state-changing probes (6,7,8,10) skipped; pass --allow-writes to run them")
     failures = 0
 
     # 1. /api/state — full device state
@@ -172,29 +191,38 @@ def main() -> int:
         log(f"  FAIL: non-JSON response: {body[:200]}")
         failures += 1
 
-    # 6. POST /api/wifi action=save with valid credentials (should be accepted or rejected properly)
-    log("=== TEST 6: POST /api/wifi action=save (valid creds) ===")
-    status, body, head = http_post("/api/wifi", "action=save&ssid=testnet&psk=testpass123")
-    log(f"  status={status} body={body[:300]}")
-    if status != 200:
-        log(f"  FAIL: expected 200, got {status}")
-        failures += 1
+    # 6. POST /api/wifi action=save — STATE-CHANGING (writes network config).
+    if ALLOW_WRITES:
+        log("=== TEST 6: POST /api/wifi action=save (valid creds) ===")
+        status, body, head = http_post("/api/wifi", "action=save&ssid=testnet&psk=testpass123")
+        log(f"  status={status} body={body[:300]}")
+        if status != 200:
+            log(f"  FAIL: expected 200, got {status}")
+            failures += 1
+    else:
+        log("=== TEST 6: SKIPPED (state-changing; needs --allow-writes) ===")
 
-    # 7. POST /api/apply — apply last solve (no solved frame)
-    log("=== TEST 7: POST /api/apply (no solved frame) ===")
-    status, body, head = http_post("/api/apply", "")
-    log(f"  status={status} body={body[:300]}")
-    if status != 200:
-        log(f"  FAIL: expected 200, got {status}")
-        failures += 1
+    # 7. POST /api/apply — STATE-CHANGING (alters alignment).
+    if ALLOW_WRITES:
+        log("=== TEST 7: POST /api/apply (no solved frame) ===")
+        status, body, head = http_post("/api/apply", "")
+        log(f"  status={status} body={body[:300]}")
+        if status != 200:
+            log(f"  FAIL: expected 200, got {status}")
+            failures += 1
+    else:
+        log("=== TEST 7: SKIPPED (state-changing; needs --allow-writes) ===")
 
-    # 8. POST /api/link/send — shutter command (code 264)
-    log("=== TEST 8: POST /api/link/send (shutter code 264) ===")
-    status, body, head = http_post("/api/link/send", "code=264&subtype=2&payload=-100")
-    log(f"  status={status} body={body[:300]}")
-    if status != 200:
-        log(f"  FAIL: expected 200, got {status}")
-        failures += 1
+    # 8. POST /api/link/send — shutter command (code 264). FIRES THE SHUTTER.
+    if ALLOW_WRITES:
+        log("=== TEST 8: POST /api/link/send (shutter code 264) ===")
+        status, body, head = http_post("/api/link/send", "code=264&subtype=2&payload=-100")
+        log(f"  status={status} body={body[:300]}")
+        if status != 200:
+            log(f"  FAIL: expected 200, got {status}")
+            failures += 1
+    else:
+        log("=== TEST 8: SKIPPED (fires shutter; needs --allow-writes) ===")
 
     # 9. POST /api/link/send — invalid code
     log("=== TEST 9: POST /api/link/send (invalid code 9999) ===")
@@ -204,13 +232,16 @@ def main() -> int:
         log(f"  FAIL: expected 200, got {status}")
         failures += 1
 
-    # 10. POST /api/solve — trigger a solve
-    log("=== TEST 10: POST /api/solve ===")
-    status, body, head = http_post("/api/solve", "mode=capture")
-    log(f"  status={status} body={body[:300]}")
-    if status != 200:
-        log(f"  FAIL: expected 200, got {status}")
-        failures += 1
+    # 10. POST /api/solve mode=capture — STATE-CHANGING (captures + solves).
+    if ALLOW_WRITES:
+        log("=== TEST 10: POST /api/solve ===")
+        status, body, head = http_post("/api/solve", "mode=capture")
+        log(f"  status={status} body={body[:300]}")
+        if status != 200:
+            log(f"  FAIL: expected 200, got {status}")
+            failures += 1
+    else:
+        log("=== TEST 10: SKIPPED (capture+solve; needs --allow-writes) ===")
 
     # 11. GET /api/state again after solve to check state change
     log("=== TEST 11: GET /api/state (after solve) ===")

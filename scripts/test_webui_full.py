@@ -5,21 +5,29 @@ via the Astro WebUI protocol against a live Polaris.
 Captures /app/Clog.txt and /app/Mlog.txt before and after each test so that
 any new log entries can be correlated with the test action.
 
-Does NOT write anything locally — only reads from the device.
+SAFETY (#376): by DEFAULT this script is read-only against the device. The
+state-changing tests (shutter 264, solve-capture, /api/apply) run ONLY with
+--allow-writes, because they fire the shutter, capture+solve, or alter
+alignment. The previous version claimed 'only reads from the device' while
+sending all of them unconditionally. Host is configurable via --host /
+POLARIS_HOST (default 192.168.0.1, the AP address).
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
 import socket
 import sys
 import time
 from urllib.parse import urlencode
 
-HOST = "192.168.68.25"
+HOST = os.environ.get("POLARIS_HOST", "192.168.0.1")
 PORT = 8090
-SSH_HOST = "root@192.168.68.25"
+SSH_HOST = f"root@{HOST}"
+ALLOW_WRITES = False
 SSH_OPTS = ["-o", "StrictHostKeyChecking=no", "-o", "BatchMode=yes",
             "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15"]
 
@@ -420,20 +428,36 @@ def test_api_site() -> None:
 
 
 def main() -> int:
-    global failures
+    global failures, HOST, SSH_HOST, ALLOW_WRITES
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--host", default=HOST, help="Polaris address (default: POLARIS_HOST or 192.168.0.1)")
+    ap.add_argument("--allow-writes", action="store_true",
+                    help="run the state-changing tests (shutter, solve-capture, apply)")
+    args = ap.parse_args()
+    HOST = args.host
+    SSH_HOST = f"root@{HOST}"
+    ALLOW_WRITES = args.allow_writes
 
     log(f"=== WebUI protocol test against {HOST}:{PORT} ===")
-    log("Camera: Pentax K-1 Mark II on Polaris at 192.168.68.25")
+    if not ALLOW_WRITES:
+        log("read-only mode: shutter/solve/apply tests skipped; pass --allow-writes to run them")
     log("")
 
     test_api_state()
     test_api_link()
     test_api_wifi()
     test_api_wifi_bogus()
-    test_api_link_send_shutter()
+    if ALLOW_WRITES:
+        test_api_link_send_shutter()
+    else:
+        log("=== TEST: POST /api/link/send shutter SKIPPED (fires shutter; needs --allow-writes) ===")
     test_api_link_send_invalid()
-    test_api_solve()
-    test_api_apply()
+    if ALLOW_WRITES:
+        test_api_solve()
+        test_api_apply()
+    else:
+        log("=== TEST: POST /api/solve SKIPPED (capture+solve; needs --allow-writes) ===")
+        log("=== TEST: POST /api/apply SKIPPED (alters alignment; needs --allow-writes) ===")
     test_api_site()
 
     log("")

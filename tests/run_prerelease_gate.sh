@@ -781,6 +781,13 @@ PY_TESTS=(
     # previous record) to boot-record.log on the SD card every boot. Offline:
     # runs the real hook against a temp SD_ROOT.
     tests/test_boot_record.py
+    # #376: test_webui_protocol.py / test_webui_full.py claimed read-only while
+    # sending state-changing POSTs (Wi-Fi save, apply, shutter 264, solve-capture)
+    # unconditionally, with a hard-coded device address. Both now gate writes
+    # behind --allow-writes and take --host/POLARIS_HOST. This suite pins the
+    # guards (negative control verified: unguarding the shutter call fails it).
+    # Offline-safe: text only, never executes the probes.
+    tests/test_probe_scripts_readonly_by_default.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
