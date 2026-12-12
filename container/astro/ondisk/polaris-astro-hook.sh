@@ -60,8 +60,33 @@ log() {
     echo "[astro-hook] $*"
 }
 
+# --- structured boot record (issue #397) -----------------------------------
+# Head reboots were unattributable: no pstore, no watchdog, dmesg resets, and
+# the one boot log (/tmp/polaris-astro-boot.log) had untrustworthy timestamps
+# (pre-NTP 1970 rows) and a missing entry. This record fixes attribution with
+# what IS trustworthy at hook time:
+#   uptime_s  monotonic seconds since boot -- orders boots correctly even
+#             before NTP sets the wall clock, and a small value at hook time
+#             proves this process started near boot.
+#   wall      wall-clock string for human correlation (may be 1970 pre-NTP;
+#             that itself is informative -- it marks a pre-sync boot).
+#   prev      the previous record's uptime/wall, so a reboot's predecessor is
+#             identifiable without trusting file order or mtime.
+# One line per boot, appended to the SD card (survives reboot; /tmp does too
+# but is shared with stock scripts that rewrite it). Best-effort: a missing
+# card must never block boot, so failures are swallowed.
+boot_record() {
+    [ -d "$CARD_DIR" ] || return 0
+    _rec="$CARD_DIR/boot-record.log"
+    _up=$(awk '{print int($1)}' /proc/uptime 2>/dev/null || echo "?")
+    _wall=$(date '+%Y-%m-%dT%H:%M:%S%z' 2>/dev/null || echo "?")
+    _prev=$(tail -n 1 "$_rec" 2>/dev/null || echo "none")
+    printf 'boot uptime_s=%s wall=%s prev=[%s]\n' "$_up" "$_wall" "$_prev" >> "$_rec" 2>/dev/null || true
+}
+
 {
     log "boot hook started ($SELF)"
+    boot_record
 
     # ---- chain any hook that was displaced from THIS slot -----------------
     # The patcher saves whatever previously occupied the slot as

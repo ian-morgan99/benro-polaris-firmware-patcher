@@ -775,6 +775,12 @@ PY_TESTS=(
     # also read as EMPTY. Pins the real grammar, the rc/type requirements, and
     # INCONCLUSIVE on error. Offline-safe: pure functions, 0.02 s.
     tests/test_capture_shutter_list_verdict.py
+    # #397: head reboots were unattributable (no pstore/watchdog, dmesg resets,
+    # boot log with 1970 rows + a missing entry + mtime older than content).
+    # The boot hook now appends a structured record (monotonic uptime + wall +
+    # previous record) to boot-record.log on the SD card every boot. Offline:
+    # runs the real hook against a temp SD_ROOT.
+    tests/test_boot_record.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
