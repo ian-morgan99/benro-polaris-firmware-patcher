@@ -769,6 +769,12 @@ PY_TESTS=(
     # manual focus, which would make every drive fail). 311 remains for the AF
     # sweep. Offline-safe: reads shipped text only, 0.02 s.
     tests/test_focus_jog_uses_262.py
+    # #217: capture-shutter-list.py counted choices with a regex that matches
+    # nothing in real gphoto2 output (`Choice: 0 1/125`, not `0: ...`), so a
+    # populated list reported a false EMPTY verdict, and any rc!=0 (camera busy)
+    # also read as EMPTY. Pins the real grammar, the rc/type requirements, and
+    # INCONCLUSIVE on error. Offline-safe: pure functions, 0.02 s.
+    tests/test_capture_shutter_list_verdict.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then

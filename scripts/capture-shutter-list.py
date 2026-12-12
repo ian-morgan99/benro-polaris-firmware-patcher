@@ -108,6 +108,39 @@ def synthesis_fired(dev: str) -> tuple[bool | None, str]:
     return False, "synthesis marker absent from the log tail"
 
 
+def count_choices(widget: str) -> int:
+    """Count choices in real `gphoto2 --get-config` output.
+
+    The CLI prints `Choice: <n> <value>` lines (e.g. `Choice: 0 1/125`), NOT
+    `<n>: <value>`. The previous regex `^\\s*\\d+:\\s` matched nothing in real
+    output, so a populated list reported choices=0 and a false EMPTY verdict
+    (issue #217). Anchored to the actual grammar.
+    """
+    return len(re.findall(r"^\s*Choice:\s*\d+\s+.+$", widget, flags=re.MULTILINE))
+
+
+def widget_type(widget: str) -> str:
+    """The widget's declared Type (RADIO/MENU/...), or '' if absent."""
+    m = re.search(r"^Type:\s*(\S+)", widget, flags=re.MULTILINE)
+    return m.group(1) if m else ""
+
+
+def classify_shutter_list(rc: int, widget: str) -> tuple[str, int]:
+    """(verdict, choices). INCONCLUSIVE unless the read succeeded AND parsed.
+
+    A failed read (camera busy while pgphoto owns it, missing config, transport
+    error) is not evidence of an empty list. Only rc==0 with a RADIO/MENU widget
+    and zero Choice lines is a genuine EMPTY.
+    """
+    if rc != 0:
+        return "INCONCLUSIVE", -1
+    wtype = widget_type(widget)
+    if wtype not in ("RADIO", "MENU"):
+        return "INCONCLUSIVE", -1
+    choices = count_choices(widget)
+    return ("EMPTY" if choices == 0 else "POPULATED"), choices
+
+
 def self_test() -> int:
     """Assert every helper builds a runnable argv, without touching the network."""
     calls: list[list[str]] = []
@@ -161,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
              f"usb:   {ident['usb']}", ""]
 
     rc, widget = shutter_widget(args.dev)
-    choices = len(re.findall(r"^\s*\d+:\s", widget, flags=re.MULTILINE))
+    verdict, choices = classify_shutter_list(rc, widget)
     lines += [f"## gphoto2 --get-config shutterspeed (rc={rc})", "",
               "```", widget.rstrip(), "```", "",
               f"**choices: {choices}**", ""]
@@ -170,20 +203,26 @@ def main(argv: list[str] | None = None) -> int:
     lines.append(f"synthesis fired: {fired} ({note})")
     lines.append("")
 
-    if choices == 0:
+    if verdict == "INCONCLUSIVE":
+        lines.append("## VERDICT: INCONCLUSIVE — the read did not succeed")
+        lines.append("")
+        lines.append("The widget read failed or did not parse as a RADIO/MENU "
+                     "widget, so this run is not evidence about the list. Common "
+                     "causes: camera busy while pgphoto owns it, missing config, "
+                     "transport failure. Re-run with the body free and do not "
+                     "record this as an empty list.")
+    elif verdict == "EMPTY":
         lines.append("## VERDICT: EMPTY LIST for this body")
         lines.append("")
         lines.append("The widget has no choices. If this is not a K-3 III, `.76`'s "
                      "model gate withheld synthesis and left the list empty -- the "
                      "#241 crash condition. Extend `pentax_shutter_list_may_synthesise_bulb()` "
                      "with this body's own published second-counts.")
-        verdict = "EMPTY"
     else:
         lines.append("## VERDICT: list is populated")
         lines.append("")
         lines.append("This body publishes its own values, so the model gate is "
                      "harmless for it and no synthesis is needed.")
-        verdict = "POPULATED"
 
     report = "\n".join(lines) + "\n"
     print(report, flush=True)
