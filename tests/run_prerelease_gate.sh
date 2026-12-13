@@ -816,6 +816,10 @@ PY_TESTS=(
     # in the unreachable-device branch, aborting instead of retrying. Now
     # initialised once with a default. Offline-safe: text assertions.
     tests/test_autonomous_install_retry_wait.py
+    # #254: direct native matcher ignored --cpulimit. Now a monotonic deadline
+    # checked in catalogue-selection and triangle-matching loops, JSON timeout
+    # on expiry. Behavioural: compiles the real matcher, synthetic catalogue.
+    tests/test_solve_independent_deadline.py
 )
 
 if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then

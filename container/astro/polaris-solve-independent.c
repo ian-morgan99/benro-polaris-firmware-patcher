@@ -5,6 +5,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+/* Monotonic clock for the shared solve deadline (issue #254). */
+static double monotonic_seconds(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0.0;
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
 
 typedef struct { double x, y, flux; } obs_t;
 typedef struct { uint64_t id; double ra, dec, mag; } cat_t;
@@ -187,6 +195,7 @@ int main(int argc, char **argv) {
     const char *catalogue_file = NULL, *stars_file = NULL;
     double width = 0, height = 0, focal = 0, sensor = 36, ra_hint = 0, dec_hint = 0;
     double radius = 15, tolerance = .35, residual = 5, scale, cra, cdec;
+    double cpu_limit = 0;   /* --cpulimit seconds; 0 = unbounded (#254) */
     int have_ra = 0, have_dec = 0, max_stars = 30, max_catalogue = 120, minimum_matches = 4;
     int anchor_stars = 15;
     int i, j, k, l, catalogue_count, observation_count, used = 0, best_matches = 0;
@@ -212,9 +221,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--max-catalog")) max_catalogue = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--min-matches")) minimum_matches = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--anchor-stars")) anchor_stars = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--cpulimit") || !strcmp(argv[i], "--index")) ++i;
+        else if (!strcmp(argv[i], "--cpulimit") && i + 1 < argc) cpu_limit = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--index")) ++i;
         else { usage(argv[0]); return 2; }
     }
+    /* Shared wall-clock deadline (issue #254): --cpulimit is the matching
+     * budget in seconds. 0/absent = unbounded (historical behaviour for
+     * direct callers); polaris-align.sh always passes SOLVE_TIMEOUT. */
+    double deadline = cpu_limit > 0 ? monotonic_seconds() + cpu_limit : 0.0;
     if (!catalogue_file || !stars_file || width <= 0 || height <= 0 || focal <= 0 || have_ra != have_dec) {
         printf("{\"solved\":false,\"failure_reason\":\"incomplete_arguments\"}\n"); return 2;
     }
@@ -247,6 +261,15 @@ int main(int argc, char **argv) {
          * actual field stars in the Gaia prototype and produced plausible
          * five-match false candidates. */
         while (used < max_catalogue) {
+            /* Deadline check per selection round (#254): the inner scan is
+             * O(catalogue_count); checking once per round bounds the cost
+             * without a clock call per star. */
+            if (deadline > 0 && monotonic_seconds() >= deadline) {
+                printf("{\"solved\":false,\"failure_reason\":\"timeout\",\"phase\":\"catalogue_selection\"}\n");
+                free(catalogue); free(observations); free(cat_x); free(cat_y); free(obs_x); free(obs_y);
+                free(cat_dist); free(candidate_pairs); free(catalogue_used); free(region_selected);
+                return 4;
+            }
             int brightest = -1;
             double brightest_mag = 1e30;
             for (i = 0; i < catalogue_count; i++) {
@@ -284,6 +307,15 @@ int main(int argc, char **argv) {
     }
 
     for (i = 0; i < anchor_stars; i++) for (j = i + 1; j < anchor_stars; j++) for (k = j + 1; k < anchor_stars; k++) {
+        /* Deadline check per observed triangle (#254): the catalogue inner
+         * loop is the expensive part; one clock call per outer triangle
+         * bounds overshoot to a single inner sweep. */
+        if (deadline > 0 && monotonic_seconds() >= deadline) {
+            printf("{\"solved\":false,\"failure_reason\":\"timeout\",\"phase\":\"triangle_matching\",\"matched_count\":%d}\n", best_matches);
+            free(catalogue); free(observations); free(cat_x); free(cat_y); free(obs_x); free(obs_y);
+            free(cat_dist); free(candidate_pairs); free(catalogue_used); free(region_selected);
+            return 4;
+        }
         double observed_triangle[3] = { hypot2(obs_x[i]-obs_x[j], obs_y[i]-obs_y[j]), hypot2(obs_x[i]-obs_x[k], obs_y[i]-obs_y[k]), hypot2(obs_x[j]-obs_x[k], obs_y[j]-obs_y[k]) };
         sort3(observed_triangle);
         for (l = 0; l < used; l++) for (int b = l + 1; b < used; b++) for (int c = b + 1; c < used; c++) {
