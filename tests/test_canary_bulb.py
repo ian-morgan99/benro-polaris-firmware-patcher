@@ -43,6 +43,19 @@ class FakePolaris:
         return response.split("@", 1)[1].rstrip("#")
 
 
+@pytest.mark.parametrize("state", ["state:-2;", "state:0;", "state:-5;", ""])
+def test_shot_refuses_unready_session_before_preview_or_bulb(monkeypatch, state):
+    mod = load_probe()
+    client = FakePolaris(["284@mode:1;", "820@needed:0;", f"286@model:none;{state}"])
+    client.close = lambda: None
+    monkeypatch.setattr(mod, "Polaris", lambda *a, **kw: client)
+    monkeypatch.setattr(mod, "camera_exposure_mode", lambda *a: pytest.fail("USB probe"))
+    monkeypatch.setattr("sys.argv", ["probe", "--shot", "--expected-files", "2",
+                                     "--bulb-seconds", "35"])
+    assert mod.main() == mod.EXIT_PRECONDITION
+    assert [args[0] for args, _ in client.sends] == [284, 820, 823, 286]
+
+
 def test_bulb_payload_is_explicit_and_nonzero():
     mod = load_probe()
     assert mod.bulb_capture_payload(8) == "state:1;bulb:8;c:-1;"

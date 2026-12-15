@@ -1,11 +1,17 @@
 """One MJPEG frame can span multiple TCP reads, or share a read with another."""
+import json
 import runpy
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/liveview-reliability.py"
 
 
 def test_stream_counts_each_marker_pair_once(monkeypatch):
-    probe = runpy.run_path(str(Path(__file__).resolve().parents[1] /
-                               "scripts/liveview-reliability.py"))
+    probe = runpy.run_path(str(SCRIPT))
     chunks = [b"headers\xff", b"\xd8", b"\xffabc\xff", b"\xd9", b"headers",
               b"\xff\xd8\xffdef\xff\xd9\xff\xd8\xffunfinished", b""]
 
@@ -31,3 +37,81 @@ def test_stream_counts_each_marker_pair_once(monkeypatch):
     assert frames == 2
     assert first is not None
     assert note == "closed-by-peer"
+
+
+def test_connect_refusal_is_a_missed_open(monkeypatch):
+    probe = runpy.run_path(str(SCRIPT))
+
+    def refuse(*args, **kwargs):
+        raise ConnectionRefusedError()
+
+    monkeypatch.setattr(probe["socket"], "create_connection", refuse)
+    assert probe["open_stream"]("localhost", 8080, 8) == (
+        0, 0, None, "oserror:ConnectionRefusedError")
+
+
+def test_partial_read_does_not_restart_trial_deadline(monkeypatch):
+    probe = runpy.run_path(str(SCRIPT))
+    now = [0.0]
+    timeouts = []
+
+    def receive(size):
+        if not now[0]:
+            now[0] = 7.75
+            return b"\xff\xd8\xff"
+        now[0] = 8.01
+        return b"\xff\xd9"
+
+    stream = SimpleNamespace(recv=receive, settimeout=timeouts.append,
+                             sendall=lambda req: None, close=lambda: None)
+    monkeypatch.setattr(probe["socket"], "create_connection", lambda *a, **kw: stream)
+    monkeypatch.setattr(probe["time"], "monotonic", lambda: now[0])
+    assert probe["open_stream"]("localhost", 8080, 8) == (3, 0, None, "deadline")
+    assert timeouts[-1] == 0.25
+
+
+@pytest.mark.parametrize("initial,ack,first,final,passed", [
+    ("0", "0", 1.16, "0", True),
+    ("1", "0", 1.16, "1", True),
+    ("0", "-1", 1.16, "0", False),
+    ("0", "0", None, "0", False),
+    ("0", "0", 1.16, "1", False),
+    ("1", "0", 5.44, "1", False),
+    ("1", "0", 2.001, "1", False),
+])
+def test_run_requires_accepted_preview_timely_delivery_and_restoration(
+        monkeypatch, tmp_path, initial, ack, first, final, passed):
+    main = runpy.run_path(str(SCRIPT))["main"]
+    cp = main.__globals__["load_client"]()
+    events = []
+    replies = [(292, f"state:{initial};")]
+    if initial == "0":
+        replies.append((291, f"state:1;ret:{ack};"))
+    if initial == "0" and ack == "0":
+        replies.extend([(292, "state:1;"), (291, "state:0;ret:0;")])
+    replies.append((292, f"state:{final};"))
+
+    def wait(code, timeout):
+        wanted, reply = replies.pop(0)
+        assert code == wanted
+        return reply
+
+    def measure(*args):
+        assert ack == "0"
+        return (280, 0, None, "closed-by-peer") if first is None else (30000, 1, first, "")
+
+    ctl = SimpleNamespace(send=lambda code, payload="": events.append((code, payload)),
+                          wait_code=wait, close=lambda: events.append("closed"))
+    cp.Polaris = lambda *a, **kw: ctl
+    monkeypatch.setitem(main.__globals__, "load_client", lambda: cp)
+    monkeypatch.setitem(main.__globals__, "open_stream", measure)
+    path = tmp_path / "result.json"
+    monkeypatch.setattr("sys.argv", ["liveview", "--trials", "1", "--settle", "0",
+                                     "--max-first", "2", "--json", str(path)])
+    assert main() == (0 if passed else 1)
+    result = json.loads(path.read_text())
+    assert result["passed"] is passed
+    assert result["opens_with_frames"] == int(ack == "0" and first is not None)
+    assert not replies and events[-1] == "closed"
+    if initial == "1":
+        assert (291, "state:0;") not in events

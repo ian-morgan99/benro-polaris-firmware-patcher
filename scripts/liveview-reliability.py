@@ -19,22 +19,22 @@ A single "does live view work" answer is therefore meaningless: the thing to mea
 *success rate and first-frame latency across repeated opens*, because that is what decides
 whether a 6 s grab budget expires. This script reports exactly that.
 
-It also separates the two failure modes, which need different fixes:
-  * header-then-silence  -> the camera/loader never produced a frame (source side)
-  * frames but slow      -> source cadence is longer than the consumer's budget (policy side)
-
-Read-only against the device: opens the MJPEG stream and the control socket, requests
-preview on and off, writes nothing.
+Each trial includes connection setup and ends at a fixed deadline. A silent
+stream alone cannot localise the loss. A failed preview command, a missed
+open or failed restoration makes the run exit nonzero. The optional latency
+limit applies to each stream open, excluding preview setup and settling.
 
 Usage:
   python3 scripts/liveview-reliability.py --trials 6 --per-trial 20
   python3 scripts/liveview-reliability.py --json out/liveview-reliability.json
+  python3 scripts/liveview-reliability.py --trials 3 --per-trial 8 --max-first 2
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import json
+import math
 import socket
 import statistics
 import time
@@ -53,22 +53,28 @@ def load_client():
 
 def open_stream(host: str, port: int, per_trial: float):
     """Open the MJPEG stream and watch it. Returns (bytes, frames, first_frame_s, note)."""
-    s = socket.create_connection((host, port), timeout=10)
-    s.settimeout(per_trial)
-    s.sendall(b"GET /?action=stream HTTP/1.0\r\nHost: polaris\r\n\r\n")
+    s = None
     total = 0
     tail = b""
     inside_frame = False
     frames = 0
     first = None
     t0 = time.monotonic()
+    deadline = t0 + per_trial
     note = ""
     try:
-        while time.monotonic() - t0 < per_trial:
-            try:
-                d = s.recv(65536)
-            except socket.timeout:
-                note = "recv-timeout"
+        s = socket.create_connection((host, port), timeout=min(10, per_trial))
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return 0, 0, None, "connect-timeout"
+        s.settimeout(remaining)
+        s.sendall(b"GET /?action=stream HTTP/1.0\r\nHost: polaris\r\n\r\n")
+        while (remaining := deadline - time.monotonic()) > 0:
+            s.settimeout(remaining)
+            d = s.recv(65536)
+            received = time.monotonic()
+            if received > deadline:
+                note = "deadline"
                 break
             if not d:
                 note = "closed-by-peer"
@@ -88,16 +94,35 @@ def open_stream(host: str, port: int, per_trial: float):
                 if inside_frame:
                     frames += 1
                     if first is None:
-                        first = time.monotonic() - t0
+                        first = received - t0
                 inside_frame = not inside_frame
+    except socket.timeout:
+        note = "timeout"
     except OSError as exc:
         note = f"oserror:{exc.__class__.__name__}"
     finally:
         try:
-            s.close()
+            if s is not None:
+                s.close()
         except OSError:
             pass
     return total, frames, first, note
+
+
+def preview_state(cp, ctl):
+    ctl.send(292)
+    reply = ctl.wait_code(292, 10)
+    state = cp.field(reply, "state")
+    if state not in ("0", "1") or cp.field(reply, "ret") not in (None, "0"):
+        raise RuntimeError(f"unknown preview state: {reply}")
+    return state
+
+
+def set_preview(cp, ctl, state):
+    ctl.send(291, payload=f"state:{state};")
+    reply = ctl.wait_code(291, 15)
+    if cp.field(reply, "state") != state or cp.field(reply, "ret") != "0":
+        raise RuntimeError(f"preview {state} not accepted: {reply}")
 
 
 def main() -> int:
@@ -107,6 +132,7 @@ def main() -> int:
     ap.add_argument("--control-port", type=int, default=9090)
     ap.add_argument("--trials", type=int, default=6)
     ap.add_argument("--per-trial", type=float, default=20.0)
+    ap.add_argument("--max-first", type=float, help="maximum seconds to a complete frame per open")
     ap.add_argument("--settle", type=float, default=3.0,
                     help="seconds preview must be live before the first open")
     ap.add_argument("--rearm", action="store_true",
@@ -120,6 +146,10 @@ def main() -> int:
                          "which one actually matters.")
     ap.add_argument("--json", default="")
     args = ap.parse_args()
+    if (args.trials < 1 or not math.isfinite(args.per_trial) or args.per_trial <= 0
+            or any(not math.isfinite(t) or t < 0 for t in (args.settle, args.gap))
+            or (args.max_first is not None and not 0 < args.max_first <= args.per_trial)):
+        ap.error("require positive trials and duration, nonnegative waits and 0 < max-first <= per-trial")
 
     cp = load_client()
     print(f"== live-view reliability: {args.host}:{args.stream_port}, "
@@ -128,46 +158,51 @@ def main() -> int:
     # Preview has to be requested on the control socket, and the stream belongs to whoever
     # asked. Hold that socket for the whole run; closing it mid-run stops production and
     # every later trial would then "fail" for our own reason.
+    ctl = initial = restored = None
+    errors = []
+    rows = []
     try:
         ctl = cp.Polaris(args.host, args.control_port, None, timeout=10)
-        ctl.send(291, payload="state:1;")
-        ack = ctl.wait_code(291, 15)
-        print(f"  preview start ack={ack}", flush=True)
-    except Exception as exc:  # noqa: BLE001 - a failed start must be reported, not hidden
-        print(f"  preview start FAILED: {exc} -- results describe an idle stream", flush=True)
-        ctl = None
-
-    time.sleep(args.settle)
-
-    rows = []
-    for n in range(1, args.trials + 1):
-        if n > 1 and args.gap:
-            time.sleep(args.gap)
-        if args.rearm and ctl is not None:
-            try:
-                ctl.send(291, payload="state:1;")
-                ctl.wait_code(291, 8)
-            except Exception as exc:  # noqa: BLE001 - record it, keep measuring
-                print(f"  open {n}: re-arm failed: {exc}", flush=True)
-            if not args.gap:
-                time.sleep(0.5)
-        nbytes, frames, first, note = open_stream(args.host, args.stream_port, args.per_trial)
-        ok = frames > 0
-        print(f"  open {n}/{args.trials}: bytes={nbytes:7d} frames={frames:3d} "
-              f"first={'-' if first is None else f'{first:.2f}s'} "
-              f"{'OK' if ok else 'NO FRAME'} ({note})", flush=True)
-        rows.append({"trial": n, "bytes": nbytes, "frames": frames,
-                     "first_frame_s": None if first is None else round(first, 2),
-                     "ok": ok, "note": note})
-
-    try:
+        initial = preview_state(cp, ctl)
+        if initial == "0":
+            set_preview(cp, ctl, "1")
+        time.sleep(args.settle)
+        for n in range(1, args.trials + 1):
+            if n > 1 and args.gap:
+                time.sleep(args.gap)
+            if args.rearm:
+                set_preview(cp, ctl, "1")
+                if not args.gap:
+                    time.sleep(0.5)
+            nbytes, frames, first, note = open_stream(args.host, args.stream_port, args.per_trial)
+            delivered = frames > 0
+            ok = delivered and (args.max_first is None or first <= args.max_first)
+            outcome = "OK" if ok else "SLOW" if delivered else "NO FRAME"
+            print(f"  open {n}/{args.trials}: bytes={nbytes:7d} frames={frames:3d} "
+                  f"first={'-' if first is None else f'{first:.2f}s'} "
+                  f"{outcome} ({note})", flush=True)
+            rows.append({"trial": n, "bytes": nbytes, "frames": frames,
+                         "first_frame_s": first, "ok": ok, "note": note})
+    except (OSError, RuntimeError) as exc:
+        errors.append(f"preview control: {exc}")
+    finally:
         if ctl is not None:
-            ctl.send(291, payload="state:0;")
-            ctl.close()
-    except Exception:  # noqa: BLE001 - best-effort teardown
-        pass
+            try:
+                if initial is not None:
+                    restored = preview_state(cp, ctl)
+                    if initial == "0" and restored == "1":
+                        set_preview(cp, ctl, "0")
+                        restored = preview_state(cp, ctl)
+                    if restored != initial:
+                        errors.append(f"preview changed from {initial} to {restored}")
+            except (OSError, RuntimeError) as exc:
+                errors.append(f"preview restoration: {exc}")
+            finally:
+                ctl.close()
 
-    ok_rows = [r for r in rows if r["ok"]]
+    for error in errors:
+        print(f"  FAILED: {error}", flush=True)
+    ok_rows = [r for r in rows if r["frames"] > 0]
     firsts = [r["first_frame_s"] for r in ok_rows if r["first_frame_s"] is not None]
     print(f"\n  delivered a frame: {len(ok_rows)}/{args.trials} opens "
           f"({100.0 * len(ok_rows) / max(1, args.trials):.0f}%)", flush=True)
@@ -187,7 +222,14 @@ def main() -> int:
         print(f"  first frame exceeded liveview_grab's {budget} ms budget in "
               f"{len(over)}/{len(firsts)} working opens", flush=True)
 
+    passed = not errors and len(rows) == args.trials and all(r["ok"] for r in rows)
     out = {
+        "passed": passed,
+        "errors": errors,
+        "preview_initial": initial,
+        "preview_final": restored,
+        "max_first_s": args.max_first,
+        "settle_s": args.settle,
         "host": args.host,
         "rearm_per_open": bool(args.rearm),
         "gap_s": args.gap,
@@ -203,7 +245,7 @@ def main() -> int:
         with open(args.json, "w") as fh:
             json.dump(out, fh, indent=1)
         print(f"\nwrote {args.json}", flush=True)
-    return 0
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

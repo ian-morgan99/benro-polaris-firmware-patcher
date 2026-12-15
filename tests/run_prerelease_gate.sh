@@ -1283,25 +1283,27 @@ fi
 #    not FAIL.
 # ----------------------------------------------------------------------------
 if [ "$CANARY" = "1" ] || [ "$TWO_SHOT" = "1" ]; then
+    LIVE_LOGS=$(mktemp -d /tmp/prerelease-live.XXXXXX) || exit 1
+    echo "Live gate transcripts: $LIVE_LOGS"
     if python3 scripts/canary-probe.py --host "$HOST" --port "$PORT" --bind "$BIND" --probe \
-        > /tmp/prerelease-canary-probe.log 2>&1 && grep -q "state=1" /tmp/prerelease-canary-probe.log; then
+        > "$LIVE_LOGS/probe.log" 2>&1 && grep -Eq ' SUMMARY model=.* state=1 ' "$LIVE_LOGS/probe.log"; then
         ok "canary probe (device reachable, camera state=1)"
         VERSION_GATE_OK=1
         if [ -n "$EXPECTED_BUILD_DIR" ]; then
-            if scripts/verify-installed-build.sh "$EXPECTED_BUILD_DIR" --host "$HOST" > /tmp/prerelease-installed-build.log 2>&1; then
+            if scripts/verify-installed-build.sh "$EXPECTED_BUILD_DIR" --host "$HOST" > "$LIVE_LOGS/installed-build.log" 2>&1; then
                 ok "installed build identity"
             else
-                bad "installed build identity (log: /tmp/prerelease-installed-build.log)"
+                bad "installed build identity (log: $LIVE_LOGS/installed-build.log)"
                 VERSION_GATE_OK=0
             fi
         fi
         if [ -n "$EXPECTED_SW" ]; then
             if python3 scripts/canary-probe.py --host "$HOST" --port "$PORT" --bind "$BIND" --probe \
                 --expected-sw "$EXPECTED_SW" \
-                > /tmp/prerelease-firmware-version.log 2>&1; then
+                > "$LIVE_LOGS/firmware-version.log" 2>&1; then
                 ok "code-780 firmware version ($EXPECTED_SW)"
             else
-                bad "code-780 firmware version ($EXPECTED_SW; log: /tmp/prerelease-firmware-version.log)"
+                bad "code-780 firmware version ($EXPECTED_SW; log: $LIVE_LOGS/firmware-version.log)"
                 VERSION_GATE_OK=0
             fi
         fi
@@ -1309,33 +1311,37 @@ if [ "$CANARY" = "1" ] || [ "$TWO_SHOT" = "1" ]; then
         # Do not put the shutter through a candidate whose identity check has
         # failed.  This keeps a bad version response a red release check,
         # rather than allowing a later capture result to obscure it.
-        if [ "$VERSION_GATE_OK" = "1" ]; then
+        if [ "$VERSION_GATE_OK" = "1" ] && [ "$fail" -eq 0 ]; then
             if [ "$CANARY" = "1" ]; then
                 if python3 scripts/canary-probe.py --host "$HOST" --port "$PORT" --bind "$BIND" --shot \
                     --expected-files "$EXPECTED_FILES" \
                     "${BULB_ARGS[@]}" \
-                    > /tmp/prerelease-canary-shot.log 2>&1; then
+                    > "$LIVE_LOGS/canary-shot.log" 2>&1; then
                     ok "canary shot (lifecycle + file event)"
                 else
-                    bad "canary shot (log: /tmp/prerelease-canary-shot.log)"
+                    bad "canary shot (log: $LIVE_LOGS/canary-shot.log)"
                 fi
             fi
-            if [ "$TWO_SHOT" = "1" ]; then
+            if [ "$TWO_SHOT" = "1" ] && [ "$fail" -ne 0 ]; then
+                skp "two-shot withheld after failed canary"
+            elif [ "$TWO_SHOT" = "1" ]; then
                 if python3 scripts/canary-two-shot.py --host "$HOST" --port "$PORT" --bind "$BIND" \
                     --expected-files "$EXPECTED_FILES" \
                     --expected-sp-prefix "$EXPECTED_SP_PREFIX" \
                     "${BULB_ARGS[@]}" \
-                    > /tmp/prerelease-twoshot.log 2>&1; then
+                    > "$LIVE_LOGS/twoshot.log" 2>&1; then
                     ok "two-shot gate (two distinct files, fail-closed)"
                 else
-                    bad "two-shot gate (log: /tmp/prerelease-twoshot.log)"
+                    bad "two-shot gate (log: $LIVE_LOGS/twoshot.log)"
                 fi
             fi
         else
-            skp "capture canary withheld after failed code-780 identity check"
+            skp "capture withheld after failed prerequisite or identity check"
         fi
+    elif grep -Eq ' SUMMARY model=.* state=-2 ' "$LIVE_LOGS/probe.log"; then
+        bad "camera init failed (286 state=-2; log: $LIVE_LOGS/probe.log)"
     else
-        skp "live device gates (probe failed or camera state!=1 — gimbal off / camera not attached; log: /tmp/prerelease-canary-probe.log)"
+        skp "live device gates (probe failed or camera not ready; log: $LIVE_LOGS/probe.log)"
     fi
 fi
 

@@ -1,4 +1,5 @@
 import importlib.util
+import subprocess
 from pathlib import Path
 
 
@@ -6,6 +7,46 @@ SCRIPT = Path(__file__).parents[1] / "scripts" / "canary-two-shot.py"
 SPEC = importlib.util.spec_from_file_location("canary_two_shot", SCRIPT)
 MOD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MOD)
+
+
+def test_live_gate_stops_after_first_failed_shot_or_precondition(tmp_path):
+    # Execute the actual live gate with no network access or camera commands.
+    gate = Path(__file__).with_name("run_prerelease_gate.sh").read_text()
+    live = gate.split("# 4. Live device gates", 1)[1].split("\n", 1)[1]
+    live = live.split("\ncheck_registry_hashes", 1)[0].replace("/tmp/", f"{tmp_path}/")
+    stub = r"""
+        set -u
+        CANARY=1 TWO_SHOT=1 EXPECTED_FILES=2 BULB_ARGS=()
+        HOST=invalid PORT=0 BIND= EXPECTED_BUILD_DIR= EXPECTED_SW= EXPECTED_SP_PREFIX=
+        fail=$1
+        state=$2
+        shot_rc=$3
+        ok() { :; }
+        skp() { :; }
+        bad() { fail=$((fail+1)); }
+        python3() {
+            case "$*" in
+                *--probe*) echo "UTC SUMMARY model=pentax k-1 mark ii state=$state photoFormat=1" ;;
+                *--shot*) echo shot >> calls; return "$shot_rc" ;;
+                *canary-two-shot.py*) echo pair >> calls ;;
+                *) exit 99 ;;
+            esac
+        }
+    """
+    for errors, state, rc, calls, expected in [
+        (0, 1, 0, ["shot", "pair"], 0),
+        (0, 1, 1, ["shot"], 1),
+        (0, 1, 3, ["shot"], 1),
+        (1, 1, 0, [], 1),
+        (0, -2, 0, [], 1),
+        (0, -5, 0, [], 0),
+        (0, 10, 0, [], 0),
+    ]:
+        (tmp_path / "calls").write_text("")
+        proc = subprocess.run(["bash", "-c", stub + live + '\nexit "$fail"', "test",
+                               str(errors), str(state), str(rc)], cwd=tmp_path)
+        assert proc.returncode == expected
+        assert (tmp_path / "calls").read_text().splitlines() == calls
 
 
 class FakePolaris:

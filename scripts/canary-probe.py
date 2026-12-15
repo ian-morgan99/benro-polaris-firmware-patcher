@@ -1082,6 +1082,16 @@ def main() -> int:
         if args.expected_sw is not None:
             read_expected_sw(p, args.expected_sw)
 
+        # This connection may be talking to a different pgphoto instance
+        # from the gate's earlier probe. Do not touch preview or shutter
+        # until this session sees the camera ready.
+        if args.shot and state != "1":
+            reason = f"camera not ready (286 state={state})"
+            print(f"{stamp()} PRECONDITION {reason}", flush=True)
+            result.update(status="error", rc=EXIT_PRECONDITION,
+                          verdict="camera-not-ready", reason=reason)
+            return EXIT_PRECONDITION
+
         if args.probe:
             print(f"{stamp()} PROBE-DONE", flush=True)
             result["status"] = "pass"
@@ -1300,7 +1310,8 @@ def main() -> int:
         filecheck.disarm()
         p.close()
         try:
-            after = camera_exposure_mode(args.ssh_host)
+            after = (camera_exposure_mode(args.ssh_host)
+                     if args.shot and result.get("verdict") != "camera-not-ready" else None)
             if after is not None:
                 result["mode_after"] = after
         except Exception:  # noqa: BLE001 - a diagnostic cannot fail the run
