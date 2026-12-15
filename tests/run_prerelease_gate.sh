@@ -823,22 +823,23 @@ PY_TESTS=(
     tests/test_solve_independent_deadline.py
 )
 
-if python3 -m pytest -q "${PY_TESTS[@]}" > /tmp/prerelease-pytest.log 2>&1; then
+PY_LOG=$(mktemp /tmp/prerelease-pytest.XXXXXX.log)
+if python3 -m pytest -q "${PY_TESTS[@]}" > "$PY_LOG" 2>&1; then
     # The count is not decoration. This gate once printed
     # `python regression suite ()` and still reported PASS, because a pytest
     # verbosity flag suppressed the summary line and nothing checked for it. A
     # suite that ran zero tests exits 0 too, so an exit code alone cannot prove
     # anything was executed -- require the number, and fail closed without it.
-    PY_COUNT=$(grep -oE '[0-9]+ passed' /tmp/prerelease-pytest.log | tail -1)
+    PY_COUNT=$(grep -oE '[0-9]+ passed' "$PY_LOG" | tail -1)
     if [ -z "$PY_COUNT" ]; then
-        bad "python regression suite produced no 'N passed' summary (log: /tmp/prerelease-pytest.log)"
+        bad "python regression suite produced no 'N passed' summary (log: $PY_LOG)"
     elif [ "${PY_COUNT% passed}" -eq 0 ]; then
         bad "python regression suite collected and ran 0 tests"
     else
         ok "python regression suite ($PY_COUNT)"
     fi
 else
-    bad "python regression suite (log: /tmp/prerelease-pytest.log)"
+    bad "python regression suite (log: $PY_LOG)"
 fi
 
 # Drift guard: fail the gate when a tests/test_*.py exists that this array does not
