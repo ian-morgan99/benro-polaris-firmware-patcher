@@ -821,6 +821,10 @@ PY_TESTS=(
     # checked in catalogue-selection and triangle-matching loops, JSON timeout
     # on expiry. Behavioural: compiles the real matcher, synthetic catalogue.
     tests/test_solve_independent_deadline.py
+    # Gate log race: concurrent gate runs clobbered the fixed
+    # /tmp/prerelease-pytest.log, false-RED on a green suite. Per-invocation
+    # mktemp path now. Offline-safe: text assertions.
+    tests/test_gate_pytest_log_isolation.py
 )
 
 PY_LOG=$(mktemp /tmp/prerelease-pytest.XXXXXX.log)
