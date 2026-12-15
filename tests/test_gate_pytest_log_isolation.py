@@ -21,9 +21,11 @@ def test_gate_uses_per_invocation_pytest_log():
         "gate must allocate its pytest log per invocation (mktemp)"
     )
     assert 'PY_LOG=$(mktemp' in s
-    # The fixed shared path must be gone (it was the race).
-    assert "/tmp/prerelease-pytest.log" not in s, (
-        "gate still uses the fixed shared pytest log path (race)"
+    # The fixed shared path must not be used as the log destination (the
+    # race). It may still appear in comments documenting the defect.
+    assert "> /tmp/prerelease-pytest.log" not in s, (
+        "gate still redirects pytest output to the fixed shared log (race)"
     )
+    assert "grep -oE '[0-9]+ passed' /tmp/prerelease-pytest.log" not in s
     # The summary count is read from the per-invocation log.
     assert 'grep -oE \'[0-9]+ passed\' "$PY_LOG"' in s
