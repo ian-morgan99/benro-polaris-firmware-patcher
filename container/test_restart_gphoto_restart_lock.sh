@@ -112,6 +112,25 @@ test "$rc" != "0" || { echo "FAIL case B: ran while a live owner held the lock";
 grep -q 'refusing to race' "$OUTB" || { echo "FAIL case B: did not refuse"; cat "$OUTB"; exit 1; }
 ! grep -q 'reclaimed stale restart lock' "$OUTB" || { echo "FAIL case B: stole a live lock"; exit 1; }
 test -e "$LOCK/pid" || { echo "FAIL case B: removed a live owner's lock"; exit 1; }
+# Linux puts the interpreter first for a #!/bin/sh script. Looking only
+# at argv[0] steals a supervisor's lock during init (K-1 II, Mlog 62).
+for interpreter in /bin/sh busybox; do
+    if [ "$interpreter" = busybox ]; then
+        printf 'busybox\0sh\0/app/restart_gphoto\0' > "$PROC/$FAKEPID/cmdline"
+    else
+        printf '/bin/sh\0/app/restart_gphoto\0' > "$PROC/$FAKEPID/cmdline"
+    fi
+    rc=0
+    run_restart "$OUTB" || rc=$?
+    if [ "$rc" = 0 ] || ! grep -q 'refusing to race' "$OUTB"; then
+        cleanup_launched
+        echo "FAIL case B: stole live $interpreter restart lock"
+        cat "$OUTB"
+        exit 1
+    fi
+    test "$(cat "$LOCK/pid")" = "$FAKEPID"
+    test ! -e "$RUN/openpolaris-pgphoto.pid"
+done
 rm -rf "$PROC/$FAKEPID" "$LOCK"
 
 # --- Case C: pid recycled to an unrelated process -> stale, reclaim ----------
@@ -119,7 +138,7 @@ rm -rf "$PROC/$FAKEPID" "$LOCK"
 # Existence alone must not count as ownership.
 FAKEPID=999002
 mkdir -p "$PROC/$FAKEPID"
-printf '%s' "/usr/sbin/ntpd" > "$PROC/$FAKEPID/cmdline"
+printf '/bin/sh\0/other/script\0/app/restart_gphoto\0' > "$PROC/$FAKEPID/cmdline"
 mkdir -p "$LOCK"
 printf '%s\n' "$FAKEPID" > "$LOCK/pid"
 OUTC=$TMP/caseC.out
@@ -135,6 +154,23 @@ rc=0
 run_restart "$OUTD" || rc=$?
 test "$rc" = "0" || { echo "FAIL case D: exit $rc"; cat "$OUTD"; exit 1; }
 ! grep -q 'reclaimed stale restart lock' "$OUTD" || { echo "FAIL case D: reclaimed nothing"; exit 1; }
+# The new daemon must not inherit a guard that prevents the next restart.
+if command -v flock >/dev/null 2>&1; then
+    flock -n "$RUN/openpolaris-pgphoto.restart.guard" true
+fi
 cleanup_launched
+
+# Simulate a concurrent owner between taking the guard and publishing pid.
+if command -v flock >/dev/null 2>&1; then
+    (
+        exec 8>>"$RUN/openpolaris-pgphoto.restart.guard"
+        flock -n 8
+        rc=0
+        run_restart "$TMP/contender.out" || rc=$?
+        test "$rc" != 0
+        grep -q 'refusing to race' "$TMP/contender.out"
+        test ! -e "$RUN/openpolaris-pgphoto.pid"
+    )
+fi
 
 echo 'PASS: restart_gphoto reclaims a stale restart lock, honours a live owner, and survives pid recycling (issue #297)'

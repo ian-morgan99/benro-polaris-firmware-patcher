@@ -185,6 +185,36 @@ while :; do sleep 0.2; done
 EOF
 chmod +x "$TMP/wrapper-fast"
 
+# Exercise the real probe pipeline. The stub above bypasses v131's bug:
+# BusyBox 1.26.2 treats "timeout 4 nc ..." as an attempt to execute "4".
+mkdir "$TMP/bin"
+cat > "$TMP/bin/timeout" <<'EOF'
+#!/bin/sh
+if [ "$1" = -t ]; then
+    shift
+else
+    exit 127
+fi
+case "$1" in 1|2|3|4) shift ;; *) exit 127 ;; esac
+exec "$@"
+EOF
+cat > "$TMP/bin/nc" <<'EOF'
+#!/bin/sh
+[ "$*" = "127.0.0.1 9090" ] || exit 1
+[ "$(cat)" = '1&286&2&-100#' ] || exit 1
+printf '292@state:0;#286@model:pentax k-1 mark ii;state:1;#'
+EOF
+chmod +x "$TMP/bin/timeout" "$TMP/bin/nc"
+OUT_BUSYBOX=$TMP/busybox.out
+rc=0
+PATH="$TMP/bin:$PATH" run_restart_probe "$TMP/wrapper-fast" "$OUT_BUSYBOX" "" 3 || rc=$?
+cleanup_launched
+if [ "$rc" != 0 ] || ! grep -q 'camera initialised (286 state:1)' "$OUT_BUSYBOX"; then
+    echo 'FAIL: on-head BusyBox probe did not reach the ready camera'
+    cat "$OUT_BUSYBOX"
+    exit 1
+fi
+
 # Wedged camera (state:-2): pgphoto owns the port but init never completes.
 # The helper must FAIL CLOSED naming the wedge and the reboot recovery — this
 # is the exact false-success #410 reports. Short camera window keeps it fast.
@@ -213,6 +243,10 @@ rc=0
 run_restart_probe "$TMP/wrapper-fast" "$OUT_SILENT" "$TMP/probe-silent" 3 || rc=$?
 test "$rc" -ne 0
 grep -q 'no 286 reply' "$OUT_SILENT"
+if grep -q 'reboot the Polaris' "$OUT_SILENT"; then
+    echo 'FAIL: missing reply classified as a proven camera wedge'
+    exit 1
+fi
 cleanup_launched
 
 echo 'PASS: restart_gphoto fails closed on a wedged camera (state:-2), succeeds with no camera (state:-5), and fails on a silent control link (issue #410)'

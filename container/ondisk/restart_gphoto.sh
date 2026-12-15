@@ -34,8 +34,7 @@
 # That made the USB supervisor's bounded rebind fail permanently and left it
 # quarantining a healthy K-3 III for the whole boot (issue #297).
 #
-# BusyBox-safe: uses only /proc, kill, sleep, grep, tr, mv, readlink and awk.
-# No pgrep/pkill.
+# BusyBox /bin/sh. The shipped image has flock, timeout -t and nc.
 
 RUN_DIR=${OPENPOLARIS_RUN_DIR:-/var/run}
 PROC_ROOT=${OPENPOLARIS_PROC_ROOT:-/proc}
@@ -109,7 +108,18 @@ pid_is_pgphoto() {
 
 # --- camera-init readiness (issue #410) ------------------------------------
 #
-# probe_286 prints the first 286@ frame from the control link, or nothing.
+# BusyBox 1.26 on the head needs "-t 4". "timeout 4 nc ..." tries to
+# execute a program named 4 and silently loses every readiness query.
+# Detect syntax locally, never by issuing a second request to the head.
+bounded_probe() {
+    if [ "$TIMEOUT_STYLE" = busybox ]; then
+        timeout -t "$probe_seconds" "$@"
+    else
+        timeout "$probe_seconds" "$@"
+    fi
+}
+
+# probe_286 prints the first complete 286@ frame from the control link, or nothing.
 # sub=2 payload=-100 is the read form that reliably returns a 286 frame (the bare
 # form returns one frame in eight seconds — see release-fwpkt.sh). The wire port
 # multiplexes telemetry onto any socket, so only the 286 frame is evidence.
@@ -118,20 +128,24 @@ probe_286() {
         "$OPENPOLARIS_286_PROBE" 2>/dev/null
         return 0
     fi
-    if command -v nc >/dev/null 2>&1; then
-        printf '1&286&2&-100#' | timeout 4 nc "$CONTROL_HOST" "$CONTROL_PORT" 2>/dev/null | tr '#' '\n' | grep -E '^286@' | head -1
-    else
-        timeout 4 bash -c '
-          exec 3<>/dev/tcp/"$1"/"$2" || exit 1
-          printf "%s" "$3" >&3 || exit 1
-          exec 4<&3; exec 3>&-; sleep 1; cat <&4 2>/dev/null
-        ' _ "$CONTROL_HOST" "$CONTROL_PORT" '1&286&2&-100#' | tr '#' '\n' | grep -E '^286@' | head -1
-    fi
+    {
+        if command -v nc >/dev/null 2>&1; then
+            printf '1&286&2&-100#' | bounded_probe nc "$CONTROL_HOST" "$CONTROL_PORT"
+        else
+            bounded_probe bash -c '
+              exec 3<>/dev/tcp/"$1"/"$2" || exit 1
+              printf "%s" "$3" >&3 || exit 1
+              cat <&3
+            ' _ "$CONTROL_HOST" "$CONTROL_PORT" '1&286&2&-100#'
+        fi
+    } 2>/dev/null | tr '#' '\n' | while IFS= read -r frame; do
+        case "$frame" in 286@*) printf '%s\n' "$frame"; break ;; esac
+    done
 }
 
 # camera_state_of FRAME -> prints the state:<n> value, or empty.
 camera_state_of() {
-    printf '%s' "$1" | sed -n 's/.*state:\(-*[0-9][0-9]*\).*/\1/p' | head -1
+    printf '%s\n' "$1" | tr '@;' '\n' | sed -n 's/^state:\(-\{0,1\}[0-9][0-9]*\)$/\1/p' | head -1
 }
 
 # wait_camera_ready PID -> 0 ready, 1 wedged/timeout (prints the reason).
@@ -139,14 +153,32 @@ camera_state_of() {
 # camera (healthy idle — nothing to init). Anything else after the bounded
 # window is a wedge: pgphoto is up but the camera session is not.
 wait_camera_ready() {
-    _pid=$1; _i=0; _frame=""; _state=""
-    while [ $_i -lt "$CAMERA_WAIT_MAX" ]; do
+    _pid=$1; _frame=""; _state=""
+    TIMEOUT_STYLE=positional
+    if timeout -t 1 true >/dev/null 2>&1; then
+        TIMEOUT_STYLE=busybox
+    elif ! timeout 1 true >/dev/null 2>&1; then
+        echo "no working timeout command for 286 probe"
+        return 1
+    fi
+    # Count time spent inside nc as well as sleeps. The wall clock can
+    # jump when the app sets the date, so use seconds since boot.
+    read -r up unused < /proc/uptime || return 1
+    deadline=$((${up%%.*} + CAMERA_WAIT_MAX))
+    while read -r up unused < /proc/uptime; do
+        probe_seconds=$((deadline - ${up%%.*}))
+        [ "$probe_seconds" -gt 0 ] || break
+        [ "$probe_seconds" -le 4 ] || probe_seconds=4
         if [ ! -d "$PROC_ROOT/$_pid" ] || ! pid_is_pgphoto "$_pid"; then
             echo "pgphoto exited during camera-init wait"
             return 1
         fi
         _frame=$(probe_286)
         _state=$(camera_state_of "$_frame")
+        if ! pid_is_pgphoto "$_pid" || ! port_owned_by_pid "$_pid"; then
+            echo "pgphoto exited or lost port 8080 during camera-init wait"
+            return 1
+        fi
         case "$_state" in
             1)  echo "camera initialised (286 state:1)"
                 return 0 ;;
@@ -156,8 +188,8 @@ wait_camera_ready() {
             "") : ;;  # no reply yet
             *)  : ;;  # any other state: not ready yet
         esac
-        sleep 1
-        _i=$((_i+1))
+        read -r up unused < /proc/uptime || return 1
+        [ "${up%%.*}" -lt "$deadline" ] && sleep 1
     done
     if [ "$_state" = "-2" ]; then
         echo "camera wedged at 286 state:-2 after ${CAMERA_WAIT_MAX}s (resident PTP session not recovered; frame: $_frame)"
@@ -185,14 +217,31 @@ pid_is_restart_owner() {
     # earlier boot can name a pid the kernel has since handed to something else
     # entirely, and treating that as the owner would wedge the restart forever.
     [ -d "$PROC_ROOT/$1" ] || return 1
-    CMD=$(tr '\0' '\n' < "$PROC_ROOT/$1/cmdline" 2>/dev/null | head -1)
-    case "$CMD" in
-        *restart_gphoto*) return 0 ;;
-    esac
-    return 1
+    # A shebang appears as /bin/sh NUL /app/restart_gphoto. Check only
+    # executable/script positions, never an arbitrary argument or substring.
+    tr '\0' '\n' < "$PROC_ROOT/$1/cmdline" 2>/dev/null | awk '
+        { sub(/^.*\//, "") }
+        NR == 1 { executable = $0 }
+        NR == 2 { applet = $0 }
+        NR == 1 || (NR == 2 && executable ~ /^(sh|ash|bash|dash)$/) ||
+        (NR == 3 && executable == "busybox" && applet ~ /^(sh|ash)$/) {
+            if ($0 ~ /^restart_gphoto(\.sh)?$/) found = 1
+        }
+        END { exit !found }'
 }
 
 # --- step 0: acquire restart lock (prevents watchdog race, issue #34) ------
+
+# Serialize even the stale-directory check and reclaim. Two callers can
+# otherwise both pass the grace check and one can remove the other's new
+# lock. Keep the marker for older callers. Never unlink the flock inode.
+if command -v flock >/dev/null 2>&1; then
+    exec 9>>"$RUN_DIR/openpolaris-pgphoto.restart.guard"
+    if ! flock -n 9; then
+        echo "[restart_gphoto] another restart holds the guard; refusing to race" >&2
+        exit 1
+    fi
+fi
 
 if ! mkdir "$LOCKDIR" 2>/dev/null; then
     # The lock exists. It is only honoured if it has a live restart_gphoto owner.
@@ -220,7 +269,7 @@ if ! mkdir "$LOCKDIR" 2>/dev/null; then
     echo "[restart_gphoto] reclaimed stale restart lock (owner ${OWNER:-none}, no live restart_gphoto)"
 fi
 echo "$$" > "$LOCKDIR/pid"
-trap 'rm -rf "$LOCKDIR"' EXIT
+trap 'if [ "$(read_pidfile "$LOCKDIR/pid")" = "$$" ]; then rm -rf "$LOCKDIR"; fi' EXIT
 trap 'exit 130' HUP INT TERM
 
 # --- step 1: find the running PID ------------------------------------------
@@ -324,7 +373,8 @@ fi
 # --- step 3: start the replacement -----------------------------------------
 
 echo "[restart_gphoto] starting pgphoto via $WRAPPER"
-nohup "$WRAPPER" >> "$LOG" 2>&1 &
+# Only this helper owns the restart guard. pgphoto outlives the helper.
+nohup "$WRAPPER" 9>&- >> "$LOG" 2>&1 &
 NEWPID=$!
 
 # Record PID atomically (write to temp, then rename — never a partial read).
@@ -371,7 +421,10 @@ fi
 # alone does not).
 if ! CAMERA_REASON=$(wait_camera_ready "$NEWPID"); then
     echo "[restart_gphoto] FAIL: pgphoto is up but the camera is not initialised: $CAMERA_REASON" >&2
-    echo "[restart_gphoto] recovery: reboot the Polaris (/sbin/reboot) — restart_gphoto alone does not clear a wedged resident PTP session (issue #410)" >&2
+    case "$CAMERA_REASON" in
+        "camera wedged at 286 state:-2"*)
+            echo "[restart_gphoto] recovery: reboot the Polaris (/sbin/reboot) — restart_gphoto alone does not clear a wedged resident PTP session (issue #410)" >&2 ;;
+    esac
     exit 1
 fi
 echo "[restart_gphoto] OK: pgphoto PID $NEWPID owns the port-8080 listener; $CAMERA_REASON — restart successful"
