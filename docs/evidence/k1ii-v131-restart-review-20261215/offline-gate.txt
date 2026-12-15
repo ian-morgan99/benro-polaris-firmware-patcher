@@ -1,0 +1,42 @@
+=== Polaris pre-release gate (2026-12-15T20:23:30Z) ===
+PASS: container deterministic harness (39 passed)
+PASS: python regression suite (1303 passed)
+PASS: python test-list drift guard (116 suites, all listed)
+PASS: agent host check: scripts/check-agent-sandbox.py (VERDICT=SANDBOX_OK sandbox=enabled prerequisites=present)
+PASS: agent host check: scripts/check-agent-host-config.py (VERDICT=CONFIG_OK pins=present settings=~/.config/Code - Insiders/User/settings.json,~/.config/VSCodium/User/settings.json,.vscode/settings.json)
+PASS: code-780 version patch (exact copy, memset length preserved)
+PASS: pgphoto machine-code patch: test_polaris_bulb_dispatch_patch
+PASS: pgphoto machine-code patch: test_polaris_bulb_poll_budget_patch
+PASS: pgphoto machine-code patch: test_polaris_cancel_writer_patch
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_launch_lock
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_restart_lock
+PASS: camera USB supervisor behaviour (restart/absence/quarantine)
+PASS: stage2 init-trace one-shot logic (#297)
+PASS: pentax capture wedge reproduced offline (#175 dead end)
+PASS: test_stage2_preview_gate (preview/LV state machine, #147/#124)
+PASS: test_stage2_init_nullcall (preview/LV state machine, #147/#124)
+PASS: no stray bare command lines in tracked shell scripts
+INFO: no --build given; package gates skipped (offline gate only)
+PASS: provenance registry hash check (24 artifact(s) verified against the registry)
+PASS: rig tooling self-test (wait-for-rig.py argv well-formed)
+PASS: rig tooling self-test (capture-shutter-list.py argv well-formed)
+PASS: credential guard (CREDENTIAL GUARD: PASS (1613 tracked files clean))
+SKIP: libgphoto2 capture contract (no --libgphoto2-src supplied) (prerequisite unavailable)
+SKIP: libgphoto2 AF fix #359 (no --libgphoto2-src supplied) (prerequisite unavailable)
+SKIP: libgphoto2 config-name fix #369/#389 (no --libgphoto2-src supplied) (prerequisite unavailable)
+SKIP: libgphoto2 StoreFull reporting #405 (no --libgphoto2-src supplied) (prerequisite unavailable)
+SKIP: libgphoto2 compile + unit tests (no --libgphoto2-src supplied) (prerequisite unavailable)
+PASS: device-install verifier present and read-only (self-test ok: 5 ssh_run call sites, all read-only (cat, sha256sum, sed))
+PASS: Bulb cancellation-return diagnostic (cancellation survives cleanup and publication; a failed stop still outranks it)
+SKIP: ARM emulation of Stage-2 (no candidate build directory given) (prerequisite unavailable)
+=== Pre-release gate summary: 23 passed, 0 failed, 6 skipped ===
+Skipped: libgphoto2 capture contract (no --libgphoto2-src supplied) libgphoto2 AF fix #359 (no --libgphoto2-src supplied) libgphoto2 config-name fix #369/#389 (no --libgphoto2-src supplied) libgphoto2 StoreFull reporting #405 (no --libgphoto2-src supplied) libgphoto2 compile + unit tests (no --libgphoto2-src supplied) ARM emulation of Stage-2 (no candidate build directory given)
+GATE: GREEN — OFFLINE-QUALIFIED only (no package/device gates ran).
+This is NOT device-qualified or release-qualified. Two mandatory gates remain:
+  1. device install hash check (read-only, safe against a live session):
+       python3 scripts/verify-device-install.py --build-dir out/<candidate>
+     It compares /app/FwVer and every install-manifest.json digest on the
+     device. Do NOT use o-v17a-autonomous-install.sh for this: it is hard-
+     blocked (issue #398) and its install path installs nothing while looking
+     fine (#58). A published candidate is not evidence it was installed.
+  2. the physical Benro Connect / Manual / Bulb regression.

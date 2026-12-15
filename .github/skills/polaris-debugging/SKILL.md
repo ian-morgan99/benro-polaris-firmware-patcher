@@ -276,6 +276,25 @@ was collected" is answerable after the fact. Diagnostic builds must be removed t
 same session — a leftover `export STAGE2_*` in the launcher changes behaviour of an
 otherwise-registered binary.
 
+**Check the actual transaction before diagnosing a failed setting.** On the
+K-1 II, read ISO options with 265, write an offered index with 258
+(`iso:<index>;`), then request 265 again. Shutter uses 268 and 261
+(`s:<index>;`). A WebUI queue receipt proves only submission. Match the
+SET reply and the subsequent GET in the same numbered Mlog/Clog pair.
+`getCameraConfig from local` after a refused camera claim is cached data.
+Record it separately from fresh body conditions and from restoration. See
+[`scripts/k1ii-native-round.py`](../../../scripts/k1ii-native-round.py)
+for the command pairs, not for the installed version.
+
+**Check the probe before diagnosing a wedge (#410).** The v131 head runs
+BusyBox 1.26.2. On that head `timeout 4 true` exits 127 and `timeout -t 4 true`
+works. A silent 286 query and an explicit `state:-2` are different outcomes.
+Join both logs by time and PID when the watchdog reports a stale lock
+during camera init. The local regression scripts are
+`container/test_restart_gphoto_readiness.sh` and
+`container/test_restart_gphoto_restart_lock.sh`. See the
+[v131 evidence](../../../docs/evidence/k1ii-v131-restart-review-20261215/SUMMARY.md).
+
 **Never infer camera mode from the shape of the command-268 shutter list (#206).**
 With the dial physically on `B` the body can report a full 56-entry *timed* list, so
 the collapsed-list heuristic says "not B", a timed index gets written, and the write

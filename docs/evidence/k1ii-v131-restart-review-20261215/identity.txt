@@ -1,0 +1,51 @@
+Read-only observations 2026-12-15 UTC, 20:13–20:16. Existing keepalive owner reused.
+Verified polaris_* association on wlp8s0, BSSID prefix 48:E7:DA, route via wlp8s0.
+FwVer:6.0.0.54.131;date:2026.12.15;
+build_id=astro-v131-build-20261215
+git_commit=825d999b67aeb27c33284421a630a9eaacfbf046
+patcher_commit=567af41c2f46e1153bbc533fb45bd2a6a1afed5b
+PID 4852 /proc/maps identified pgphoto.stage2ondisk, libpolaris_stage2.so,
+libgphoto2.so.6 and libgphoto2_port.so.12 under /app/lib/stage2.
+
+Compared local out/astro-v131-build-20261215/stage2-ondisk and on-head MD5
+acd3fb7104ba3845fcad0e6bf16d0535  /app/restart_gphoto
+721b2e3a2fe4227bd18b598188c0710a  /app/lib/stage2/libpolaris_stage2.so
+79d4454fe2a674b32127698d0ee7aac1  /app/lib/stage2/pgphoto.stage2ondisk
+8c0033bd1265a61693b89677805bacc3  /app/lib/stage2/libgphoto2/2.5.34/ptp2.so
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6
+
+scripts/verify-installed-build.sh out/astro-v131-build-20261215 (rc 1)
+INSTALLED BUILD IDENTITY: FAIL
+  kit build_id: expected='astro-v131-build-20261215' actual='astro-v130-build-20261211' (firmware was flashed but the astro kit was not re-installed)
+SD VERSION: build_id=astro-v130-build-20261211
+The version mismatch is verified. The parenthetical is diagnostic text from the verifier.
+It cannot distinguish an older kit reinstalled from SD from a kit left over.
+
+On-head tools
+/bin/sh -> busybox
+/usr/bin/nc -> ../../bin/busybox
+/usr/bin/timeout -> ../../bin/busybox
+BusyBox v1.26.2 (2024-09-04 12:29:19 CST) multi-call binary.
+Usage: timeout [-t SECS] [-s SIG] PROG ARGS
+Usage: flock [-sxun] FD|{FILE [-c] PROG ARGS}
+timeout 4 true
+timeout: can't execute '4': No such file or directory
+positional_rc=127
+timeout -t 4 true
+busybox_rc=0
+One status request via timeout -t 4 nc 127.0.0.1 9090
+286@manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;
+
+SD listing
+-rwxr-xr-x    1 root     root      46477796 Dec 15 19:03 /app/sd/normal/SP_0038.dng
+-rwxr-xr-x    1 root     root        347462 Dec 15 19:03 /app/sd/normal/SP_0038.jpg
+-rwxr-xr-x    1 root     root      48068966 Dec 15 19:05 /app/sd/normal/SP_0039.dng
+-rwxr-xr-x    1 root     root        386974 Dec 15 19:05 /app/sd/normal/SP_0039.jpg
+ls: /app/sd/normal/SP_0040.*: No such file or directory
+
+Archive read stopped at partial Mlog_000059.log
+tar: read error: Input/output error
+tar: Unexpected EOF in archive
+Kernel tail (repeated)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
