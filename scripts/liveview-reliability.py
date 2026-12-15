@@ -56,7 +56,9 @@ def open_stream(host: str, port: int, per_trial: float):
     s = socket.create_connection((host, port), timeout=10)
     s.settimeout(per_trial)
     s.sendall(b"GET /?action=stream HTTP/1.0\r\nHost: polaris\r\n\r\n")
-    buf = b""
+    total = 0
+    tail = b""
+    inside_frame = False
     frames = 0
     first = None
     t0 = time.monotonic()
@@ -71,18 +73,23 @@ def open_stream(host: str, port: int, per_trial: float):
             if not d:
                 note = "closed-by-peer"
                 break
-            buf += d
-            # Count complete SOI..EOI frames only. A trailing partial frame is not a frame;
-            # counting SOI alone would report delivery of a frame the client cannot decode.
-            i = buf.find(b"\xff\xd8\xff")
-            while i >= 0:
-                e = buf.find(b"\xff\xd9", i)
-                if e < 0:
+            total += len(d)
+            buf = tail + d
+            pos = 0
+            while True:
+                # Count marker-delimited frames. Carry only a possible split
+                # marker across recv calls, including while waiting for EOI.
+                marker = b"\xff\xd9" if inside_frame else b"\xff\xd8\xff"
+                index = buf.find(marker, pos)
+                if index < 0:
+                    tail = buf[max(pos, len(buf) - len(marker) + 1):]
                     break
-                frames += 1
-                if first is None:
-                    first = time.monotonic() - t0
-                i = buf.find(b"\xff\xd8\xff", e + 2)
+                pos = index + len(marker)
+                if inside_frame:
+                    frames += 1
+                    if first is None:
+                        first = time.monotonic() - t0
+                inside_frame = not inside_frame
     except OSError as exc:
         note = f"oserror:{exc.__class__.__name__}"
     finally:
@@ -90,7 +97,7 @@ def open_stream(host: str, port: int, per_trial: float):
             s.close()
         except OSError:
             pass
-    return len(buf), frames, first, note
+    return total, frames, first, note
 
 
 def main() -> int:

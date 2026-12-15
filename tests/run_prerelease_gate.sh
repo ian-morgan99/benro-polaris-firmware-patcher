@@ -756,6 +756,7 @@ PY_TESTS=(
     # someone silently reverses it. Offline-safe: compiles polaris-httpd for the
     # host against a fake broadcast source, loopback only.
     tests/test_liveview_stream_is_persistent.py
+    tests/test_liveview_reliability_counter.py
     # v130: opcode 263 (video record) has no implementation in any layer, but the
     # WebUI offered a working-looking record button that toggled local state and
     # sent it. Pins the button disabled, the handler refusing to toggle while

@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""k1ii-liveview-check.py -- does live view actually deliver frames on this build?
+"""k1ii-liveview-check.py -- observe K-1 II preview governor transitions.
 
 Why this exists
 ---------------
-The qualification harness counts frames by grepping for 'Pentax preview stage get-frame'. That
-string does not exist in the deployed loader, so using it reports 0 fps whether or not frames are
-flowing -- a false negative that would look like a live-view regression. The marker this build
-actually emits is '[stage2] K-1 II preview ret=%d elapsed_ms=%lld next_interval_s=%d', so count
-that instead and print the raw lines, because the ret= value is what tells you whether frames are
-arriving or the loader is in backoff.
+The loader emits its K-1 II marker when the cadence changes. Steady successful delivery
+can produce zero markers. Use liveview-reliability.py to measure the MJPEG stream.
 
 Also records the control-socket traffic while preview is running: no JPEG frames arrive on 9090,
 so the frame path is elsewhere and this script says so rather than guessing.
@@ -107,14 +103,10 @@ def main() -> int:
     print(f"preview off state={preview_state()}", flush=True)
 
     base = count(args.ssh, MARKER)
-    any_stage2 = int(re.sub(r"\D", "", ssh(
-        args.ssh,
-        f"grep -ahc -- '[stage2]' {LOG_GLOB} 2>/dev/null | awk '{{s+=$1}} END {{print s+0}}'")
-        or "0") or 0)
+    any_stage2 = count(args.ssh, "[stage2]")
     print(f"marker {MARKER!r} baseline count={base}; any [stage2] lines={any_stage2}", flush=True)
     if base == 0 and not samples(args.ssh, MARKER):
-        print("  marker absent -- this build never emits it, so frame rate cannot be attributed "
-              "to it; report the ret= line or pick a different probe", flush=True)
+        print("  no cadence transitions found in the available logs", flush=True)
 
     try:
         p.send(291, payload="state:1;")
@@ -140,8 +132,7 @@ def main() -> int:
             big.append((c, len(b)))
     el = time.monotonic() - t0
     b_after = count(args.ssh, MARKER)
-    calls = b_after - a
-    print(f"\npreview calls in {el:.1f}s: {calls}  -> {calls / el:.2f}/s", flush=True)
+    print(f"\npreview cadence marker delta in {el:.1f}s: {b_after - a}", flush=True)
     print(f"control-socket payloads >512B during that window: {len(big)} {big[:5]}", flush=True)
     for ln in samples(args.ssh, MARKER):
         print(f"  {ln}", flush=True)
@@ -152,7 +143,7 @@ def main() -> int:
     except (TimeoutError, ConnectionError):
         pass
     time.sleep(5)
-    print(f"after stop: +{count(args.ssh, MARKER) - b_after} calls in 5s (expect ~0)", flush=True)
+    print(f"after stop: cadence marker delta in 5s: {count(args.ssh, MARKER) - b_after}", flush=True)
     p.close()
     return 0
 
