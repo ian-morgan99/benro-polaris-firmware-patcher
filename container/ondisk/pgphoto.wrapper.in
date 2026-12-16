@@ -2,6 +2,16 @@
 # pgphoto.wrapper.in -- TEMPLATE; do NOT ship this to the device.
 # patch.sh generates the real wrapper from this template at build time by
 # sed-substituting the two version placeholders below. See issue #1.
+# pgphoto also opens ../lib/libgphoto2_port and ../lib/libgphoto2 relative
+# to its working directory. An SSH restart inherited /root on v131 and
+# returned 286 state:-2 even with the correct IOLIBS and CAMLIBS exports.
+# Use the installed launcher's directory (/app/bin) for every caller.
+case "$0" in
+    */*) CDPATH= cd -P "${0%/*}" || {
+        echo "[pgphoto] cannot enter launcher directory: ${0%/*}" >&2
+        exit 1
+    } ;;
+esac
 D=${OPENPOLARIS_STAGE2_DIR:-/app/lib/stage2}
 RUN_DIR=${OPENPOLARIS_RUN_DIR:-/var/run}
 PROC_ROOT=${OPENPOLARIS_PROC_ROOT:-/proc}
@@ -234,4 +244,5 @@ if [ -x "$D/camera_usb_supervisor.sh" ]; then
     SUPERVISOR_LOG=${OPENPOLARIS_SUPERVISOR_LOG:-/app/Clog.txt}
     ( unset LD_PRELOAD; exec nohup "$D/camera_usb_supervisor.sh" >> "$SUPERVISOR_LOG" 2>&1 ) &
 fi
-exec $D/pgphoto.stage2ondisk "$@"
+echo "[pgphoto] starting pid=$$ cwd=$PWD" >&2
+exec "$D/pgphoto.stage2ondisk" "$@"

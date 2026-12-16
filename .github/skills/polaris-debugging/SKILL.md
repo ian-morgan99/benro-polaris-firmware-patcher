@@ -308,8 +308,17 @@ either direction.
 **Do not grep `/app/Clog.txt` alone for an event you just caused.** It rotates; line 1
 may *be* your event with nothing before it. The camlib markers for a bulb attempt were
 only recoverable from the archived `Clog_000027.log`. Use `scripts/pull-mlog-clog.sh`,
-which collects every archived log, or pick today's file by mtime (`ls -1t`). Also avoid
-recursive grep under `/app` — `/app/sd` hangs it.
+which collects up to 25 recent logs per stream. If a previous session gives an SD
+read error, use `ls -1t /app/sd/system/log/` to identify the incident and run
+`scripts/pull-mlog-clog.sh --session 000064` with its six-digit suffix. This requests
+only that Mlog/Clog pair and its sidecars. Keep the failed read in the record.
+Avoid recursive grep under `/app` — `/app/sd` hangs it.
+
+For 286 state -2 with USB still present, check the matching launch in Clog for
+`No iolibs found`. On v131 a restart inherited `/root`. The daemon could not
+resolve `../lib/libgphoto2_port/0.12.0` there even with correct Stage-2 paths.
+Check the process working directory and mappings in
+`scripts/diagnostic/camera-layer-report.sh` before attributing the error to PTP.
 
 **A hand-compiled `libpolaris_stage2.so` segfaults on-device and that is not a
 code bug (cost a full day, 2026-10-06).** A loader built by invoking

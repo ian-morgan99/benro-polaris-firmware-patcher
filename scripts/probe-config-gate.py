@@ -15,18 +15,16 @@ in this repository and guessing it risks double-firing capture (see
 scripts/probe-b-list-and-held-bulb.py, which cost two real exposures doing exactly
 that).
 
-For each config code it reports whether the answer is a real value list or the
-``-1`` sentinel, and correlates that with ``admission refused`` lines in
-/app/Clog.txt captured across the same window. A code answering with a list while
-the gate is refusing is impossible; if that happens the diagnosis is wrong and
-this script says so.
-
-Exit codes: 0 all codes answered with real values, 1 at least one fell back to
--1 (the reported symptom), 2 transport failure.
+Clog 62 shows a complete ISO list served from local data after admission
+failed. Check the rotating Clog over the probe window as well as the replies.
+Exit 0 means well-formed lists with matching Clog traffic and no observed
+local fallback. It cannot establish that the body applied a setting.
+Exit 1 means a failed check, 2 means incomplete evidence or transport failure.
 """
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import importlib.util
 import re
 import subprocess
@@ -62,27 +60,28 @@ def ssh(ssh_host: str, cmd: str) -> str:
             ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", ssh_host, cmd],
             capture_output=True, text=True, timeout=60,
         )
-    except subprocess.TimeoutExpired:
+    except (subprocess.TimeoutExpired, OSError):
         return ""
-    return out.stdout
+    return out.stdout if out.returncode == 0 else ""
 
 
-def refusal_lines(ssh_host: str) -> list[dict]:
-    # /app/Clog.txt does not exist on .115+ firmware; the camera daemon writes
-    # rotating logs under /app/sd/system/log/. Grepping the old path matched nothing,
-    # so this returned [] and every caller printed "refusals already in Clog: 0"
-    # regardless of what the gate was actually doing.
-    raw = ssh(
-        ssh_host,
-        "ls /app/sd/system/log/Clog_*.log 2>/dev/null | tail -1 | "
-        "xargs -r sed 's/\\x1b\\[[0-9;]*m//g' | grep -a 'admission refused' | tail -40",
-    )
-    found = []
-    for line in raw.splitlines():
-        m = REFUSE_RE.search(line)
-        if m:
-            found.append(m.groupdict())
-    return found
+def clog_snapshot(ssh_host: str) -> list[str]:
+    # Preserve rotation and line numbers. Counting the last 40 refusals
+    # returned delta=0 once both snapshots were saturated (55 in Clog 62).
+    return ssh(ssh_host, r"""
+        file=$(ls -t /app/sd/system/log/Clog_*.log 2>/dev/null | head -1)
+        [ -n "$file" ] || exit 1
+        echo "$file"
+        awk '/admission refused|getCameraConfig from local|SP_sendMsg success.*code\[(26[5-8]|275)\]/ {print NR, $0}' "$file"
+    """).splitlines()
+
+
+def option_count(payload: str) -> int:
+    val = cp.field(payload, "V") or ""
+    options = (cp.field(payload, "R") or "").removesuffix(",").split(",")
+    if not (val.isascii() and val.isdecimal() and int(val) < len(options)):
+        return 0
+    return len(options) if all(item.strip() for item in options) else 0
 
 
 def local_bind_for(host: str) -> str | None:
@@ -98,12 +97,8 @@ def local_bind_for(host: str) -> str | None:
                              capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    for token in out.stdout.split():
-        if token.startswith("src "):
-            return token[4:]
-        if token.startswith("src") and len(token) > 3:
-            return token[3:]
-    return None
+    match = re.search(r"\bsrc\s+(\S+)", out.stdout)
+    return match.group(1) if match else None
 
 
 def main() -> int:
@@ -118,8 +113,13 @@ def main() -> int:
     if args.bind is None:
         args.bind = local_bind_for(args.host)
 
-    before = refusal_lines(args.ssh_host)
-    print(f"refusals already in Clog: {len(before)}", flush=True)
+    if args.rounds < 1:
+        ap.error("--rounds must be positive")
+    before = clog_snapshot(args.ssh_host)
+    if not before:
+        print("No readable Clog baseline", file=sys.stderr)
+        return 2
+    print(f"Clog baseline: {before[0]}", flush=True)
 
     try:
         p = cp.Polaris(args.host, 9090, args.bind, timeout=10)
@@ -127,7 +127,7 @@ def main() -> int:
         print(f"transport failure: {exc}", file=sys.stderr)
         return 2
 
-    fell_back = []
+    failed = []
     try:
         p.send(284); p.wait_code(284, 5)
         p.send(820)
@@ -142,6 +142,9 @@ def main() -> int:
               f"storage={cp.field(cam,'storage')} photoFormat={cp.field(cam,'photoFormat')}",
               flush=True)
 
+        if cp.field(cam, "state") != "1":
+            print("Camera is not ready. Withholding parameter requests.")
+            return 1
         for rnd in range(1, args.rounds + 1):
             print(f"\n--- round {rnd} ---", flush=True)
             for code, name in sorted(CONFIG_CODES.items()):
@@ -150,37 +153,50 @@ def main() -> int:
                     payload = p.wait_code(code, 8)
                 except (TimeoutError, ConnectionError) as exc:
                     print(f"  {code} {name:<22} NO-REPLY ({exc})")
-                    fell_back.append((code, name, "no-reply"))
+                    failed.append((code, name, "no-reply"))
                     continue
                 val = cp.field(payload, "V")
-                raw = cp.field(payload, "R") or ""
-                if payload.strip() == "-1" or val is None:
-                    verdict = "FALLBACK(-1)"
-                    fell_back.append((code, name, "sentinel"))
+                count = option_count(payload)
+                if not count:
+                    verdict = "sentinel" if payload.strip() == "-1" or val == "-1" else "invalid list/index"
+                    failed.append((code, name, verdict))
                 else:
-                    verdict = f"real V={val} options={len(raw.split(','))}"
+                    verdict = f"wire V={val} options={count}"
                 print(f"  {code} {name:<22} {verdict}")
             time.sleep(1.0)
+    except (OSError, TimeoutError) as exc:
+        print(f"transport failure: {exc}", file=sys.stderr)
+        return 2
     finally:
         p.close()
 
-    after = refusal_lines(args.ssh_host)
-    new = len(after) - len(before)
-    print(f"\nrefusals in Clog after probe: {len(after)} (delta {new})")
+    after = clog_snapshot(args.ssh_host)
+    if after[:len(before)] != before:
+        print("Clog unavailable, rotated or truncated during probe.")
+        return 1 if failed else 2
+    window = after[len(before):]
+    local = [line for line in window if "getCameraConfig from local" in line]
+    refusals = [m.groupdict() for line in window if (m := REFUSE_RE.search(line))]
+    print(f"\nClog window: {len(refusals)} refusals, {len(local)} local reads")
     seen: dict[tuple, int] = {}
-    for r in after:
+    for r in refusals:
         key = (r["site"], r["kind"], r["owner"], r["lkind"], r["gen"])
         seen[key] = seen.get(key, 0) + 1
     for (site, kind, owner, lkind, gen), n in sorted(seen.items(), key=lambda kv: -kv[1]):
         print(f"  x{n:<3} site={site} kind={kind} owner_site={owner} "
               f"last_owner_kind={lkind} generation={gen}")
 
-    if fell_back:
-        print(f"\nVERDICT: {len(fell_back)} parameter read(s) served the -1 sentinel")
-        for code, name, why in fell_back:
+    if failed or local:
+        print("\nVERDICT: invalid/missing replies or local fallback in probe window")
+        for code, name, why in failed:
             print(f"  {code} {name}: {why}")
         return 1
-    print("\nVERDICT: every parameter code answered with a real value list")
+    replies = Counter(int(m[1]) for line in window
+                      if (m := re.search(r"SP_sendMsg success.*code\[(\d+)\]", line)))
+    if any(replies[code] < args.rounds for code in CONFIG_CODES):
+        print("Clog does not yet cover all parameter replies. Freshness unknown.")
+        return 2
+    print("\nVERDICT: valid wire lists, no local fallback recorded in this window")
     return 0
 
 

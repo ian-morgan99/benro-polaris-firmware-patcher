@@ -37,7 +37,10 @@ case \"$command\" in
     ;;
   'test -d /app/sd/system/log') test -d \"$root/app/sd/system/log\" ;;
   *'cd /app/sd/system/log'*'tar czf -'*)
-    tar czf - -C \"$root/app/sd/system/log\" .
+    # Execute the actual selection in the fixture's SD directory.
+    cd "$root/app/sd/system/log"
+    remote_dir=/app/sd/system/log
+    sh -c "${command/$remote_dir/.}"
     ;;
   *) echo \"unexpected fake ssh command: $command\" >&2; exit 65 ;;
 esac
@@ -92,3 +95,28 @@ def test_pull_script_streams_logs_and_current_tails_without_remote_stage(tmp_pat
         assert any(name.endswith("system-log/error_000274.log") for name in members)
         current_mlog = next(n for n in members if n.endswith("Mlog-current.txt"))
         assert archive.extractfile(current_mlog).read() == b"live mlog\n"
+
+
+def test_select_one_pair_without_reading_damaged_history(tmp_path):
+    logs = tmp_path / "app/sd/system/log"
+    logs.mkdir(parents=True)
+    # Only the SD archive survives on this fixture.
+    (logs / "Mlog_000059.log").write_text("old partial tail")
+    expected = {"Mlog_000064.log", "Clog_000064.log", "error_000064.log"}
+    for name in expected:
+        (logs / name).write_text(name)
+    _fake_ssh(tmp_path / "ssh")
+    env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", FAKE_DEVICE_ROOT=str(tmp_path))
+
+    def pull(session):
+        return subprocess.run([str(PULL_SCRIPT), "--session", session, "root@polaris", str(tmp_path)],
+                              capture_output=True, text=True, env=env, timeout=15)
+
+    assert pull("000064;").returncode == 2
+    assert pull("000059").returncode != 0  # missing Clog
+    assert not list(tmp_path.glob("*.tar.gz"))
+    result = pull("000064")
+    assert result.returncode == 0, result.stdout + result.stderr
+    with tarfile.open(next(tmp_path.glob("*-session-000064.tar.gz"))) as archive:
+        assert {Path(f.name).name for f in archive if f.isfile() and "system-log/" in f.name} == expected
+        assert b"Clog.txt unavailable" in archive.extractfile("./meta.txt").read()

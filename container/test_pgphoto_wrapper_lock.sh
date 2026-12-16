@@ -2,13 +2,24 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-WRAPPER=$ROOT/container/ondisk/pgphoto.wrapper.in
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
+# Reproduce the v131 launch from an SSH home directory. The stock paths
+# below must resolve for both that caller and the normal /app/bin caller.
+WRAPPER=$TMP/app/bin/pgphoto
+mkdir -p "$TMP/root" "$TMP/app/bin" "$TMP/app/lib/libgphoto2/2.5.27.1" \
+    "$TMP/app/lib/libgphoto2_port/0.12.0"
+sed -e 's|@CAMLIBS_VERSION@|2.5.34|g' -e 's|@IOLIBS_VERSION@|0.12.2|g' \
+    "$ROOT/container/ondisk/pgphoto.wrapper.in" > "$WRAPPER"
+touch "$TMP/app/lib/libgphoto2/2.5.27.1/ptp2.so" "$TMP/app/lib/libgphoto2_port/0.12.0/usb1.so"
 mkdir -p "$TMP/stage2/libgphoto2/2.5.34" "$TMP/stage2/libgphoto2_port/0.12.2"
 cat > "$TMP/stage2/pgphoto.stage2ondisk" <<'EOF'
 #!/bin/sh
+echo "daemon_cwd=$(pwd -P)"
+if [ -f ../lib/libgphoto2_port/0.12.0/usb1.so ] && [ -f ../lib/libgphoto2/2.5.27.1/ptp2.so ]; then
+    echo "stock_paths=present"
+fi
 echo launched
 echo "preview_backoff=$STAGE2_PENTAX_PREVIEW_BACKOFF"
 echo "preview_interval=$STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS"
@@ -42,7 +53,13 @@ mkdir -p "$TMP/proc"
 printf '7 4 1 7\n' > "$TMP/printk"
 mkdir -p "$TMP/run/openpolaris-pgphoto.launch.lock"
 echo 999999 > "$TMP/run/openpolaris-pgphoto.launch.lock/pid"
-OUT=$(run_wrapper 2>&1)
+OUT=$(cd "$TMP/root" && run_wrapper 2>&1)
+printf '%s\n' "$OUT" | grep -qx 'stock_paths=present' || {
+    echo "FAIL: stock camera modules unreachable from SSH launch"
+    printf '%s\n' "$OUT" | grep '^daemon_cwd='
+    exit 1
+}
+printf '%s\n' "$OUT" | grep -Fxq "daemon_cwd=$TMP/app/bin"
 printf '%s\n' "$OUT" | grep -q 'reclaiming stale pgphoto launch lock'
 printf '%s\n' "$OUT" | grep -q '^launched$'
 printf '%s\n' "$OUT" | grep -q '^preview_backoff=1$'
@@ -55,7 +72,8 @@ test ! -e "$TMP/run/openpolaris-pgphoto.launch.lock"
 
 # An explicitly-set interval must be pinned through to the launched process.
 rm -f "$TMP/run/openpolaris-pgphoto.pid" "$TMP/run/openpolaris-pgphoto.backoff"
-OUT=$(STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS=5 run_wrapper 2>&1)
+OUT=$(cd "$TMP/app/bin" && STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS=5 run_wrapper 2>&1)
+printf '%s\n' "$OUT" | grep -qx 'stock_paths=present'
 printf '%s\n' "$OUT" | grep -q '^preview_interval=5$'
 
 # Tracing remains available only through an explicit runtime override.

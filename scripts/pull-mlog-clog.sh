@@ -7,21 +7,33 @@
 # anything (see .github/skills/polaris-debugging/SKILL.md §2).
 #
 # Usage:
-#   ./scripts/pull-mlog-clog.sh [user@host] [output-dir]
+#   ./scripts/pull-mlog-clog.sh [--session NNNNNN] [user@host] [output-dir]
 #   ./scripts/pull-mlog-clog.sh root@192.168.0.1 /tmp/polaris-logs
+#   ./scripts/pull-mlog-clog.sh --session 000064 root@192.168.0.1 /tmp/polaris-logs
 #
 # Output: <output-dir>/polaris-logs-<timestamp>.tar.gz containing:
 #   meta.txt          — identity check, FwVer, provenance, uptime, ps, mounts, USB/network state
 #   dmesg.txt         — kernel USB/storage/crash ring buffer at collection time
 #   stage2-crash.log  — persistent pgphoto crash records, if present
 #   pgphoto-maps.txt  — loaded pgphoto mappings, if pgphoto is running
-#   system-log/       — every Mlog_*/Clog_* (and any other) log on the SD card
+#   system-log/       — up to 25 recent logs per stream plus error/access logs,
+#                       or only the explicitly requested pair and its sidecars
 #   sd-root-listing   — what is at the SD root (FwPkt staging state)
 set -euo pipefail
 
+SESSION=""
+if [[ ${1:-} == --session ]]; then
+  SESSION=${2:-}
+  if [[ ! $SESSION =~ ^[0-9]{6}$ ]]; then
+    echo "Expected a six-digit SD log session, e.g. --session 000064" >&2
+    exit 2
+  fi
+  shift 2
+fi
 HOST="${1:-root@192.168.0.1}"
 OUTDIR="${2:-/tmp/polaris-logs}"
 TS="$(date -u +%Y%m%d-%H%M%S)"
+TS+=${SESSION:+-session-$SESSION}
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
@@ -46,6 +58,11 @@ ssh -o BatchMode=yes "$HOST" '{
   cat /app/openpolaris-libgphoto2-provenance.txt 2>/dev/null || echo "(no provenance file)"
   echo "== processes =="
   ps | grep -E "polestar|pgphoto" | grep -v grep
+  P=$(cat /var/run/openpolaris-pgphoto.pid 2>/dev/null)
+  case "$P" in ""|*[!0-9]*) ;; *)
+    ls -l "/proc/$P/exe" "/proc/$P/cwd" 2>&1
+    ls -ld "/proc/$P/cwd/../lib/libgphoto2_port/0.12.0" 2>&1
+  esac
   echo "== mounts (SD card) =="
   cat /proc/mounts | grep -E "mmcblk|/app/sd" || true
   echo "== USB =="
@@ -55,8 +72,13 @@ ssh -o BatchMode=yes "$HOST" '{
   echo "== sd root =="
   ls -la /app/sd 2>/dev/null || echo "(SD not mounted at /app/sd)"
 }' > "$STAGE/meta.txt" 2>&1
-ssh -o BatchMode=yes "$HOST" 'cat /app/Mlog.txt' > "$STAGE/Mlog-current.txt"
-ssh -o BatchMode=yes "$HOST" 'cat /app/Clog.txt' > "$STAGE/Clog-current.txt"
+for log in Mlog Clog; do
+  if ! ssh -o BatchMode=yes "$HOST" "cat /app/$log.txt" > "$STAGE/$log-current.txt"; then
+    [[ -n $SESSION ]] || exit 1
+    echo "/app/$log.txt unavailable or incomplete. See the selected SD session." \
+      | tee -a "$STAGE/meta.txt" >&2
+  fi
+done
 ssh -o BatchMode=yes "$HOST" 'dmesg 2>&1' > "$STAGE/dmesg.txt" ||
   printf '%s\n' '(dmesg unavailable)' > "$STAGE/dmesg.txt"
 ssh -o BatchMode=yes "$HOST" 'cat /app/stage2-crash.log 2>&1' > "$STAGE/stage2-crash.log" ||
@@ -67,7 +89,18 @@ ssh -o BatchMode=yes "$HOST" 'ls -la /app/sd' > "$STAGE/sd-root-listing" 2>&1 ||
 
 mkdir -p "$STAGE/system-log"
 echo "==> 3/4 streaming Mlog/Clog from the SD card..."
-if ssh -o BatchMode=yes "$HOST" 'test -d /app/sd/system/log'; then
+if [[ -n $SESSION ]]; then
+  # An older Mlog returned EIO on the v131 head, aborting the full tar.
+  # Keep this opt-in and fail if either requested log is missing/unreadable.
+  ssh -o BatchMode=yes "$HOST" "session=$SESSION;"'
+    cd /app/sd/system/log || exit 1
+    set -- "Mlog_$session.log" "Clog_$session.log"
+    for f in "error_$session.log" "access_$session.log"; do
+      [ -f "$f" ] && set -- "$@" "$f"
+    done
+    tar czf - "$@"
+  ' | tar xzf - -C "$STAGE/system-log"
+elif ssh -o BatchMode=yes "$HOST" 'test -d /app/sd/system/log'; then
   ssh -o BatchMode=yes "$HOST" '
     cd /app/sd/system/log || exit 1
     set -- $(ls -t Mlog_* 2>/dev/null | head -25) \

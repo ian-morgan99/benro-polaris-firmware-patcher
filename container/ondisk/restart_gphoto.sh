@@ -18,8 +18,7 @@
 #   5. Verify liveness + 8080 ownership before declaring success
 #   6. Verify camera init via 286 (issue #410): port ownership alone is not
 #      readiness — pgphoto binds 8080 and serves 9090 while the camera sits at
-#      state:-2 after a direct-CLI session. Report that wedge as a failure with
-#      its recovery instead of a false success.
+#      state:-2. A driver lookup failure can produce that same reply.
 #
 # Also sets a restart-in-progress marker so the polestar watchdog
 # (checkGphotoTask) can detect an in-flight restart and not race it (#34).
@@ -148,10 +147,10 @@ camera_state_of() {
     printf '%s\n' "$1" | tr '@;' '\n' | sed -n 's/^state:\(-\{0,1\}[0-9][0-9]*\)$/\1/p' | head -1
 }
 
-# wait_camera_ready PID -> 0 ready, 1 wedged/timeout (prints the reason).
+# wait_camera_ready PID -> 0 ready, 1 failed/timeout (prints the reason).
 # Ready means: state:1 (initialised) or state:-5 / manufacturer:none with no
 # camera (healthy idle — nothing to init). Anything else after the bounded
-# window is a wedge: pgphoto is up but the camera session is not.
+# window fails readiness. State alone does not identify the cause.
 wait_camera_ready() {
     _pid=$1; _frame=""; _state=""
     TIMEOUT_STYLE=positional
@@ -184,7 +183,7 @@ wait_camera_ready() {
                 return 0 ;;
             -5) echo "no camera attached (286 state:-5) — nothing to initialise"
                 return 0 ;;
-            -2) : ;;  # wedged resident session; keep waiting, then fail below
+            -2) : ;;  # init failed; keep waiting, then fail below
             "") : ;;  # no reply yet
             *)  : ;;  # any other state: not ready yet
         esac
@@ -192,7 +191,7 @@ wait_camera_ready() {
         [ "${up%%.*}" -lt "$deadline" ] && sleep 1
     done
     if [ "$_state" = "-2" ]; then
-        echo "camera wedged at 286 state:-2 after ${CAMERA_WAIT_MAX}s (resident PTP session not recovered; frame: $_frame)"
+        echo "camera init failed at 286 state:-2 after ${CAMERA_WAIT_MAX}s (cwd=$(readlink "$PROC_ROOT/$_pid/cwd" 2>/dev/null || echo unknown); frame: $_frame)"
     elif [ -z "$_frame" ]; then
         echo "no 286 reply after ${CAMERA_WAIT_MAX}s (control link not answering camera queries)"
     else
@@ -412,18 +411,13 @@ if [ $i -ge "$START_WAIT_MAX" ]; then
 fi
 
 # --- step 5: verify camera init (issue #410) -------------------------------
-# Port ownership is necessary but not sufficient: after a direct-CLI session the
-# resident PTP session can be left wedged, pgphoto binds 8080 and serves 9090,
-# and the camera sits at 286 state:-2 indefinitely. Reporting success there sent
-# every downstream symptom (#408 282 instability, #411 EV empty) looking like
-# separate defects. Fail closed here, naming the cause and the recovery that
-# actually works (a Polaris reboot clears the resident session; restart_gphoto
-# alone does not).
+# On v131 the listener also came up after "No iolibs found" (Clog 64).
+# A 286 error alone cannot prove the daemon even reached the camera.
 if ! CAMERA_REASON=$(wait_camera_ready "$NEWPID"); then
     echo "[restart_gphoto] FAIL: pgphoto is up but the camera is not initialised: $CAMERA_REASON" >&2
     case "$CAMERA_REASON" in
-        "camera wedged at 286 state:-2"*)
-            echo "[restart_gphoto] recovery: reboot the Polaris (/sbin/reboot) — restart_gphoto alone does not clear a wedged resident PTP session (issue #410)" >&2 ;;
+        "camera init failed at 286 state:-2"*)
+            echo "[restart_gphoto] check this launch in Clog for 'No iolibs found' and verify cwd=/app/bin before investigating the PTP session (issue #410)" >&2 ;;
     esac
     exit 1
 fi

@@ -142,12 +142,30 @@ hr "layer 3: camera session (camlib + USB handle)"
 if [ -z "${PGPID:-}" ]; then
   record "layer3-camlib" UNKNOWN "no pgphoto process to inspect"
 else
-  L3=$(dsh "P=\$(ps 2>/dev/null | grep pgphoto.stage2ondisk | grep -v grep | awk '{print \$1}' | head -1); echo '--- mapped camlibs/port drivers ---'; grep -oE '/[^ ]*(pentax|ptp2|usb1)\.so' /proc/\$P/maps 2>/dev/null | sort -u; echo '--- usb fds ---'; ls -l /proc/\$P/fd 2>/dev/null | grep -cE 'bus/usb'; echo '--- sockets ---'; ls -l /proc/\$P/fd 2>/dev/null | grep -c socket")
+  # v131 Clog 64: both copies of usb1.so existed, but pgphoto started in
+  # /root and looked up ../lib from there. Inspect the PID seen at layer 2.
+  L3=$(dsh "P=$PGPID;"'
+    cd "/proc/$P" || exit 1
+    echo "cwd=$(readlink cwd)"
+    for driver in libgphoto2_port/0.12.0/usb1.so libgphoto2/2.5.27.1/ptp2.so; do
+      if [ -r "/app/lib/$driver" ] && [ ! -r "cwd/../lib/$driver" ]; then
+        echo "unreachable=../lib/$driver"
+      fi
+    done
+    echo "--- mapped camlibs/port drivers ---"
+    grep -oE "/[^ ]*(pentax|ptp2|usb1)\.so" maps | sort -u
+    echo "--- usb fds ---"
+    ls -l fd | grep -cE "bus/usb"
+    echo "--- sockets ---"
+    ls -l fd | grep -c socket')
   printf '%s\n' "$L3"
-  CAMLIB=$(printf '%s\n' "$L3" | sed -n '/mapped camlibs/,/usb fds/p' | grep -E '\.so$' | head -3)
-  USBFD=$(printf '%s\n' "$L3" | sed -n 's/^--- usb fds ---//p;/^[0-9]*$/p' | tr -d ' \n' | head -c4)
-  if [ -n "$CAMLIB" ]; then
+  CAMLIB=$(printf '%s\n' "$L3" | sed -n '/mapped camlibs/,/usb fds/p' | grep -E '/(pentax|ptp2)\.so$' | head -3)
+  if [ -z "$L3" ]; then
+    record "layer3-camlib" UNKNOWN "could not inspect PID $PGPID"
+  elif [ -n "$CAMLIB" ]; then
     record "layer3-camlib" PASS "camlib mapped: $(printf '%s' "$CAMLIB" | tr '\n' ' ')"
+  elif [[ "$L3" == *"unreachable="* ]]; then
+    record "layer3-camlib" FAIL "PID $PGPID cannot reach installed drivers from its working directory. Check this launch in Clog for 'No iolibs found'"
   else
     # Verdict deferred to after layer 4. libgphoto2 loads a camlib .so when it builds its
     # abilities list during gp_camera_init/autodetect, so "no camlib mapped" means no
@@ -202,9 +220,22 @@ CAMINFO=""
 if [ -n "$HP" ] && command -v curl >/dev/null 2>&1; then
   DEVHOST=${USER_HOST#*@}
   LINKJSON=$(timeout 30 curl -sS --max-time 25 -A 'VSCode-LMStudio-Bridge' "http://${DEVHOST}:${HP}/api/link" 2>/dev/null)
-  if [ -n "$LINKJSON" ]; then
-    PREVIEW=$(printf '%s' "$LINKJSON" | tr ',' '\n' | sed -n 's/.*"292":{"args":"state:\([0-9-]*\).*/\1/p' | head -1)
-    CAMINFO=$(printf '%s' "$LINKJSON" | tr ',' '\n' | sed -n 's/.*"286":{"args":"\(.*\)".*/\1/p' | head -1)
+  if [ -n "$LINKJSON" ] && command -v python3 >/dev/null 2>&1; then
+    # Mlog 64 includes "ricoh imaging company, ltd." in the 286 string.
+    # Decode the opcodes object, leaving commas and the recent array alone.
+    link_args() {
+      python3 -c '
+import json, sys
+try:
+    args = json.load(sys.stdin)["opcodes"][sys.argv[1]]["args"]
+    if isinstance(args, str):
+        print(args)
+except (ValueError, KeyError, TypeError):
+    pass
+' "$1" <<< "$LINKJSON"
+    }
+    PREVIEW=$(link_args 292 | sed -n 's/^state:\([-0-9]*\);.*/\1/p')
+    CAMINFO=$(link_args 286)
   fi
 fi
 [ -n "$HP" ] && echo "polaris-httpd port=$HP ${PREVIEW:+preview-state=$PREVIEW}"
@@ -267,7 +298,9 @@ fi
 # the camera model and therefore is the signal used for this layer's identity verdict.
 if [ -z "$CAMINFO" ]; then
   record "layer5-published" UNKNOWN "no code-286 camera snapshot from /api/link"
-elif printf '%s\n' "$CAMINFO" | grep -qiE 'model:[[:space:]]*(none|;|$)'; then
+elif ! printf '%s\n' "$CAMINFO" | grep -qiE '(^|;)model:'; then
+  record "layer5-published" UNKNOWN "code-286 snapshot has no model field"
+elif printf '%s\n' "$CAMINFO" | grep -qiE '(^|;)model:[[:space:]]*(none|;|$)'; then
   record "layer5-published" FAIL "code-286 published no camera model: $CAMINFO"
 else
   record "layer5-published" PASS "code-286 published camera identity: $CAMINFO"

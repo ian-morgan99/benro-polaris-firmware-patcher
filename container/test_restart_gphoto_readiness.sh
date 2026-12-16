@@ -215,9 +215,8 @@ if [ "$rc" != 0 ] || ! grep -q 'camera initialised (286 state:1)' "$OUT_BUSYBOX"
     exit 1
 fi
 
-# Wedged camera (state:-2): pgphoto owns the port but init never completes.
-# The helper must FAIL CLOSED naming the wedge and the reboot recovery — this
-# is the exact false-success #410 reports. Short camera window keeps it fast.
+# The v131 SSH launch published this frame without loading a USB driver.
+# It must fail closed without diagnosing a PTP wedge from the frame alone.
 printf '0\n' > "$LAUNCHES"
 OUT_WEDGED=$TMP/wedged.out
 rc=0
@@ -225,7 +224,12 @@ run_restart_probe "$TMP/wrapper-fast" "$OUT_WEDGED" "$TMP/probe-wedged" 3 || rc=
 test "$rc" -ne 0
 grep -q 'FAIL: pgphoto is up but the camera is not initialised' "$OUT_WEDGED"
 grep -q 'state:-2' "$OUT_WEDGED"
-grep -q 'reboot the Polaris' "$OUT_WEDGED"
+grep -q 'cwd=' "$OUT_WEDGED"
+grep -q 'No iolibs found' "$OUT_WEDGED"
+if grep -Eq 'resident PTP session not recovered|reboot the Polaris' "$OUT_WEDGED"; then
+    echo 'FAIL: state:-2 alone misclassified as a resident PTP failure'
+    exit 1
+fi
 cleanup_launched
 
 # No camera attached (state:-5): a healthy idle, must succeed.
@@ -249,4 +253,4 @@ if grep -q 'reboot the Polaris' "$OUT_SILENT"; then
 fi
 cleanup_launched
 
-echo 'PASS: restart_gphoto fails closed on a wedged camera (state:-2), succeeds with no camera (state:-5), and fails on a silent control link (issue #410)'
+echo 'PASS: restart_gphoto fails closed on init failure (state:-2), succeeds with no camera (state:-5), and fails on a silent control link (issue #410)'
