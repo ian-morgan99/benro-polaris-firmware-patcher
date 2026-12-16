@@ -11,10 +11,70 @@ static int fake_config(int, char *, int);
 #define STAGE2_CONFIG_COMMAND ((uintptr_t)fake_config)
 #define STAGE2_CONFIG_WAIT_RETURN 0x100540u
 #define STAGE2_PREVIEW_WAIT_RETURN 0x102ba0u
+#define STAGE2_VIEWFINDER_WAIT_RETURN 0x102cd4u
 #define STAGE2_NO_CONSTRUCTOR 1
 #include "stage2_loader.c"
 
 static int dispatches;
+static const char *model;
+static int init_result;
+
+static int fake_abilities(void *camera, void *out)
+{
+    (void)camera;
+    if (!model)
+        return -1;
+    strcpy(out, model);
+    return 0;
+}
+
+static int fake_init(void *camera, void *context)
+{
+    (void)camera;
+    (void)context;
+    return init_result;
+}
+
+static void test_viewfinder(void)
+{
+    g_real_gp_camera_get_abilities = fake_abilities;
+    g_real_gp_camera_init = fake_init;
+    setenv("STAGE2_PENTAX_KEEP_LV", "0", 1);
+    model = "Pentax K-1 Mark II (PTP mode)";
+    assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == 0);
+    /* Session 67: the failed legacy widget scan held the gate for seconds.
+     * Decline only that request, never fake a successful camera operation. */
+    assert(native_claim_from(STAGE2_VIEWFINDER_WAIT_RETURN, 500) == -1);
+    assert(!busy_word && !atomic_load(&native_gate.owner_tid));
+    assert(native_claim_from(STAGE2_PREVIEW_WAIT_RETURN, 500) == 0);
+    assert(atomic_load(&native_gate.owner_kind) == STAGE2_CAMERA_PREVIEW);
+    native_set_camera_status(0);
+    assert(native_claim_from(STAGE2_CONFIG_WAIT_RETURN, 500) == 0);
+    assert(native_claim_from(STAGE2_VIEWFINDER_WAIT_RETURN, 500) == -1);
+    assert(atomic_load(&native_gate.owner_depth) == 1 && busy_word);
+    native_set_camera_status(0);
+    assert(native_claim_from(0x102ff0, 500) == 0); /* autofocus */
+    native_set_camera_status(0);
+    camera_word++;
+    assert(native_claim_from(STAGE2_VIEWFINDER_WAIT_RETURN, 500) == 0);
+    native_set_camera_status(0);
+    camera_word--;
+    init_result = -7;
+    assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == -7);
+    assert(native_claim_from(STAGE2_VIEWFINDER_WAIT_RETURN, 500) == 0);
+    native_set_camera_status(0);
+    init_result = 0;
+    const char *others[] = {"Pentax K-1 (PTP mode)", "Pentax K-3 Mark III (MTP mode)",
+                            "Canon EOS R5 Mark II", NULL};
+    for (unsigned i = 0; i < sizeof(others) / sizeof(*others); ++i) {
+        model = others[i];
+        assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == 0);
+        assert(native_claim_from(STAGE2_VIEWFINDER_WAIT_RETURN, 500) == 0);
+        native_set_camera_status(0);
+    }
+    unsetenv("STAGE2_PENTAX_KEEP_LV");
+    puts("PASS: K-1 II legacy viewfinder lookup isolated from real preview and controls");
+}
 
 static void *competing_preview(void *unused)
 {
@@ -73,5 +133,6 @@ int main(void)
     assert(native_gate_enabled() == 1);
     unsetenv("STAGE2_NATIVE_GATE");
     puts("PASS: native gate kill-switch is default-on and state-safe when disabled");
+    test_viewfinder();
     return 0;
 }

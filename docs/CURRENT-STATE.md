@@ -1,6 +1,14 @@
 # Current repository state
 
-**16 December 2026 · K-1 II on v131** — USB enumeration passed. The last
+**16 December 2026 evening · K-1 II on v131** — A verified remote reboot
+stopped the repeated restarts during observation. Opening live view still took
+over 13 seconds twice and delivered only headers on a 12-second attempt.
+Of 65 parameter replies matched to both logs, 11 used cached settings.
+The USB supervisor and K-1 II viewfinder changes passed the offline gate
+only. The iPad disconnect remains open. The K-3 III was tested on PC USB.
+[Paired logs, stream timings and hardware limits](evidence/k3iii-pc-k1ii-ipad-20261216/SUMMARY.md)
+
+**16 December 2026 morning · K-1 II on v131** — USB enumeration passed. The last
 SSH restart inherited `/root` and pgphoto could not open its relative driver
 paths. The head still published 286 state −2 at 10:07 UTC. The SD Astro kit
 reports v130. The launcher fix is workstation-tested only.

@@ -548,22 +548,31 @@ grep -q 'revalidated' "$TMP/revalidate.out"
 # rebind cannot prove a usable pgphoto/PTP session: the supervisor logs
 # `bounded rebind failed` and stays quarantined (degraded) even though the USB
 # identity is stable. This proves sysfs stability is not equated with a healthy
-# session. (The two churn restarts also fail, but that only exercises the
-# existing "restart failed; identity accepted" branch -- the assertion below is
-# on the rebind-failure log line, which only the quarantine-exit path emits.)
+# session. The v131 K-1 II loop continued retrying on the same USB address
+# after exhausting the restart budget, even while preview frames were arriving.
 rm -rf "$TMP/sys" "$TMP/run" "$RESTART_LOG"
 mkdir -p "$TMP/sys" "$TMP/run"
 make_usb 1-1 25fb 0183 1 3
 cat > "$TMP/restart-always-fail" <<'EOF'
 #!/bin/sh
+cat "$OPENPOLARIS_USB_SYSFS/1-1/devnum" >> "$OPENPOLARIS_RUN_DIR/attempts" || echo absent >> "$OPENPOLARIS_RUN_DIR/attempts"
 exit 1
 EOF
 chmod +x "$TMP/restart-always-fail"
 (
-    sleep 0.5;  remove_usb 1-1; make_usb 1-1 25fb 0183 1 4   # churn restart #1 (~0.6s)
-    sleep 0.5;  remove_usb 1-1; make_usb 1-1 25fb 0183 1 5   # churn restart #2 (~1.1s), budget exhausted
-    sleep 0.5;  remove_usb 1-1; make_usb 1-1 25fb 0183 1 6   # 5->6 stable change, budget exhausted -> QUARANTINE (qcandidate=6)
-    sleep 1.5   # identity 6 stable for COOLDOWN polls -> rebind attempt fails -> stays degraded
+    sleep 0.5
+    make_usb 1-1 25fb 0183 1 6  # first failed restart exhausts the budget
+    # Wait for the actual failed attempt before simulating a real disconnect.
+    for i in $(seq 1 100); do
+        grep -q 'bounded rebind failed' "$TMP/rebind-fail.out" && break
+        sleep 0.05
+    done
+    sleep 1
+    remove_usb 1-1
+    sleep 1
+    make_usb 1-1 25fb 0183 1 6  # same address, new connection
+    sleep 1
+    make_usb 1-1 25fb 0183 1 7  # stable address change also permits one rebind
 ) &
 REBIND_PID=$!
 OPENPOLARIS_RUN_DIR=$TMP/run OPENPOLARIS_USB_SYSFS=$TMP/sys \
@@ -572,12 +581,17 @@ OPENPOLARIS_RESTART_GPHOTO=$TMP/restart-always-fail \
 OPENPOLARIS_USB_POLL_SECS=0.05 \
 OPENPOLARIS_USB_STARTUP_GRACE_POLLS=0 \
 OPENPOLARIS_USB_RESTART_COOLDOWN_POLLS=4 \
-OPENPOLARIS_USB_MAX_RESTARTS=2 OPENPOLARIS_USB_MAX_POLLS=200 \
+OPENPOLARIS_USB_MAX_RESTARTS=1 OPENPOLARIS_USB_MAX_POLLS=135 \
 sh "$SUPERVISOR" > "$TMP/rebind-fail.out" 2>&1
 wait "$REBIND_PID" 2>/dev/null || true
 # The failed rebind kept the supervisor degraded: it logged the rebind failure
 # and did NOT clear quarantine / reset the budget on identity stability alone.
-grep -q 'bounded rebind failed' "$TMP/rebind-fail.out"
+test "$(tr '\n' ' ' < "$TMP/run/attempts")" = "6 6 6 7 "
+test "$(grep -c 'bounded rebind failed' "$TMP/rebind-fail.out")" = 3
+if grep -q 'revalidated' "$TMP/rebind-fail.out"; then
+    echo "FAIL: failed rebind cleared quarantine"
+    exit 1
+fi
 
 # Issue #126: with the selected camera known, an UNRELATED second camera from any
 # supported vendor must not change the fingerprint (no restart), while the

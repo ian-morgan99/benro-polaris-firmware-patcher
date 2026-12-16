@@ -1,0 +1,169 @@
+M66.357 [14:38:28:343 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+M66.1740 [20:27:17:067 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+M66.2259 [20:29:34:494 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+M66.2310 [20:29:58:591 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M66.2366 [20:30:01:126 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=5] s_u32ClientNum[2]
+M66.2383 [20:30:10:677 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=6 peer] from [1] s_u32ClientNum[3]
+M66.2837 [20:30:25:841 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=6] s_u32ClientNum[2]
+M66.2839 [20:30:25:850 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=7 peer] from [1] s_u32ClientNum[3]
+M66.2968 [20:30:28:363 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=7] s_u32ClientNum[2]
+M66.2983 [20:30:34:357 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=8 peer] from [1] s_u32ClientNum[3]
+M66.3035 [20:30:44:677 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+M66.10334 [21:27:53:890 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+C66.5077 20:27:02 [camera-usb] restart_budget_exhausted (6); quarantining identity 1-1.2|25fb:0183|1:3 -- no further restarts until it revalidates (issue #119)
+C66.6017 20:27:19 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:3 stable for 4 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.8192 20:28:06 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:3 stable for 9 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.8553 20:28:24 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:4 stable for 5 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.10045 20:29:19 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:4 stable for 9 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.10955 20:29:35 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:5 stable for 5 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.12351 Pentax preview stage start-PC-LV returned 0x2001.
+C66.12352 Pentax preview stage get-frame returned 0x2001 (33738 bytes, 14 attempts, 438 ms).
+C66.12353 [stage2] K-1 II preview ret=0 elapsed_ms=1675 next_interval_s=2
+C66.12354 Pentax preview stage get-frame returned 0x2001 (33710 bytes, 1 attempts, 2 ms).
+C66.12355 Pentax preview stage get-frame returned 0x2001 (33351 bytes, 1 attempts, 3 ms).
+C66.12356 ----handle_sign_pipe
+C66.12357 on client close..........1
+C66.12358 [20:30:06:564 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C66.12362 [20:30:15:695 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C66.12363 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=14056 owner_tid=14058 depth=1 held_ms=2939 stolen=0 t=20:30:18
+C66.12364 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=14056 owner_tid=14058 depth=1 held_ms=3995 stolen=0 t=20:30:19
+C66.12365 [20:30:20:051 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+C66.12577 Pentax preview stage get-frame returned 0x2001 (33320 bytes, 1 attempts, 2 ms).
+C66.12578 [20:30:28:353 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C66.12579 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=14056 owner_tid=14058 depth=1 held_ms=1033 stolen=0 t=20:30:29
+C66.12580 [restart_gphoto] FAIL: pgphoto is up but the camera is not initialised: no 286 reply after 30s (control link not answering camera queries)
+C66.12582 20:30:29 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:5 stable for 9 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.12583 20:30:29 [camera-usb] rebind retry deferred until poll 73
+C66.12587 [20:30:33:183 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:1  ret:-1
+C66.12590 [restart_gphoto] stopping pgphoto (PID 13744)
+C66.116702 21:27:55 [camera-usb] quarantined identity 1-1.2|25fb:0183|1:5 stable for 9 polls but bounded rebind failed; remaining degraded (issue #119)
+C66.116853 [restart_gphoto] stopping pgphoto (PID 23868)
+C66.117768 [21:28:10:670 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+M66.current.86 [21:28:51:903 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[29]:type:2;code:823;val:app:openpolaris-canary-probe;ver:1;
+M66.current.87 [21:28:51:962 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[29]:type:2;code:286;val:-100
+M66.current.88 [21:28:51:962 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.342 [21:30:01:352 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+M67.546 [21:31:18:722 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:2;code:823;val:app:openpolaris-canary-probe;ver:1;
+M67.548 [21:31:18:771 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.586 [21:31:30:913 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[7]:type:2;code:823;val:app:openpolaris-config-gate-probe;ver:1;
+M67.588 [21:31:31:007 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.777 [21:32:04:548 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[8]:type:2;code:823;val:app:openpolaris-canary-probe;ver:1;
+M67.779 [21:32:04:601 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.814 [21:32:16:409 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=10 peer] from [1] s_u32ClientNum[3]
+M67.817 [21:32:16:409 INFO-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=10] start
+M67.818 [21:32:16:409 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[10]:type:2;code:292;val:-100
+M67.819 [21:32:16:410 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.823 [21:32:16:661 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.836 [21:32:28:431 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[10]:type:2;code:292;val:-100
+M67.837 [21:32:28:431 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.838 [21:32:28:431 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=10] s_u32ClientNum[2]
+M67.1045 [21:34:32:572 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=13 peer] from [1] s_u32ClientNum[3]
+M67.1048 [21:34:32:572 INFO-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=13] start
+M67.1049 [21:34:32:573 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[13]:type:2;code:292;val:-100
+M67.1050 [21:34:32:573 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.1081 [21:34:47:082 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.1130 [21:35:17:167 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.1131 [21:35:19:093 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[13]:type:2;code:292;val:-100
+M67.1132 [21:35:19:093 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.1133 [21:35:19:093 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=13] s_u32ClientNum[2]
+M67.1521 [21:38:59:931 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=21 peer] from [1] s_u32ClientNum[3]
+M67.1523 [21:38:59:932 INFO-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=21] start
+M67.1530 [21:38:59:938 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[21]:type:2;code:823;val:app:latency;ver:1;
+M67.1532 [21:38:59:992 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.1797 [21:39:04:611 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=21] s_u32ClientNum[2]
+M67.1820 [21:39:17:846 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.1853 [21:39:36:297 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=23 peer] from [1] s_u32ClientNum[3]
+M67.1856 [21:39:36:297 INFO-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=23] start
+M67.1857 [21:39:36:297 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[23]:type:2;code:292;val:-100
+M67.1858 [21:39:36:297 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.1865 [21:39:41:357 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=24 peer] from [1] s_u32ClientNum[4]
+M67.1868 [21:39:41:357 INFO-]:SocketServerTask[124]:SOCKET_OPEN(201) [id=24] start
+M67.1874 [21:39:41:363 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[24]:type:2;code:823;val:app:latency;ver:1;
+M67.1876 [21:39:41:416 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.1943 [21:39:48:039 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.2068 [21:39:50:013 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=24] s_u32ClientNum[3]
+M67.2088 [21:40:00:314 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[23]:type:2;code:292;val:-100
+M67.2089 [21:40:00:314 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.2090 [21:40:00:315 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=23] s_u32ClientNum[2]
+C67.1006 21:29:53 [camera-usb] supervisor ready; identity=1-1.2|25fb:0183|1:3
+C67.1056 21:29:58 [camera-usb] startup grace: window closed after 3 polls; resuming restart logic (baseline=1-1.2|25fb:0183|1:3)
+C67.1969 [21:30:11:455 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C67.2070 [21:30:17:055 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+C67.2099 21:30:26 [camera-usb] camera-state: usb_present=1 camera_init_ok=1 restarted_process=0 preview_ready=not-measured identity=1-1.2|25fb:0183|1:3 restarts=0 (issue #358)
+C67.2676 [21:32:16:416 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.2677 [21:32:18:080 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.2678 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=1520 stolen=0 t=21:32:24
+C67.2679 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=2560 stolen=0 t=21:32:25
+C67.2680 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=3597 stolen=0 t=21:32:26
+C67.2681 [21:32:27:205 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:1  ret:-1
+C67.2682 Pentax preview stage start-PC-LV returned 0x2001.
+C67.2683 Pentax preview stage get-frame returned 0x2001 (28470 bytes, 7 attempts, 209 ms).
+C67.2684 [stage2] K-1 II preview ret=0 elapsed_ms=1450 next_interval_s=2
+C67.2685 ----handle_sign_pipe
+C67.2686 on client close..........1
+C67.2687 [21:32:33:479 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.2688 [21:32:38:508 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.2689 [21:32:42:853 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+C67.2690 [21:34:32:578 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.2691 [21:34:34:670 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.2692 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=1525 stolen=0 t=21:34:39
+C67.2693 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=2559 stolen=0 t=21:34:40
+C67.2694 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=3599 stolen=0 t=21:34:41
+C67.2695 [21:34:41:930 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:1  ret:-1
+C67.2696 Pentax preview stage get-frame returned 0x2001 (28469 bytes, 1 attempts, 2 ms).
+C67.2697 Pentax preview stage get-frame returned 0x2001 (25242 bytes, 1 attempts, 2 ms).
+C67.2698 [21:34:56:089 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.2699 Pentax preview stage get-frame returned 0x2001 (22744 bytes, 1 attempts, 1 ms).
+C67.2700 Pentax preview stage get-frame returned 0x2001 (22213 bytes, 1 attempts, 1 ms).
+C67.2701 ----handle_sign_pipe
+C67.2702 on client close..........2
+C67.2703 Pentax preview stage get-frame returned 0x2001 (21648 bytes, 1 attempts, 7 ms).
+C67.2704 Pentax preview stage get-frame returned 0x2001 (24539 bytes, 1 attempts, 2 ms).
+C67.2705 Pentax preview stage get-frame returned 0x2001 (24497 bytes, 1 attempts, 2 ms).
+C67.2706 Pentax preview stage get-frame returned 0x2001 (25037 bytes, 1 attempts, 2 ms).
+C67.2707 Pentax preview stage get-frame returned 0x2001 (25338 bytes, 1 attempts, 1 ms).
+C67.2708 ----handle_sign_pipe
+C67.2709 on client close..........1
+C67.2710 [21:35:27:844 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.2711 [21:35:32:738 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.2712 [21:35:37:074 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+C67.2715 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=1566 stolen=0 t=21:39:01
+C67.2716 [21:39:01:029 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C67.2721 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=2615 stolen=0 t=21:39:02
+C67.2722 [21:39:02:078 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C67.2727 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=3669 stolen=0 t=21:39:03
+C67.2728 [21:39:03:131 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 2  ret 0
+C67.2733 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=4714 stolen=0 t=21:39:04
+C67.2734 [21:39:04:176 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C67.3719 [21:39:36:303 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.3720 [21:39:37:911 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.3723 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=1522 stolen=0 t=21:39:42
+C67.3724 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=1855 stolen=0 t=21:39:42
+C67.3725 [21:39:42:456 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C67.3730 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=2567 stolen=0 t=21:39:43
+C67.3731 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=2907 stolen=0 t=21:39:43
+C67.3732 [21:39:43:508 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C67.3737 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=3604 stolen=0 t=21:39:44
+C67.3738 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=3955 stolen=0 t=21:39:44
+C67.3739 [21:39:44:556 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 2  ret 0
+C67.3744 [21:39:44:939 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:1  ret:-1
+C67.3750 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=1043 stolen=0 t=21:39:45
+C67.3751 [21:39:45:986 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C67.3756 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=2093 stolen=0 t=21:39:47
+C67.3757 [21:39:47:036 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C67.3762 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=3136 stolen=0 t=21:39:48
+C67.3763 [21:39:48:079 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C67.3768 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=4187 stolen=0 t=21:39:49
+C67.3769 [21:39:49:131 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 2  ret 0
+C67.4063 Pentax preview stage get-frame returned 0x2001 (23939 bytes, 1 attempts, 2 ms).
+C67.4252 Pentax preview stage get-frame returned 0x2001 (22710 bytes, 1 attempts, 1 ms).
+C67.4253 Pentax preview stage get-frame returned 0x2001 (25136 bytes, 1 attempts, 2 ms).
+C67.4254 Pentax preview stage get-frame returned 0x2001 (23070 bytes, 1 attempts, 8 ms).
+C67.4255 ----handle_sign_pipe
+C67.4256 on client close..........1
+C67.4257 [21:40:05:351 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.4258 [21:40:10:243 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.4259 [21:40:14:592 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+M67.current.66 [21:44:21:293 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[31]:type:2;code:823;val:app:openpolaris-canary-probe;ver:1;
+M67.current.67 [21:44:21:341 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[31]:type:2;code:286;val:-100
+M67.current.68 [21:44:21:342 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]

@@ -256,6 +256,8 @@ static void stage2_abort_stub(void)
 #ifdef STAGE2_NATIVE_CAMERA_WORD
 static struct stage2_camera_gate native_gate;
 static _Thread_local int native_setting;
+/* Record the successful init, never dereference an unclaimed camera in wait. */
+static _Atomic uintptr_t k1ii_preview_camera;
 
 static void native_poll_pause(void)
 {
@@ -264,6 +266,20 @@ static void native_poll_pause(void)
 
 static int native_claim_from(unsigned site, int budget)
 {
+    /* v131 session 67: this caller looks up "viewfinder", then enumerates the
+     * whole tree on failure. K-1 II has no such widget. It held the camera
+     * against three config requests and returned -1 on each stream start.
+     * Use the audited caller's existing -1 exit before it claims the camera.
+     * Its independent updateLivePreView path still owns the real PC-LV start,
+     * frame fetch and all the usual admission and error checks. */
+    if (site == STAGE2_VIEWFINDER_WAIT_RETURN) {
+        uintptr_t known = atomic_load(&k1ii_preview_camera);
+        if (known && known == __atomic_load_n((uintptr_t *)STAGE2_NATIVE_CAMERA_WORD,
+                                               __ATOMIC_ACQUIRE)) {
+            fprintf(stderr, "[stage2] K-1 II: skipping unsupported viewfinder widget scan\n");
+            return -1;
+        }
+    }
     enum stage2_camera_operation op = STAGE2_CAMERA_CONTROL;
     if (site == STAGE2_PREVIEW_WAIT_RETURN)
         op = STAGE2_CAMERA_PREVIEW;
@@ -1136,6 +1152,9 @@ static int (*binding_real_exit)(void *, void *);
 
 static void clear_usb_binding(void)
 {
+#ifdef STAGE2_NATIVE_CAMERA_WORD
+    atomic_store(&k1ii_preview_camera, 0);
+#endif
     int fd = atomic_exchange(&binding_fd, -1);
     if (fd >= 0)
         close(fd);
@@ -1246,6 +1265,10 @@ static int stage2_shim_gp_camera_init(void *camera, void *context)
         return ret;                                  /* init failed: pass through */
 
     publish_usb_binding(camera);
+#ifdef STAGE2_NATIVE_CAMERA_WORD
+    if (stage2_camera_is_k1_mark_ii(camera))
+        atomic_store(&k1ii_preview_camera, (uintptr_t)camera);
+#endif
 
     /* Issue #127: a fresh session re-arms the preview capability.  A previous
      * session's NOT_SUPPORTED disable must not leak into this one, so clear it

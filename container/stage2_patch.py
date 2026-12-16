@@ -364,6 +364,10 @@ def main():
             f.write("#define STAGE2_NATIVE_BUSY_WORD 0x3792a8u\n")
             f.write("#define STAGE2_PREVIEW_WAIT_RETURN 0x%xu\n" %
                     (ft["updateLivePreView"][0] + 0x44))
+            # Only on the SHA-audited input above. This is the legacy
+            # "viewfinder" widget scan, separate from updateLivePreView.
+            f.write("#define STAGE2_VIEWFINDER_WAIT_RETURN 0x%xu\n" %
+                    (ft["updateCameraViewFinder"][0] + 0x48))
             f.write("#define STAGE2_CONFIG_WAIT_RETURN 0x%xu\n" %
                     (ft["deal_camera_control_handler"][0] + 0x60))
             f.write("#define STAGE2_CONFIG_COMMAND 0x%xu\n" % ft["setCameraConfigWithCommand"][0])

@@ -386,6 +386,7 @@ last_state_identity="unset"
 # positive revalidation condition is independent of the baseline/candidate
 # tracking (which resets `stable` whenever the identity equals the baseline).
 quarantined=0
+failed_rebind=""
 qcandidate=""
 qstable=0
 retry_after_poll=0
@@ -488,34 +489,38 @@ while :; do
             qcandidate=$current
             qstable=1
         fi
-        if [ "$qstable" -ge "$REBIND_STABLE_POLLS" ] && [ "$polls" -ge "$retry_after_poll" ]; then
+        if [ -z "$qcandidate" ]; then
+            # Nothing to bind. A debounced unplug permits a fresh attempt
+            # even if the kernel reuses the same address on reconnection.
+            if [ "$qstable" -ge "$COOLDOWN" ]; then
+                failed_rebind=""
+            fi
+        elif [ "$qstable" -ge "$REBIND_STABLE_POLLS" ] && [ "$polls" -ge "$retry_after_poll" ] \
+             && [ "$qcandidate" != "$failed_rebind" ]; then
             # Issue #119 (TA follow-up): sysfs identity stability alone does NOT
             # prove a usable pgphoto/PTP session -- the existing process may still
             # own a stale port/session from before the churn. Before leaving the
             # degraded/quarantine state, perform one bounded rebind: run the same
             # restart helper that re-dlopens core+port and re-registers the 64
             # shims against the current identity. Only if that rebind SUCCEEDS do
-            # we clear quarantine and reset the budget; on failure we stay degraded
-            # (qstable is held at the threshold so the next stable window retries)
-            # rather than silently accepting a possibly-stale session as healthy.
+            # we clear quarantine and reset the budget. On v131 a missing 286
+            # caused repeated restarts of the same K-1 II even as frames arrived.
+            # Time alone cannot renew an exhausted restart budget.
             if "$RESTART"; then
                 echo "$(ts) [camera-usb] quarantined identity ${qcandidate:-none} revalidated after $qstable stable polls; bounded rebind succeeded, resuming normal operation (issue #119)"
                 baseline=$qcandidate
                 candidate=$baseline
                 stable=0
                 quarantined=0
+                failed_rebind=""
                 qcandidate=""
                 qstable=0
                 restarts=0
                 retry_after_poll=0
             else
                 echo "$(ts) [camera-usb] quarantined identity ${qcandidate:-none} stable for $qstable polls but bounded rebind failed; remaining degraded (issue #119)" >&2
-                # Stay quarantined. Hold qstable at the threshold so the next poll
-                # that keeps the identity stable immediately retries the rebind,
-                # while any identity change resets qstable to 1 and re-arms it.
-                qstable=$REBIND_STABLE_POLLS
-                retry_after_poll=$((polls + RESTART_RETRY_POLLS))
-                echo "$(ts) [camera-usb] rebind retry deferred until poll $retry_after_poll" >&2
+                failed_rebind=$qcandidate
+                echo "$(ts) [camera-usb] rebind suppressed until stable disconnect or new USB identity" >&2
             fi
         fi
     else

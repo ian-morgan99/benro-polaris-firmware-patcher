@@ -1,0 +1,190 @@
+head-preflight
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:28:11 UTC 2026
+3901.47 6980.62
+506ae33f57f36cdb187523d9b32d5f60  /app/bin/pgphoto
+acd3fb7104ba3845fcad0e6bf16d0535  /app/restart_gphoto
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6
+230b6fbc8cfe9190022c49d93febac45  /app/lib/stage2/libgphoto2_port.so.12
+721b2e3a2fe4227bd18b598188c0710a  /app/lib/stage2/libpolaris_stage2.so
+79d4454fe2a674b32127698d0ee7aac1  /app/lib/stage2/pgphoto.stage2ondisk
+8c0033bd1265a61693b89677805bacc3  /app/lib/stage2/libgphoto2/2.5.34/ptp2.so
+18848f0a09841f83fabf296cb52f7173  /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so
+1c3650f677492bae955b624e4c719319  /app/lib/stage2/camera_usb_supervisor.sh
+18848f0a09841f83fabf296cb52f7173  /app/lib/libgphoto2_port/0.12.0/usb1.so
+230b6fbc8cfe9190022c49d93febac45  /app/lib/libgphoto2_port.so.12
+8c0033bd1265a61693b89677805bacc3  /app/lib/libgphoto2/2.5.27.1/ptp2.so
+24072 root       0:00 /app/lib/stage2/pgphoto.stage2ondisk
+b56fc000-b5807000 r-xp 00000000 00:0e 345        /app/lib/libgphoto2/2.5.27.1/ptp2.so
+b6087000-b608f000 r-xp 00000000 00:0e 285        /app/lib/libgphoto2_port/0.12.0/usb1.so
+b68e5000-b68f0000 r-xp 00000000 00:0e 312        /app/lib/stage2/libgphoto2_port.so.12
+b6901000-b6930000 r-xp 00000000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b6ee0000-b6eeb000 r-xp 00000000 00:0e 313        /app/lib/stage2/libpolaris_stage2.so
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+reboot
+FwVer:6.0.0.54.131;date:2026.12.15;
+3992.82 7134.27
+Wed Dec 16 21:29:43 UTC 2026
+head-post
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:31:08 UTC 2026
+81.98 125.98
+506ae33f57f36cdb187523d9b32d5f60  /app/bin/pgphoto
+acd3fb7104ba3845fcad0e6bf16d0535  /app/restart_gphoto
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6
+230b6fbc8cfe9190022c49d93febac45  /app/lib/stage2/libgphoto2_port.so.12
+721b2e3a2fe4227bd18b598188c0710a  /app/lib/stage2/libpolaris_stage2.so
+79d4454fe2a674b32127698d0ee7aac1  /app/lib/stage2/pgphoto.stage2ondisk
+8c0033bd1265a61693b89677805bacc3  /app/lib/stage2/libgphoto2/2.5.34/ptp2.so
+18848f0a09841f83fabf296cb52f7173  /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so
+1c3650f677492bae955b624e4c719319  /app/lib/stage2/camera_usb_supervisor.sh
+18848f0a09841f83fabf296cb52f7173  /app/lib/libgphoto2_port/0.12.0/usb1.so
+230b6fbc8cfe9190022c49d93febac45  /app/lib/libgphoto2_port.so.12
+8c0033bd1265a61693b89677805bacc3  /app/lib/libgphoto2/2.5.27.1/ptp2.so
+ 1379 root       0:01 /app/lib/stage2/pgphoto.stage2ondisk
+b57ac000-b58b7000 r-xp 00000000 00:0e 345        /app/lib/libgphoto2/2.5.27.1/ptp2.so
+b58c6000-b58c7000 r-xp 0010a000 00:0e 345        /app/lib/libgphoto2/2.5.27.1/ptp2.so
+b6137000-b613f000 r-xp 00000000 00:0e 285        /app/lib/libgphoto2_port/0.12.0/usb1.so
+b614e000-b614f000 r-xp 00007000 00:0e 285        /app/lib/libgphoto2_port/0.12.0/usb1.so
+b6995000-b69a0000 r-xp 00000000 00:0e 312        /app/lib/stage2/libgphoto2_port.so.12
+b69af000-b69b0000 r-xp 0000a000 00:0e 312        /app/lib/stage2/libgphoto2_port.so.12
+b69b1000-b69e0000 r-xp 00000000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b69f0000-b69f1000 r-xp 0002f000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b6f90000-b6f9b000 r-xp 00000000 00:0e 313        /app/lib/stage2/libpolaris_stage2.so
+b6fab000-b6fac000 r-xp 0000b000 00:0e 313        /app/lib/stage2/libpolaris_stage2.so
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+post-config
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:31:52 UTC 2026
+126.42 203.40
+1379
+lv-after1
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:32:37 UTC 2026
+170.96 282.48
+1379
+lv-after2
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:35:24 UTC 2026
+338.25 577.85
+1379
+lv3-result
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:40:13 UTC 2026
+626.85 1090.65
+1379
+head-final
+FwVer:6.0.0.54.131;date:2026.12.15;
+Wed Dec 16 21:44:23 UTC 2026
+877.69 1537.56
+1379
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+probe-before
+Wed Dec 16 21:28:51 UTC 2026
+2026-12-16T21:28:51Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:28:51Z SUMMARY model=pentax k-1 mark ii state=1 photoFormat=2
+2026-12-16T21:28:51Z PROBE-DONE
+Wed Dec 16 21:28:51 UTC 2026
+probe-after
+Wed Dec 16 21:31:19 UTC 2026
+2026-12-16T21:31:19Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:31:19Z SUMMARY model=pentax k-1 mark ii state=1 photoFormat=2
+2026-12-16T21:31:19Z PROBE-DONE
+Wed Dec 16 21:31:19 UTC 2026
+probe-stable
+Wed Dec 16 21:32:05 UTC 2026
+2026-12-16T21:32:05Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:32:05Z SUMMARY model=pentax k-1 mark ii state=1 photoFormat=2
+2026-12-16T21:32:05Z PROBE-DONE
+Wed Dec 16 21:32:05 UTC 2026
+probe-end
+Wed Dec 16 21:44:21 UTC 2026
+2026-12-16T21:44:21Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:44:21Z SUMMARY model=pentax k-1 mark ii state=1 photoFormat=2
+2026-12-16T21:44:21Z PROBE-DONE
+Wed Dec 16 21:44:21 UTC 2026
+config1
+Wed Dec 16 21:31:31 UTC 2026
+Clog baseline: /app/sd/system/log/Clog_000067.log
+2026-12-16T21:31:31Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+CAMERA model=pentax k-1 mark ii state=1 storage=2 photoFormat=2
+  265 iso                    wire V=2 options=12
+  266 white-balance          wire V=0 options=18
+  267 exposure-compensation  wire V=15 options=31
+  268 shutter-speed          wire V=31 options=56
+  275 aperture               wire V=0 options=22
+  265 iso                    wire V=2 options=12
+  266 white-balance          wire V=0 options=18
+  267 exposure-compensation  wire V=15 options=31
+  268 shutter-speed          wire V=31 options=56
+  275 aperture               wire V=0 options=22
+  265 iso                    wire V=2 options=12
+  266 white-balance          wire V=0 options=18
+  267 exposure-compensation  wire V=15 options=31
+  268 shutter-speed          wire V=31 options=56
+  275 aperture               wire V=0 options=22
+Clog window: 0 refusals, 0 local reads
+Clog does not yet cover all parameter replies. Freshness unknown.
+Wed Dec 16 21:31:36 UTC 2026
+lv-open
+Wed Dec 16 21:32:17 UTC 2026
+2026-12-16T21:32:17Z RX 292@state:1;#
+  open 1/1: bytes=    335 frames=  0 first=- NO FRAME (timeout)
+2026-12-16T21:32:29Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:32:29Z RX 292@state:1;#
+Wed Dec 16 21:32:29 UTC 2026
+lv-long
+Wed Dec 16 21:34:33 UTC 2026
+2026-12-16T21:34:33Z RX 292@state:1;#
+  open 1/2: bytes=  54242 frames=  2 first=13.71s SLOW (timeout)
+  open 2/2: bytes= 116466 frames=  5 first=0.28s OK (timeout)
+2026-12-16T21:35:19Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:35:19Z RX 292@state:1;#
+  time to first frame: min=0.28s p50=6.99s max=13.71s
+  frames per working open: p50=3.5 min=2 max=5
+Wed Dec 16 21:35:19 UTC 2026
+lv-settings
+Wed Dec 16 21:39:36 UTC 2026
+2026-12-16T21:39:36Z RX 292@state:1;#
+  open 1/1: bytes=  47180 frames=  2 first=13.56s SLOW (timeout)
+2026-12-16T21:40:00Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:40:00Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:40:00Z RX 292@state:1;#
+  time to first frame: min=13.56s p50=13.56s max=13.56s
+  frames per working open: p50=2 min=2 max=2
+Wed Dec 16 21:40:00 UTC 2026
+latency-idle
+Wed Dec 16 21:39:00 UTC 2026
+2026-12-16T21:39:00Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+  iso              n=5 p50=    4.7 p95= 1041.8 max= 1041.8
+  white_balance    n=5 p50=    5.0 p95= 1048.5 max= 1048.5
+  ev               n=5 p50=    5.9 p95= 1049.7 max= 1049.7
+  shutter          n=5 p50=    7.4 p95= 1050.1 max= 1050.1
+  aperture         n=5 p50=    5.3 p95=  156.3 max=  156.3
+  concurrent read burst (5 at once): 53.0 ms (got 5/5)
+Wed Dec 16 21:39:05 UTC 2026
+latency-open
+Wed Dec 16 21:39:41 UTC 2026
+2026-12-16T21:39:42Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:39:48Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-16T21:39:48Z RX 292@state:1;#
+  iso              n=3 p50= 1045.6 p95=      - max= 1053.9
+  white_balance    n=3 p50= 1045.9 p95=      - max= 1051.4
+  ev               n=3 p50= 1047.9 p95=      - max= 1049.0
+  shutter          n=3 p50=  264.2 p95=      - max=  384.6
+  aperture         n=3 p50=  111.5 p95=      - max= 1040.7
+  concurrent read burst (5 at once): 158.3 ms (got 5/5)
+Wed Dec 16 21:39:50 UTC 2026
