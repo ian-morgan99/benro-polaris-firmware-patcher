@@ -1,5 +1,14 @@
 # Current repository state
 
+**16 December 2026 · K-1 II on v131** — USB enumeration passed. The last
+SSH restart inherited `/root` and pgphoto could not open its relative driver
+paths. The head still published 286 state −2 at 10:07 UTC. The SD Astro kit
+reports v130. The launcher fix is workstation-tested only.
+[Log evidence, settings replay and recovery checks](evidence/k1ii-v131-launch-20261216/SUMMARY.md)
+cover this incident and the recovered Bulb transaction.
+
+## Earlier measurements
+
 **K-1 II on v127 (`6.0.0.54.127`) — #399 gate starvation FIXED and verified on hardware;
 AF now fails downstream on `PTP_RC_StoreFull` (#405), which is not ours. 2026-12-03.**
 Evidence: `docs/evidence/rig-install-v127-20261203/` (`install.log`, `af-iter/summary.json`).

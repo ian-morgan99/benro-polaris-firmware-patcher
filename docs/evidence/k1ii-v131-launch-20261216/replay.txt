@@ -1,0 +1,41 @@
+Offline replay. Handshake stubbed with ready 286 at M801. Five recorded replies keyed by opcode. No connection.
+M64 817-850, C64 2030-2204
+Clog baseline: SD/Clog_000064.log
+CAMERA model=pentax k-1 mark ii state=1 storage=2 photoFormat=2
+
+--- round 1 ---
+  265 iso                    wire V=2 options=12
+  266 white-balance          wire V=0 options=18
+  267 exposure-compensation  wire V=15 options=31
+  268 shutter-speed          wire V=31 options=56
+  275 aperture               wire V=0 options=22
+
+Clog window: 0 refusals, 0 local reads
+
+VERDICT: valid wire lists, no local fallback recorded in this window
+exit=0
+
+M64 902-933, C64 2220-2340
+Clog baseline: SD/Clog_000064.log
+CAMERA model=pentax k-1 mark ii state=1 storage=2 photoFormat=2
+
+--- round 1 ---
+  265 iso                    wire V=2 options=12
+  266 white-balance          wire V=0 options=18
+  267 exposure-compensation  wire V=15 options=31
+  268 shutter-speed          wire V=31 options=56
+  275 aperture               wire V=0 options=22
+
+Clog window: 3 refusals, 3 local reads
+  x3   site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1
+
+VERDICT: invalid/missing replies or local fallback in probe window
+exit=1
+
+All five app-bound payloads identical between windows: True
+C64 total admission refusals: 9
+C64 local reads by configType: {0: 5, 3: 2, 7: 2}
+C62 total admission refusals: 55
+C62 local reads by configType: {0: 10, 1: 6, 2: 8, 3: 7, 7: 2}
+C62 direct and standard shutter widgets, C7343, M4862: identical 56 entries. Index 31 = 1/40 , index 55 = 00-00
+C62 reported shutter descriptor in Bulb: code=0xd00f; datatype=0x0008; getset=1; form=2; enum-count=56; value-bytes=8; value-hex=0100000028000000

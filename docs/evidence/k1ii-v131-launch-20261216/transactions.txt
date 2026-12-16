@@ -1,0 +1,110 @@
+Clog 64. Successful launches and the last launch on the same boot.
+C156 0.243550 gp_camera_set_abilities [gphoto2-camera.c:358](0): Setting abilities ('Pentax K-1 Mark II (PTP mode)')...
+C157 0.244596 gp_camera_set_port_info [gphoto2-camera.c:420](0): Setting port info for port 'Universal Serial Bus' at 'usb:001,003'...
+C173 ----- gp_camera_init ret 0
+C948 [19:19:47:285 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C1106 0.124708 gp_camera_set_abilities [gphoto2-camera.c:358](0): Setting abilities ('Pentax K-1 Mark II (PTP mode)')...
+C1107 0.125407 gp_camera_set_port_info [gphoto2-camera.c:420](0): Setting port info for port 'Universal Serial Bus' at 'usb:001,003'...
+C1114 ----- gp_camera_init ret 0
+C1885 [19:20:04:474 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C2105 19:20:11 [camera-usb] camera-state: usb_present=1 camera_init_ok=1 restarted_process=0 preview_ready=not-measured identity=1-1.2|25fb:0183|1:3 restarts=0 (issue #358)
+C2941 [stage2] on-disk loader: CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34 IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2
+C2952 [stage2] slots filled 68/68
+C2968 [20:11:30:477 INFO-]:scanUsb[1877]:----------  devpath: /dev/bus/usb/001/003      idVendor: 25fb  idProduct: 0183
+C2983 0.001215 gp_port_info_list_load [gphoto2-port-info-list.c:328](0): No iolibs found in '../lib/libgphoto2_port/0.12.0'
+C2984 [20:11:31:480 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret -2
+C2985 [20:11:31:480 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;]
+C2987 o: HTTP TCP port........: 8080
+C2992 20:11:48 [camera-usb] camera-state: usb_present=1 camera_init_ok=0 restarted_process=0 preview_ready=not-measured identity=1-1.2|25fb:0183|1:3 restarts=0 (issue #358)
+
+Mlog 64. Last good publication, first -2 and two later snapshots.
+M801 [19:20:10:769 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M951 [restart_gphoto] FAIL: pgphoto is up but the camera is not initialised: no 286 reply after 30s (control link not answering camera queries)
+M6064 [20:11:08:925 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M6101 [20:11:31:480 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;]
+M85760 [09:48:28:451 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;]
+M87511 [10:06:31:556 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;]
+
+Clog 64. Same ISO list, different source.
+C2035 [19:20:10:988 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+C2222 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=2210 owner_tid=2786 depth=1 held_ms=1942 stolen=0 t=19:20:31
+C2223 [19:20:31:469 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C2225 [19:20:31:469 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+C2228 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=2210 owner_tid=2786 depth=1 held_ms=2980 stolen=0 t=19:20:32
+C2229 [19:20:32:507 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C2234 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=2210 owner_tid=2786 depth=1 held_ms=4031 stolen=0 t=19:20:33
+C2235 [19:20:33:558 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+
+Clog 62. ISO acknowledgement, local readback and shutter descriptor after reconnect.
+C3949 [19:10:41:084 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[1],code[258],val[iso:2;]
+C3952 [19:10:41:394 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 0  value: 2 ret 0
+C3962 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=762 owner_tid=1059 depth=1 held_ms=3378 stolen=0 t=19:10:46
+C3963 [19:10:46:163 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C3965 [19:10:46:164 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:0;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+C4476 Pentax write to property 0xd00f was acknowledged but the body still reports 1/40 after 1000 ms (requested 00:05).
+C4488 Pentax write to property 0xd00f was acknowledged but the body still reports 1/40 after 1000 ms (requested 00:20).
+C4906 [19:16:10:756 INFO-]:print_widget[1712]:Current: state=3; astro-phase=inactive/other; exposure-mode-raw=9; exposure-mode=Bulb; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=400; exposure-step=1; open-av-num=14; shooting=no; processing=no; task-changing=no; Tv-changeable=no; bulb-timer=yes; bulb-seconds=20/1;  [...]
+C6478 [19:16:39:824 INFO-]:print_widget[1712]:Current: state=3; astro-phase=inactive/other; exposure-mode-raw=9; exposure-mode=Bulb; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=400; exposure-step=1; open-av-num=14; shooting=no; processing=no; task-changing=no; Tv-changeable=no; bulb-timer=yes; bulb-seconds=20/1;  [...]
+C6490 [19:16:39:824 INFO-]:print_widget[1712]:Current: code=0xd00f; datatype=0x0008; getset=1; form=2; enum-count=56; value-bytes=8; value-hex=0100000028000000
+C6594 /main/status/pentaxdirectshutter
+C6598 [19:16:39:828 INFO-]:print_widget[1783]:Current: 1/40
+C6654 [19:16:39:830 INFO-]:print_widget[1787]:Choice: 55 00-00
+C6923 /main/capturesettings/shutterspeed
+C6927 [19:16:39:839 INFO-]:print_widget[1783]:Current: 1/40
+C6983 [19:16:39:841 INFO-]:print_widget[1787]:Choice: 55 00-00
+C7343 [19:16:46:767 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+C11305 [19:18:19:813 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[4],code[264],val[state:1;focus:-1000;leve:1;b:35000;path:/app/sd/normal/SP_0040.jpg;c:-1]
+C11307 [19:18:19:813 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:1;/app/sd/normal/SP_0040.jpg]
+C12072 [19:18:25:419 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C12075 [restart_gphoto] FAIL: expected pgphoto process exited or changed during readiness
+
+Mlog 62. App-facing list, then the watchdog during the later Bulb transaction.
+M4862 [19:16:46:767 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+M5152 [19:18:19:812 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:2;code:264;val:state:1;bulb:35;c:-1;
+M5153 [19:18:19:812 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:35000;path:/app/sd/normal/SP_0040.jpg;c:-1]
+M5154 [19:18:19:813 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0040.jpg]
+M5155 [19:18:19:813 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+M5156 [19:18:30:071 ERROR-]:checkGphotoTask[3315]:pgphoto is exit,reboot it
+M5157 [restart_gphoto] reclaimed stale restart lock (owner 19914, no live restart_gphoto)
+M5158 [restart_gphoto] stopping pgphoto (PID 19925)
+
+Earlier direct-on-head CLI evidence. These log files predate the v131 build.
+gp-iso2.log:523 1.871151 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0xd01e) request...
+gp-iso2.log:526 0000  10 00 00 00 01 00 16 10-0d 00 00 00 1e d0 00 00  ................
+gp-iso2.log:531 0000  10 00 00 00 02 00 16 10-0d 00 00 00 90 01 00 00  ................
+gp-iso2.log:536 0000  0c 00 00 00 03 00 01 20-0d 00 00 00              ....... ....
+gp-iso2.log:589 2.218612 _put_Pentax_DirectISO       (2): Pentax ISO verification attempt 1: requested=400, conditions=100
+gp-iso2.log:1057 3.381028 _put_Pentax_DirectISO       (2): Pentax ISO verification attempt 10: requested=400, conditions=100
+gp-iso2.log:1058 3.381066 _put_Pentax_DirectISO [config.c:12489](0): Pentax ISO write was acknowledged but conditions retained 100 after 1000 ms (requested 400).
+iso-trace2.log:523 1.868072 ptp_usb_sendreq             (2): Sending PTP_OC 0x1016 (Set device property value) (0xd01e) request...
+iso-trace2.log:526 0000  10 00 00 00 01 00 16 10-0d 00 00 00 1e d0 00 00  ................
+iso-trace2.log:531 0000  10 00 00 00 02 00 16 10-0d 00 00 00 c8 00 00 00  ................
+iso-trace2.log:536 0000  0c 00 00 00 03 00 01 20-0d 00 00 00              ....... ....
+iso-trace2.log:589 2.127966 _put_Pentax_DirectISO       (2): Pentax ISO verification attempt 1: requested=200, conditions=100
+iso-trace2.log:1057 3.119788 _put_Pentax_DirectISO       (2): Pentax ISO verification attempt 10: requested=200, conditions=100
+iso-trace2.log:1058 3.119821 _put_Pentax_DirectISO [config.c:12489](0): Pentax ISO write was acknowledged but conditions retained 100 after 1000 ms (requested 200).
+
+Read-only observations on 16 December. Excerpts from the second live check.
+camera layer report -- 2026-12-16T10:07:25Z
+[PASS] layer1-usb -- 25fb:0183 enumerated
+[PASS] layer2-pgphoto -- running as PID 4852
+cwd=/root
+unreachable=../lib/libgphoto2_port/0.12.0/usb1.so
+unreachable=../lib/libgphoto2/2.5.27.1/ptp2.so
+--- usb fds ---
+0
+[FAIL] layer3-camlib -- PID 4852 cannot reach installed drivers from its working directory. Check this launch in Clog for 'No iolibs found'
+listening_on=00000000:1F90
+established_to_8080=0
+[UNKNOWN] layer4-client -- no client on :8080 right now -- httpd connects on demand for the stream, so idle is indistinguishable from a broken path; attach an app and re-run
+polaris-httpd port=8090 preview-state=1
+camera-info: manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;
+[FAIL] layer5-published -- code-286 published no camera model: manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;
+Clog baseline: /app/sd/system/log/Clog_000064.log
+2026-12-16T10:07:44Z TX 1&284&2&-100#
+2026-12-16T10:07:44Z TX 1&820&2&-100#
+2026-12-16T10:07:44Z TX 1&823&2&app:openpolaris-config-gate-probe;ver:1;#
+2026-12-16T10:07:44Z TX 1&286&2&-100#
+2026-12-16T10:07:44Z RX 286@manufacturer:none;model:none;state:-2;storage:0;photoFormat:0;#
+CAMERA model=none state=-2 storage=0 photoFormat=0
+Camera is not ready. Withholding parameter requests.

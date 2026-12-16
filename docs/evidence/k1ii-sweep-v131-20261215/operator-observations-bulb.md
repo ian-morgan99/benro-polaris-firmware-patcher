@@ -1,5 +1,11 @@
 # K-1 II operator observations — bulb wheel defects (2026-12-15, v131)
 
+> **16 December follow-up.** [Recovered SD logs 62 and 64](../k1ii-v131-launch-20261216/SUMMARY.md)
+> show a 56-choice descriptor in Bulb, a 35-second request and a restart
+> 10.259 seconds later. Code 268 reads the shutter choices and 261 sets one.
+> The observations below are preserved as reported. The proposed timeout
+> explanation and single-entry acceptance criterion remain unproven.
+
 Operator-reported during the v131 session (primary evidence; the bulb-era
 Clog was lost to block-buffering + truncation on restart — see
 `logs/` in this directory for what survives: Mlog 103 lines, post-restart
