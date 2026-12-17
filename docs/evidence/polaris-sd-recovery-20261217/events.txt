@@ -1,0 +1,18 @@
+Mlog_000001 af4ab90e2ecbbcf732fe3feb8d91bdadb7614d546843260ae730ab220b367275
+38 [18:17:19:491 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[774],val[ret:1;]
+48 [18:17:21:999 INFO-]:FormatSdcardTask[311]:umount /app/sd success
+52 [18:17:41:869 INFO-]:FormatSdcardTask[322]:SP_FormatSdcard success
+71 [18:17:43:910 INFO-]:FormatSdcardTask[327]:/app/fdisk_T.sh success
+93 [18:17:44:984 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[774],val[ret:0;]
+Clog_000002 70c4c5580166dd15daab2edead942916e6ececf54482c1c0f6225b90163eeb88
+902 [18:19:48:304 INFO-]:print_widget[1712]:Current: PENTAX K-1 Mark II
+908 [18:19:48:338 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+910 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+1009 [18:19:49:058 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog_000002 4dc5e4ebc14b694dede10eac8ed08cb199f1e1d17eba19789b6a07763f9812b0
+467 [18:20:37:188 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+474 [18:20:37:690 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[775],val[status:1;totalspace:243992;freespace:243918;usespace:73;]
+Post-boot kernel
+FAT-fs (mmcblk0p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+Synthetic solve
+{"solved":true,"ra_deg":83.796404,"dec_deg":-5.204324,"roll_deg":-179.8379,"image_pa_deg":180.181532,"image_pa_convention":"FITS+Y east-of-north","pixscale_arcsec":25.744862,"field_w_deg":6.8653,"field_h_deg":4.5769,"parity":"flipped","cd":[-0.00715088829,-2.26591882e-05,1.78024675e-05,-0.00715175669],"index":"/app/sd/astrometry/index-4110.fits","logodds":704.574,"nmatch":243,"nfield":243,"solve_seconds":1.547}

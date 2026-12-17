@@ -1,0 +1,38 @@
+Snapshot SHA256 d4439f77460e43c0316997fae8aea0425bb45f29a66514ce8c5bc0db8c4d9dfe
+FAT1 and FAT2 nonzero slots including reserved 4751 3
+Differing slots 4748
+Highest allocated cluster 4750 end byte exclusive 202735616 copied bytes 217317376
+fsck.fat 4.2 (2021-01-31)
+Checking we can access the last sector of the filesystem
+There are differences between boot sector and its backup.
+This is mostly harmless. Differences: (offset:original/backup)
+  65:01/00
+  Not automatically fixing this.
+Boot sector contents:
+System ID "mkdosfs"
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+     16384 bytes per cluster
+         6 reserved sectors
+First FAT starts at byte 3072 (sector 6)
+         2 FATs, 32 bit entries
+  62462464 bytes per FAT (= 121997 sectors)
+Root directory start at cluster 2 (arbitrary size)
+Data area starts at byte 124928000 (sector 244000)
+  15615543 data clusters (255845056512 bytes)
+16 sectors/track, 4 heads
+         0 hidden sectors
+ 499941376 sectors total
+FATs differ but appear to be intact.
+  Using first FAT.
+Label '' stored in boot sector is not valid.
+  Auto-removing label from boot sector.
+Checking for unused clusters.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+ Automatically removing dirty bit.
+Checking free cluster summary.
+
+Leaving filesystem unchanged.
+partial-snapshot.img: 756 files, 4749/15615543 clusters
+
+fsck.fat -vn exit 1
