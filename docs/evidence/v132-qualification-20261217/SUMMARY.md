@@ -41,6 +41,25 @@ This is distinct from the AF 0xa004 failure (WBS-04.5, which is
 CODE_COMPLETE_UNVERIFIED pending physical lens observation): EV/ISO is a
 readback/verification gap on an otherwise-healthy session.
 
+### Root cause probed directly (canary-probe Polaris client, 9090)
+
+Two distinct behaviours, filed as #414:
+1. **ISO writes (258) refused ret:-2 for every value** — iso:100/200/400/
+   800/1600 all return `iso:<v>;ret:-2` (echoes value, rejects it). EV
+   writes (260) ack cleanly: `ev:0;ret:0`. The ISO ret:-2 is the
+   actionable camera/driver defect.
+2. **On-demand bare reads of 258/260/261 all return `-100ret:-2`** — the
+   camera refuses a standalone read query and only reports values inside
+   the periodic settings snapshot (778/775/286 burst). The -100 is a
+   sentinel. This is why the harness's `read_control()` poll can never
+   confirm EV/ISO: bare reads always return -100/ret:-2, so
+   `readback == str(value)` never matches → "not-applied" after 29
+   attempts even though the EV write acked ret:0 with the value echoed.
+
+So WBS-04.4's FAIL is partly a harness readback-path limitation (bare
+reads refused) and partly a real ISO write refusal. Shutter "applied"
+only because it uses `shutter_options()` (a different working path).
+
 ## Cross-reference
 
 - Capture lifecycle (WBS-04.6) produced SP_0041.dng + .jpg with states
