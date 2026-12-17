@@ -1,0 +1,49 @@
+# capture trace label=v132-timed
+wall_start=04:41:50 total_ms=10755.1 request=state:1;bulb:0;c:-1;
+shutter=unchanged
+
+== control-socket timeline (what the app saw) ==
+        4.4 ms  code 264  state:1
+     4008.0 ms  code 264  state:4;
+    10730.8 ms  code 773  type:1;path:/app/sd/normal/SP_0040.dng;size:40825020;cTime:2026-12-17 04:42:02;duration:0;
+    10752.9 ms  code 773  type:1;path:/app/sd/normal/SP_0040.jpg;size:338850;cTime:2026-12-17 04:42:02;duration:0;
+    10755.1 ms  code 264  state:0;
+
+== device log slices ==
+
+----- /app/Clog.txt (+10043 bytes, 0 redaction(s)) -----
+[04:41:52:157 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0040.jpg;c:-1]
+[04:41:52:158 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:1;/app/sd/normal/SP_0040.jpg]
+[04:41:52:304 INFO-]:capture_image[3092]:---- will CAPTURE_IMAGE  
+[pentax] capture=1 boundary=camlib-enter transfer=0 recovery=1 output_pending=0
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+[stage2] extra-capture count=1 primary delivered but 1 companion(s) of the same exposure were NOT requested by any consumer -- pgphoto never calls gp_camera_get_extra_capture_files (issue #362)
+[stage2] extra-capture[0] folder=/ name=K1II8905.DNG
+[04:41:56:156 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8905.JPG]
+[04:42:02:262 INFO-]:capture_image[3164]:----capture end   -9989 ms
+[04:42:02:544 INFO-]:capture_image[3171]:----get file to buffer   -281 ms
+[04:42:02:545 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:2;/app/sd/normal/SP_0040.jpg]
+[04:42:02:885 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0040.dng  ;ret 0 
+[04:42:02:885 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0040.dng]
+[04:42:02:907 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0040.jpg  ;ret 0 
+[04:42:02:907 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0040.jpg]
+[04:42:02:909 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:5; ]
+
+----- /app/Mlog.txt (+8267 bytes, 0 redaction(s)) -----
+[04:41:52:154 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+[04:41:52:156 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0040.jpg;c:-1]
+[04:41:52:158 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0040.jpg]
+[04:41:52:158 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+[04:41:56:157 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:4;K1II8905.JPG]
+[04:41:56:157 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:4;]
+[04:41:56:769 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+[04:42:02:545 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:2;/app/sd/normal/SP_0040.jpg]
+[04:42:02:885 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0040.dng]
+[04:42:02:886 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0040.dng;size:40825020;cTime:2026-12-17 04:42:02;duration:0;]
+[04:42:02:908 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0040.jpg]
+[04:42:02:908 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0040.jpg;size:338850;cTime:2026-12-17 04:42:02;duration:0;]
+[04:42:02:909 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:5; ]
+[04:42:02:909 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:0;]
