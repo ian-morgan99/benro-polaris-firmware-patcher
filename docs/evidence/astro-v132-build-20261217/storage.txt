@@ -1,0 +1,92 @@
+Directory and allocation snapshot from a mounted volume
+size mismatch /wifi-watch.log 3904023 first 10245 chain 42 capacity 688128 size 688457 difference 329
+size mismatch /polaris-astro/camera-roll.log 6733462 first 80682 chain 26 capacity 425984 size 436412 difference 10428
+size mismatch /polaris-astro/camera-death-20261202-181529.log 6733511 first 28739 chain 0 capacity 0 size 57121 difference 57121
+size mismatch /system/log/Mlog_000067.log 3908648 first 93561 chain 250 capacity 4096000 size 4109591 difference 13591
+size mismatch /system/log/Mlog_000048.log 3908672 first 66205 chain 272 capacity 4456448 size 4466083 difference 9635
+size mismatch /system/log/Mlog_000059.log 3908804 first 80602 chain 24 capacity 393216 size 405119 difference 11903
+directories 16 clusters 19 files 864 file clusters 18441
+orphan clusters 593
+
+Original sparse metadata copy, filesystem check only
+fsck.fat 4.2 (2021-01-31)
+Checking we can access the last sector of the filesystem
+There are differences between boot sector and its backup.
+This is mostly harmless. Differences: (offset:original/backup)
+  65:01/00
+  Not automatically fixing this.
+Boot sector contents:
+System ID "mkdosfs"
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+     16384 bytes per cluster
+         6 reserved sectors
+First FAT starts at byte 3072 (sector 6)
+         2 FATs, 32 bit entries
+  62462464 bytes per FAT (= 121997 sectors)
+Root directory start at cluster 2 (arbitrary size)
+Data area starts at byte 124928000 (sector 244000)
+  15615543 data clusters (255845056512 bytes)
+16 sectors/track, 4 heads
+         0 hidden sectors
+ 499941376 sectors total
+FATs differ but appear to be intact.
+  Using first FAT.
+/wifi-watch.log
+  File size is 688457 bytes, cluster chain length is 688128 bytes.
+  Truncating file to 688128 bytes.
+/system/log/Mlog_000067.log
+  File size is 4109591 bytes, cluster chain length is 4096000 bytes.
+  Truncating file to 4096000 bytes.
+/system/log/Mlog_000048.log
+  File size is 4466083 bytes, cluster chain length is 4456448 bytes.
+  Truncating file to 4456448 bytes.
+/system/log/Mlog_000059.log
+  File size is 405119 bytes, cluster chain length is 393216 bytes.
+  Truncating file to 393216 bytes.
+/polaris-astro/camera-roll.log
+  File size is 436412 bytes, cluster chain length is 425984 bytes.
+  Truncating file to 425984 bytes.
+/polaris-astro/camera-death-20261202-181529.log
+  Contains a free cluster (28739). Assuming EOF.
+/polaris-astro/camera-death-20261202-181529.log
+  File size is 57121 bytes, cluster chain length is 0 bytes.
+  Truncating file to 0 bytes.
+Label '' stored in boot sector is not valid.
+  Auto-removing label from boot sector.
+Checking for unused clusters.
+Reclaimed 593 unused clusters (9715712 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+ Automatically removing dirty bit.
+Checking free cluster summary.
+Free cluster summary wrong (15596490 vs. really 15597083)
+  Auto-correcting.
+
+Leaving filesystem unchanged.
+metadata-only.img: 879 files, 18460/15615543 clusters
+
+Disposable metadata copy after simulated repair
+fsck.fat 4.2 (2021-01-31)
+Checking we can access the last sector of the filesystem
+There are differences between boot sector and its backup.
+This is mostly harmless. Differences: (offset:original/backup)
+  65:00/01
+  Not automatically fixing this.
+Boot sector contents:
+System ID "mkdosfs"
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+     16384 bytes per cluster
+         6 reserved sectors
+First FAT starts at byte 3072 (sector 6)
+         2 FATs, 32 bit entries
+  62462464 bytes per FAT (= 121997 sectors)
+Root directory start at cluster 2 (arbitrary size)
+Data area starts at byte 124928000 (sector 244000)
+  15615543 data clusters (255845056512 bytes)
+16 sectors/track, 4 heads
+         0 hidden sectors
+ 499941376 sectors total
+Checking for unused clusters.
+Checking free cluster summary.
+repair-simulation.img: 882 files, 19053/15615543 clusters

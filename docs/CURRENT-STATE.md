@@ -1,5 +1,15 @@
 # Current repository state
 
+**17 December 2026 · v132 archived and verified, installation on hold.**
+The head remains on v131. Five Polaris SD logs failed readback and the
+two FATs disagree. The recovery test used a PC copy of the metadata only.
+The physical card needs offline repair. The missing v131 installation
+receipt remains a separate requirement. The K-1 II stream took 14.47 s
+to deliver a first frame. Ten concurrent snapshot settings replies came
+from cache, compared with zero of 45 idle replies. The PC K-3 III retained
+all five settings with live view off. The iPad disconnect is still open.
+[Paired results, recovery details and v132 checks](evidence/astro-v132-build-20261217/SUMMARY.md)
+
 **16 December 2026 evening · K-1 II on v131** — A verified remote reboot
 stopped the repeated restarts during observation. Opening live view still took
 over 13 seconds twice and delivered only headers on a 12-second attempt.

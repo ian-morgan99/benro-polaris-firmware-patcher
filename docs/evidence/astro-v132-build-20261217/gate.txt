@@ -1,0 +1,112 @@
+As built at e1229cb
+=== Polaris pre-release gate (2026-12-17T02:11:40Z) ===
+PASS: container deterministic harness (39 passed)
+PASS: python regression suite (1315 passed)
+PASS: python test-list drift guard (117 suites, all listed)
+PASS: agent host check: scripts/check-agent-sandbox.py (VERDICT=SANDBOX_OK sandbox=enabled prerequisites=present)
+PASS: agent host check: scripts/check-agent-host-config.py (VERDICT=CONFIG_OK pins=present settings=~/.config/Code - Insiders/User/settings.json,~/.config/VSCodium/User/settings.json,.vscode/settings.json)
+PASS: code-780 version patch (exact copy, memset length preserved)
+PASS: pgphoto machine-code patch: test_polaris_bulb_dispatch_patch
+PASS: pgphoto machine-code patch: test_polaris_bulb_poll_budget_patch
+PASS: pgphoto machine-code patch: test_polaris_cancel_writer_patch
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_launch_lock
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_restart_lock
+PASS: camera USB supervisor behaviour (restart/absence/quarantine)
+PASS: stage2 init-trace one-shot logic (#297)
+PASS: pentax capture wedge reproduced offline (#175 dead end)
+PASS: test_stage2_preview_gate (preview/LV state machine, #147/#124)
+PASS: test_stage2_init_nullcall (preview/LV state machine, #147/#124)
+PASS: no stray bare command lines in tracked shell scripts
+PASS: FwPkt structural validation (out/astro-v132-build-20261217/FwPkt)
+PASS: firmwareInfo manifest gate (stock manifest vs out/astro-v132-build-20261217/FwPkt)
+PASS: install manifest present and current (zip sha256 matches out/astro-v132-build-20261217)
+PASS: shipped-artifact differential (4 shipped files changed vs previous candidate)
+PASS: polestar_app original Bulb branch intact in repacked appfs
+PASS: pgphoto timed Bulb dispatch present in repacked appfs
+INFO: no --device-libs given; using the built-in allowlist derived from a captured loader trace. Capture `ls -1 /app/lib` on the target for an authoritative reading.
+PASS: shipped .so dependencies and version pins
+PASS: shipped camlib serves K-1 II and K-3 III
+PASS: provenance registry hash check (24 artifact(s) verified against the registry)
+PASS: rig tooling self-test (wait-for-rig.py argv well-formed)
+PASS: rig tooling self-test (capture-shutter-list.py argv well-formed)
+PASS: credential guard (CREDENTIAL GUARD: PASS (1633 tracked files clean))
+PASS: libgphoto2 capture contract (timed Bulb fallback reaches the capture)
+PASS: libgphoto2 AF fix #359 (autofocusdrive exposed on old-focus bodies)
+PASS: libgphoto2 config-name fix #369/#389 (config-name fix #369/#389 present and correct (11/11 truth-table rows pass, 11 wired call sites))
+PASS: libgphoto2 StoreFull reporting #405 (pentax_report_storage_info present and wired on both AF and capture paths)
+PASS: libgphoto2 compile + unit tests (Ok:34 Fail:0, capture path present)
+PASS: device-install verifier present and read-only (self-test ok: 5 ssh_run call sites, all read-only (cat, sha256sum, sed))
+PASS: Bulb cancellation-return diagnostic (cancellation survives cleanup and publication; a failed stop still outranks it)
+SKIP: ARM emulation of Stage-2 (no harness src given (--harness-src or POLARIS_HARNESS_SRC)) (prerequisite unavailable)
+=== Pre-release gate summary: 36 passed, 0 failed, 1 skipped ===
+Skipped: ARM emulation of Stage-2 (no harness src given (--harness-src or POLARIS_HARNESS_SRC))
+GATE: GREEN (skips, if any, are prerequisite gaps — record them in the release evidence).
+
+Focused Astro run
+...............................................................ss.s..... [ 85%]
+............                                                             [100%]
+81 passed, 3 skipped in 2.24s
+
+Follow-up with ARM harness and workstation-only changes
+=== Polaris pre-release gate (2026-12-17T02:25:53Z) ===
+PASS: container deterministic harness (39 passed)
+PASS: python regression suite (1320 passed)
+PASS: python test-list drift guard (118 suites, all listed)
+PASS: agent host check: scripts/check-agent-sandbox.py (VERDICT=SANDBOX_OK sandbox=enabled prerequisites=present)
+PASS: agent host check: scripts/check-agent-host-config.py (VERDICT=CONFIG_OK pins=present settings=~/.config/Code - Insiders/User/settings.json,~/.config/VSCodium/User/settings.json,.vscode/settings.json)
+PASS: code-780 version patch (exact copy, memset length preserved)
+PASS: pgphoto machine-code patch: test_polaris_bulb_dispatch_patch
+PASS: pgphoto machine-code patch: test_polaris_bulb_poll_budget_patch
+PASS: pgphoto machine-code patch: test_polaris_cancel_writer_patch
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_launch_lock
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_restart_lock
+PASS: camera USB supervisor behaviour (restart/absence/quarantine)
+PASS: stage2 init-trace one-shot logic (#297)
+PASS: pentax capture wedge reproduced offline (#175 dead end)
+PASS: test_stage2_preview_gate (preview/LV state machine, #147/#124)
+PASS: test_stage2_init_nullcall (preview/LV state machine, #147/#124)
+PASS: no stray bare command lines in tracked shell scripts
+PASS: FwPkt structural validation (out/astro-v132-build-20261217/FwPkt)
+PASS: firmwareInfo manifest gate (stock manifest vs out/astro-v132-build-20261217/FwPkt)
+PASS: install manifest present and current (zip sha256 matches out/astro-v132-build-20261217)
+PASS: shipped-artifact differential (4 shipped files changed vs previous candidate)
+PASS: polestar_app original Bulb branch intact in repacked appfs
+PASS: pgphoto timed Bulb dispatch present in repacked appfs
+INFO: no --device-libs given; using the built-in allowlist derived from a captured loader trace. Capture `ls -1 /app/lib` on the target for an authoritative reading.
+PASS: shipped .so dependencies and version pins
+PASS: shipped camlib serves K-1 II and K-3 III
+PASS: provenance registry hash check (24 artifact(s) verified against the registry)
+PASS: rig tooling self-test (wait-for-rig.py argv well-formed)
+PASS: rig tooling self-test (capture-shutter-list.py argv well-formed)
+PASS: credential guard (CREDENTIAL GUARD: PASS (1633 tracked files clean))
+PASS: libgphoto2 capture contract (timed Bulb fallback reaches the capture)
+PASS: libgphoto2 AF fix #359 (autofocusdrive exposed on old-focus bodies)
+PASS: libgphoto2 config-name fix #369/#389 (config-name fix #369/#389 present and correct (11/11 truth-table rows pass, 11 wired call sites))
+PASS: libgphoto2 StoreFull reporting #405 (pentax_report_storage_info present and wired on both AF and capture paths)
+PASS: libgphoto2 compile + unit tests (Ok:34 Fail:0, capture path present)
+PASS: device-install verifier present and read-only (self-test ok: 5 ssh_run call sites, all read-only (cat, sha256sum, sed))
+PASS: Bulb cancellation-return diagnostic (cancellation survives cleanup and publication; a failed stop still outranks it)
+PASS: ARM emulation of Stage-2 (loads, relocates and executes the candidate binary; see /tmp/prerelease-arm-emulation.json)
+=== Pre-release gate summary: 37 passed, 0 failed, 0 skipped ===
+GATE: GREEN (skips, if any, are prerequisite gaps — record them in the release evidence).
+
+Focused diagnostic and publication tests
+.....................................                                    [100%]
+37 passed in 0.47s
+
+Separate ARM check
+binary sha256      : fcce947ff5525629 (matches install-manifest.json)
+entry address      : 0x15ed8
+loader result      : pass
+instructions       : 100000 of 100000 budget
+relocations        : 265 resolved / 0 unresolved
+stub calls         : 0
+NOTE: this proves load, relocation and bounded execution only. It does NOT qualify the candidate.
+      Not covered by this check:
+        - shutter closure (gp_camera_exit/gp_port_close is libgphoto2 teardown, not the Bulb stop; stopCaptureImageForMessage is that path)
+        - PTP protocol and physical camera behaviour (not a Pentax/PTP emulator)
+        - on-boot firmware upgrade watcher (SP_UpgradeCheckFw) and reboot behaviour
+        - appfs/rootfs image contents and UBIFS layout
+        - Wi-Fi/AP behaviour, auto-join, and the 60s wifi-auto-off timer
+        - astro kit install, boot hook, and plate solver
+      Supervised physical K-1 II / K-3 III testing remains required.

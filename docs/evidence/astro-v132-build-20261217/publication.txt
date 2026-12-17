@@ -1,0 +1,106 @@
+====================================================================
+Release gates -- 6.0.0.54.132
+====================================================================
+R1 version claimed before deploy : OK (registry highest 6.0.0.54.132, last 6.0.0.54.132)
+R3 code merged to main           : OK
+R4 both archives present         : OK
+R5 shipped payload current       : OK
+
+Commits involved (for RELEASE-IDENTITY.md / README):
+  e1229cb9485b  Bound USB quarantine retries and decline the unsupported K-1 II viewfinder scan  (2026-12-16 21:49:09 +0000)
+  (build commit is contained in origin/main; origin/main is 0 commit(s) ahead -- R5 checks whether any of them ship in this packet)
+
+All gates passed.
+
+PrivateResearch main readback
+fbc14d514e3c22c06b012ed6207d8a3d9c340254	refs/heads/main
+100644 blob 5c9db98cd3012ecd7e4c7979800ccc1c109c9ed9    1982	CHANGELOG.md
+100644 blob 84c7dd3b15f857b8894aed651d704573d2f6fed4 68431846	FwPkt.zip
+100644 blob 4a31764d5e2ec31710820d189ed63da19aebb09a    3428	INSTALL.md
+100644 blob a1802c6324c8699a2060155d91c02858c20bf776   12364	README.md
+100644 blob 470435e1a8c133f2113eb8c26ff9c490e085101c    4115	RELEASE-IDENTITY.md
+100644 blob 3cf34e673598ac92e250b7cac6e0a43ab3c073ba 67076709	astro-bundle.tar.gz
+100644 blob bf82279baf416500c5dc5d9b3e90d4eada7a4eb8  144795	astro-candidate-manifest.json
+100644 blob fb9885912609e8179fe0155c388e0196388eb286     190	astro-test-transcript.txt
+100644 blob 457817c279fd529f4b0241a6c7079f72093621cc 30846680	astrometry-indexes.zip
+100644 blob bf74c652bf6b726795f220c06f89060769881a6d    1074	build-source-provenance.txt
+100644 blob 18a51091f96832293f3d329eb6d3b31e076c88c1    2339	install-manifest.json
+100644 blob 84a30787d85cd871f989341d345ad346bc2fa325     200	install-status.txt
+100644 blob e83d7869fc553650604a65b989ef93e542b87ab0 16742791	polaris-astro.zip
+100644 blob f2d13ec96292595953e94dfb65a0f9a762367e34 87009434	polaris-sd-package.zip
+100644 blob 23fde82ed2208b7736a196a202e279dcbf3037e2 1785120	polaris-wifi.zip
+100644 blob 0cf97ef4e09d0c56bcec54e333ae888041a9d976    5366	release-change-manifest.json
+100644 blob 3e32fa60d94d0f49f520b05d5aabf12b3811c218    3633	shared-camera-gate.txt
+FwPkt.zip: OK
+astro-bundle.tar.gz: OK
+polaris-sd-package.zip: OK
+astrometry-indexes.zip: OK
+polaris-astro.zip: OK
+polaris-wifi.zip: OK
+
+Downloaded archive checks
+CANDIDATE IDENTITY: PASS (deployable) out/bench-20261217-0204/astro-v132-build-20261217
+=== FwPkt manifest ===
+  FwPkt/
+  FwPkt/camera/
+  FwPkt/gimbal/
+  FwPkt/camera/appfs.ubifs                       64487424 B
+  FwPkt/camera/config                                 326 B
+  FwPkt/camera/rootfs.ubifs                      21102592 B
+  FwPkt/camera/uImage                             4188435 B
+  FwPkt/gimbal/polaris403_2.0.0.22.bin              84328 B
+  FwPkt/gimbal/polaris413_2.0.0.22.bin              84284 B
+  FwPkt/firmwareInfo                                  399 B
+  FwPkt/FwVer                                          36 B
+
+gimbal binaries: 2
+stock components cross-checked: 5
+layout: OK
+duplicates: none
+OK: FwPkt package is structurally sound.
+OK: 6 entries verified, firmwareInfo matches shipped files
+[ok  ] polaris-wifi: archive-readable -- polaris-wifi.zip: CRC ok, 14 members
+[ok  ] polaris-wifi: single-root -- single root 'polaris-wifi'
+[ok  ] polaris-wifi: no-symlinks -- no symlink members
+[ok  ] polaris-wifi: mandatory-member -- LICENCE-wifi.txt present (1791 bytes)
+[ok  ] polaris-wifi: mandatory-member -- COPYING-LGPL-2.1.txt present (26530 bytes)
+[ok  ] polaris-wifi: mandatory-member -- NOTICE-iw.txt present (849 bytes)
+[ok  ] polaris-wifi: mandatory-member -- NOTICE-wpa_supplicant.txt present (965 bytes)
+[ok  ] polaris-wifi: mandatory-member -- udhcpc.script present (4583 bytes)
+[ok  ] polaris-wifi: offer-names-versions -- names every staged upstream version
+[ok  ] polaris-wifi: executable-mode -- all scripts and ELF binaries carry an exec bit
+[ok  ] polaris-astro: archive-readable -- polaris-astro.zip: CRC ok, 701 members
+[ok  ] polaris-astro: single-root -- single root 'polaris-astro'
+[ok  ] polaris-astro: no-symlinks -- no symlink members
+[ok  ] polaris-astro: mandatory-member -- COPYING-GPL-2.txt present (18092 bytes)
+[ok  ] polaris-astro: mandatory-member -- SOURCE-OFFER.txt present (619 bytes)
+[ok  ] polaris-astro: executable-mode -- all scripts and ELF binaries carry an exec bit
+[ok  ] polaris-wifi: consumer-drift -- 3 sibling references resolve
+[ok  ] polaris-astro: consumer-drift -- 3 sibling references resolve
+[ok  ] FwPkt: extracted-tree -- camera/{uImage,rootfs.ubifs,appfs.ubifs}, FwVer, firmwareInfo present
+[ok  ] astro-bundle.tar.gz: archive-readable -- 749 members, no traversal
+[ok  ] astro-bundle.tar.gz: licence-reachability -- 3 licence text(s) plus LICENCE-astro.txt ship inside COPY-TO-SD-CARD-ROOT/polaris-astro, so a user copying the SD tree receives them with the GPL binaries (5 archive-only copies remain outside, covered by the written offer)
+
+VERDICT: ARTIFACTS_INTERNALLY_CONSISTENT  (21 checks, 0 fail, 0 unknown)
+a16ebb371528f740682e19a5df0a1673280251f72e6790db46796b15b9701d96 1982 CHANGELOG.md
+5d0c3b94027ca52bfa4b6038778a1d7b374896183471144dac66a745be369b75 68431846 FwPkt.zip
+ff580333e8e5492fc761f5c634dca9798a62e31c054e6211df753c58714a1ac1 3428 INSTALL.md
+388d686ddda33fd54c6ba8fb0a39c9bf95cfac6fa04e5c68e826dbe10979160b 12364 README.md
+3d3cec54275b6d5b691d9b1d171b54fe15285cf79aa9366c4c2ab49207f9aaac 4115 RELEASE-IDENTITY.md
+73e2350fb32fb499d6069de1df9978a8eef2538889fb827f75fecc5ec48fdc9a 67076709 astro-bundle.tar.gz
+41d64a69cc12daf1dd5d461d2bec45930ae9c337467bfd144689af1c2c66454b 144795 astro-candidate-manifest.json
+44aa932339cb9b2ef6bba6946645e2d4db25c5f691a20b6b5b73d40b97d4fe34 190 astro-test-transcript.txt
+baf688867eb2db650fbe7f86d34e6f7fe556d5f4de932e39649eb1529d41ea86 30846680 astrometry-indexes.zip
+d892aee1f70f1c8fdf9e647a1a8760170947ae6bce7ce33eeebde83a61c5773b 1074 build-source-provenance.txt
+d6f7d2cfc16557a0e58f5699ac513177f67fcf86916d7318106ba0d5e980bfba 2339 install-manifest.json
+db60b94e7e0b048007a0e887996a9f95f39e5f4fe7afdda8c5d731d2dea65440 200 install-status.txt
+5861210f55ec0b075a88fb2e8a211d858d85ca561060b4ebd8f7d59d9166017b 16742791 polaris-astro.zip
+7d20579694a7211e7d09516e71ea6ef46720bd3be1903c9075a151aed15eca7e 87009434 polaris-sd-package.zip
+992fa29590ef3ffd54aa9557b36e45debd8c44a25cb10508640f9e19719c5aeb 1785120 polaris-wifi.zip
+dbac804c14df5c046f6637819f04b48d02c63dc5114a669501e3dbf41ba44acf 5366 release-change-manifest.json
+4ff3adab9d516b9786c7ee86db0f6fc68dc62eada13b556f63631900da0f8013 3633 shared-camera-gate.txt
+combined card payload identical to the three individual archives 723
+4110-4119 indexes verified
+polaris-astro.zip 701 members match extracted tar files
+polaris-wifi.zip 14 members match extracted tar files
+astrometry-indexes.zip 12 members match extracted tar files

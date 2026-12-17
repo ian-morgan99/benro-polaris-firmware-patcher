@@ -1,0 +1,173 @@
+C67.2100 [21:30:29:286 INFO-]:updateCameraInfos[305]:----updateCameraInfos configType 0  ret 0
+C67.2102 [21:30:29:391 INFO-]:updateCameraInfos[305]:----updateCameraInfos configType 1  ret 0
+C67.2104 [21:30:29:603 INFO-]:updateCameraInfos[305]:----updateCameraInfos configType 2  ret 0
+C67.4259 [21:40:14:592 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+C67.4279 [02:13:53:755 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.4281 [02:13:53:755 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+C67.4307 [02:13:53:863 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.4348 [02:13:53:974 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.4414 [02:13:54:089 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.4447 [02:13:54:202 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.4469 [02:13:55:314 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.4497 [02:13:55:425 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.4538 [02:13:55:534 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.4604 [02:13:55:644 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.4637 [02:13:55:757 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.4659 [02:13:56:767 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.4687 [02:13:56:773 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.4728 [02:13:56:781 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.4794 [02:13:56:789 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.4827 [02:13:56:795 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.4829 [02:13:56:795 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+C67.4849 [02:14:15:448 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.4851 [02:14:15:449 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+C67.4877 [02:14:15:593 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.4918 [02:14:15:618 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.4984 [02:14:15:625 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.5017 [02:14:15:734 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.5039 [02:14:15:844 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.5067 [02:14:15:952 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.5108 [02:14:16:145 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.5174 [02:14:16:425 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.5207 [02:14:16:681 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.5229 [02:14:16:839 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.5257 [02:14:16:843 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.5298 [02:14:16:951 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.5364 [02:14:17:061 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.5397 [02:14:17:066 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.5419 [02:14:17:181 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.5447 [02:14:17:291 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.5488 [02:14:17:298 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.5554 [02:14:17:305 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.5587 [02:14:17:336 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.5609 [02:14:17:450 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.5637 [02:14:17:559 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.5678 [02:14:17:566 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.5744 [02:14:17:573 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.5777 [02:14:17:579 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.5799 [02:14:17:584 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C67.5827 [02:14:17:589 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C67.5868 [02:14:17:594 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C67.5934 [02:14:17:599 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C67.5967 [02:14:17:602 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C67.5969 [02:14:17:602 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+C67.5970 [02:14:43:113 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.5971 [02:14:44:879 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.5972 [02:14:46:308 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[265],val[-100]
+C67.5974 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=2806 stolen=0 t=02:14:47
+C67.5975 [02:14:47:355 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C67.5976 [02:14:47:355 INFO-]:getCameraConfig[734]:----getCameraConfig configType 0  ret 0
+C67.5978 [02:14:47:368 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[266],val[-100]
+C67.5980 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=3855 stolen=0 t=02:14:48
+C67.5981 [02:14:48:405 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C67.5982 [02:14:48:405 INFO-]:getCameraConfig[734]:----getCameraConfig configType 1  ret 0
+C67.5984 [02:14:48:413 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[267],val[-100]
+C67.5986 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=132 stolen=0 t=02:14:49
+C67.5987 [02:14:49:455 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 2  ret 0
+C67.5988 [02:14:49:455 INFO-]:getCameraConfig[734]:----getCameraConfig configType 2  ret 0
+C67.5990 [02:14:49:463 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[268],val[-100]
+C67.5992 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=1177 stolen=0 t=02:14:50
+C67.5993 [02:14:50:499 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C67.5994 [02:14:50:499 INFO-]:getCameraConfig[734]:----getCameraConfig configType 3  ret 0
+C67.5996 [02:14:50:584 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[275],val[-100]
+C67.5998 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=1524 stolen=0 t=02:14:50
+C67.5999 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=2299 stolen=0 t=02:14:51
+C67.6000 [02:14:51:621 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C67.6001 [02:14:51:621 INFO-]:getCameraConfig[734]:----getCameraConfig configType 7  ret 0
+C67.6003 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=2563 stolen=0 t=02:14:51
+C67.6004 [02:14:52:634 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[265],val[-100]
+C67.6006 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=3597 stolen=0 t=02:14:52
+C67.6007 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2496 depth=1 held_ms=4350 stolen=0 t=02:14:53
+C67.6008 [02:14:53:672 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C67.6009 [02:14:53:672 INFO-]:getCameraConfig[734]:----getCameraConfig configType 0  ret 0
+C67.6011 [02:14:53:674 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:1  ret:-1
+C67.6012 [02:14:53:690 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[266],val[-100]
+C67.6014 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=1053 stolen=0 t=02:14:54
+C67.6015 [02:14:54:728 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C67.6016 [02:14:54:728 INFO-]:getCameraConfig[734]:----getCameraConfig configType 1  ret 0
+C67.6018 [02:14:54:737 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[267],val[-100]
+C67.6020 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=2098 stolen=0 t=02:14:55
+C67.6021 [02:14:55:773 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 2  ret 0
+C67.6022 [02:14:55:773 INFO-]:getCameraConfig[734]:----getCameraConfig configType 2  ret 0
+C67.6024 [02:14:55:782 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[268],val[-100]
+C67.6026 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=3151 stolen=0 t=02:14:56
+C67.6027 [02:14:56:827 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C67.6028 [02:14:56:827 INFO-]:getCameraConfig[734]:----getCameraConfig configType 3  ret 0
+C67.6030 [02:14:56:831 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[2],code[275],val[-100]
+C67.6032 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1398 owner_tid=2494 depth=1 held_ms=4191 stolen=0 t=02:14:57
+C67.6033 [02:14:57:867 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C67.6034 [02:14:57:867 INFO-]:getCameraConfig[734]:----getCameraConfig configType 7  ret 0
+C67.6036 Pentax preview stage get-frame returned 0x2001 (25504 bytes, 1 attempts, 2 ms).
+C67.6037 on client close..........1
+C67.6038 [02:14:58:040 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.6039 [02:14:58:066 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.6040 on client close..........1
+C67.6041 [02:14:58:067 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.6042 [02:14:58:577 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.6043 Pentax preview stage get-frame returned 0x2001 (22607 bytes, 1 attempts, 4 ms).
+C67.6044 on client close..........1
+C67.6045 [02:15:04:683 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.6046 [02:15:04:701 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.6047 on client close..........1
+C67.6048 [02:15:04:702 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.6049 [02:15:05:213 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.6050 Pentax preview stage get-frame returned 0x2001 (24709 bytes, 1 attempts, 1 ms).
+C67.6051 on client close..........1
+C67.6052 [02:15:11:322 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.6053 [02:15:15:978 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.6054 [02:15:20:314 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+C67.6055 [02:15:34:227 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C67.6056 [02:15:36:117 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.6057 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=1552 stolen=0 t=02:15:41
+C67.6058 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=2605 stolen=0 t=02:15:42
+C67.6059 [stage2] camera admission refused: site=100540 kind=2 owner_site=102cd4 last_owner_kind=0 generation=1 camera_present=1 budget=500 tid=2494 owner_tid=2496 depth=1 held_ms=3644 stolen=0 t=02:15:43
+C67.6060 [02:15:44:327 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:1  ret:-1
+C67.6061 Pentax preview stage get-frame returned 0x2001 (24523 bytes, 1 attempts, 3 ms).
+C67.6062 Pentax preview stage get-frame returned 0x2001 (22329 bytes, 1 attempts, 2 ms).
+C67.6063 Pentax preview stage get-frame returned 0x2001 (22286 bytes, 1 attempts, 2 ms).
+C67.6064 Pentax preview stage get-frame returned 0x2001 (24707 bytes, 1 attempts, 3 ms).
+C67.6065 ----handle_sign_pipe
+C67.6066 on client close..........1
+C67.6067 [02:16:04:444 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C67.6068 [02:16:09:131 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C67.6069 [02:16:13:480 INFO-]:updateCameraViewFinder[3625]:----updateViewFinder enable:0  ret:-1
+M67.28105 [02:10:03:903 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.28106 [02:10:03:903 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.28158 [02:10:33:990 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.28159 [02:10:33:990 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:292;val:
+M67.28514 [02:13:53:582 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=52 peer] from [1] s_u32ClientNum[3]
+M67.28525 [02:13:53:642 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.28661 [02:13:57:802 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=52] s_u32ClientNum[2]
+M67.28672 [02:14:04:588 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.28674 [02:14:04:588 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.28689 [02:14:15:285 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=53 peer] from [1] s_u32ClientNum[3]
+M67.28700 [02:14:15:341 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.28965 [02:14:17:635 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=53] s_u32ClientNum[2]
+M67.28997 [02:14:34:674 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.28998 [02:14:34:674 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.29005 [02:14:39:893 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=55 peer] from [1] s_u32ClientNum[3]
+M67.29010 [02:14:39:893 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.29011 [02:14:39:896 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=55] s_u32ClientNum[2]
+M67.29024 [02:14:46:248 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=56 peer] from [1] s_u32ClientNum[3]
+M67.29035 [02:14:46:302 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.29046 [02:14:47:355 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+M67.29055 [02:14:48:405 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+M67.29059 [02:14:49:455 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+M67.29068 [02:14:50:500 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+M67.29079 [02:14:51:622 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+M67.29095 [02:14:53:672 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+M67.29104 [02:14:54:729 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+M67.29108 [02:14:55:774 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+M67.29124 [02:14:56:827 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+M67.29135 [02:14:57:867 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+M67.29142 [02:14:58:878 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=56] s_u32ClientNum[2]
+M67.29154 [02:15:04:760 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.29155 [02:15:04:760 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.29203 [02:15:34:220 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=58 peer] from [1] s_u32ClientNum[3]
+M67.29208 [02:15:34:221 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.29211 [02:15:34:973 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.29212 [02:15:34:973 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.29245 [02:15:56:236 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M67.29246 [02:15:56:236 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=58] s_u32ClientNum[2]
+M67.29264 [02:16:05:182 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M67.29265 [02:16:05:182 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]

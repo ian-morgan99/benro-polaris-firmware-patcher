@@ -34,6 +34,13 @@ MANIFEST="$BUILD/astro-candidate-manifest.json"
 [ -f "$BUILD/astro-bundle.tar.gz" ] || die "astro-bundle.tar.gz missing"
 [ -f "$BUILD/release-change-manifest.json" ] || die "release-change-manifest.json missing"
 [ -f "$BUILD/RELEASE-IDENTITY.md" ] || die "RELEASE-IDENTITY.md missing"
+# Legacy builds have neither file. A partial guide would leave readers without
+# either the recovery procedure or the known limitations.
+if [ -e "$BUILD/INSTALL.md" ] || [ -e "$BUILD/CHANGELOG.md" ]; then
+  for guide in INSTALL.md CHANGELOG.md; do
+    [ -s "$BUILD/$guide" ] && [ -f "$BUILD/$guide" ] || die "missing or empty $guide"
+  done
+fi
 case "$STATUS" in gated|published|installed-verified) ;; *) die "unsupported publication status: $STATUS";; esac
 python3 "$REPO_ROOT/scripts/verify-candidate-identity.py" "$BUILD" --require-deployable
 
@@ -172,9 +179,14 @@ SD_ROWS=""
 cp "$MANIFEST" "$PR_CHECKOUT/$DEST/"
 for file in install-manifest.json build-source-provenance.txt release-change-manifest.json \
   RELEASE-IDENTITY.md shared-camera-gate.txt astro-test-transcript.txt install-status.txt \
-  install.log install-receipt.txt; do
+  install.log install-receipt.txt INSTALL.md CHANGELOG.md; do
   [ -f "$BUILD/$file" ] && cp "$BUILD/$file" "$PR_CHECKOUT/$DEST/"
 done
+GUIDES=""
+if [ -s "$PR_CHECKOUT/$DEST/INSTALL.md" ] && [ -s "$PR_CHECKOUT/$DEST/CHANGELOG.md" ]; then
+  GUIDES="Read the [installation and recovery requirements](INSTALL.md) and [changes and test limits](CHANGELOG.md) first.
+See the [release identity](RELEASE-IDENTITY.md), [install manifest](install-manifest.json) and [gate results](shared-camera-gate.txt)."
+fi
 # A superseded build stays published -- published bytes must not change under the same
 # candidate name -- but its README must not read as installable. Without this, someone
 # landing on 6.0.0.54.102 finds working-looking Route A steps and installs a build whose
@@ -195,6 +207,8 @@ cat > "$PR_CHECKOUT/$DEST/README.md" <<EOF
 # Astro candidate $DISPLAY_FWVER — $ID
 
 $SUPERSEDED_BANNER
+$GUIDES
+
 This is a separately published Astro candidate. The FwPkt uses the shared
 camera baseline recorded in astro-candidate-manifest.json.
 

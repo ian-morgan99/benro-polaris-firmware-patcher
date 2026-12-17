@@ -1,42 +1,20 @@
 #!/usr/bin/env python3
-"""Measure whether live-view lag is a queue backlog that grows while no one watches.
+"""Measure snapshot delivery time and changing bytes on the Polaris preview endpoint.
 
-The operator reports the K-1 II preview running ~13 s behind reality on Android and
-~16 s on an older iPad, and that the lag "is not absolute" -- it grows. The head-side
-logs already show why that is plausible: preview frames are produced on demand and
-stop entirely when no client is attached (0 frames in a 60 s idle window), while
-camera_connected_to_app re-announces every ~10-20 s.
-
-This test distinguishes two very different causes, which need different fixes:
-
-  BACKLOG  -- frames accumulate while the consumer is away and are replayed in order.
-              Signature: after attaching, the first frames arrive far faster than real
-              time (a burst), then delivery settles to the camera's own rate. The lag
-              equals how long nobody watched, so it grows without bound. Fix: drop
-              stale frames at the consumer/queue boundary.
-
-  PIPELINE -- every frame is delivered close to its production time and the delay is a
-              fixed per-frame cost. Signature: inter-frame gaps stay near the camera's
-              production interval from the first frame onward. Fix: reduce per-frame
-              encode/transfer cost.
-
-Method, using only what the head already gives us:
-
-  * Clog lines carry no timestamps (#213), so frame production is attributed by byte
-    offset growth, exactly as run-qualification-round.sh does.
-  * Delivered frames are timed on the PC side against the MJPEG stream on :8080.
-  * Preview is enabled with protocol code 291 state:1 and restored to its prior state
-    afterwards; the prior state is read first with code 292, never assumed.
-
-It does not shoot, does not change any camera setting, and writes nothing on the device.
+Clog is buffered. Its visible get-frame lines are observations, not a frame
+counter for a specific wall-clock interval. Reconcile the saved session with
+Mlog before attributing a delay to the camera. For continuous MJPEG, use
+liveview-reliability.py. This probe sends no focus or shutter commands.
 """
 from __future__ import annotations
 
 import argparse
 import http.client
+import hashlib
+import math
+from contextlib import closing
 import os
 import re
-import socket
 import sys
 import time
 
@@ -83,7 +61,7 @@ def ssh(host: str, cmd: str, timeout: float = 30.0) -> str:
 def newest_clog(host: str) -> tuple[str, int]:
     txt = ssh(host, "ls -1t /app/sd/system/log/Clog_* | head -1")
     path = txt.strip().splitlines()[-1] if txt.strip() else ""
-    if not path:
+    if not re.fullmatch(r"/app/sd/system/log/Clog_\d+\.log", path):
         raise RuntimeError("no Clog_* found; refusing to report a zero as 'no frames'")
     size = ssh(host, f"stat -c %s '{path}'").strip()
     if not size.isdigit():
@@ -92,13 +70,17 @@ def newest_clog(host: str) -> tuple[str, int]:
 
 
 def frames_since(host: str, path: str, offset: int) -> tuple[int, int]:
-    """Count get-frame lines appended after a byte offset (#213 method)."""
-    out = ssh(host, f"dd if='{path}' bs=1 skip={offset} 2>/dev/null "
+    """Count visible markers only. Freeze the end before reading a growing log."""
+    current, new_size = newest_clog(host)
+    if current != path or new_size < offset:
+        raise RuntimeError("Clog rotated or truncated during snapshot measurement")
+    if new_size == offset:
+        return 0, offset
+    out = ssh(host, f"dd if='{path}' bs=1 skip={offset} count={new_size - offset} 2>/dev/null "
                     f"| grep -ac 'get-frame returned'")
     n = out.strip().splitlines()[-1] if out.strip() else ""
     if not n.isdigit():
         raise RuntimeError(f"frame count unreadable: {out!r}")
-    new_size = int(ssh(host, f"stat -c %s '{path}'").strip())
     return int(n), new_size
 
 
@@ -137,6 +119,10 @@ def main() -> int:
     ap.add_argument("--no-enable", action="store_true",
                     help="measure whatever preview state already exists; change nothing")
     args = ap.parse_args()
+    if not math.isfinite(args.idle_seconds) or args.idle_seconds < 0:
+        ap.error("--idle-seconds must be finite and nonnegative")
+    if not math.isfinite(args.watch_seconds) or args.watch_seconds <= 0:
+        ap.error("--watch-seconds must be finite and positive")
 
     print(f"# liveview-lag-probe {stamp()} host={args.host} idle={args.idle_seconds}s "
           f"watch={args.watch_seconds}s")
@@ -146,107 +132,80 @@ def main() -> int:
     # that never happened.
     before = preview_state(args.host, args.port, args.bind)
     print(f"{stamp()} preview_state_before={before}")
-    if before is None and not args.no_enable:
-        print("ABORT: could not read the current preview state; refusing to change it blind")
+    change = not args.no_enable and before != 1
+    if change and before != 0:
+        print("ABORT: unreadable or unknown preview state")
         return 2
-
-    if not args.no_enable and before != 1:
-        if not set_preview(args.host, args.port, args.bind, 1):
-            print("ABORT: enabling preview (291 state:1) was not acknowledged")
+    try:
+        if change and not set_preview(args.host, args.port, args.bind, 1):
+            print("ABORT: enabling preview was not acknowledged")
             return 2
-        print(f"{stamp()} enabled preview for measurement")
+        return measure(args)
+    finally:
+        if change:
+            ok = set_preview(args.host, args.port, args.bind, before)
+            after = preview_state(args.host, args.port, args.bind)
+            print(f"{stamp()} preview_restored requested={before} acked={ok} now={after}")
+            if after != before:
+                raise RuntimeError("preview restoration unverified")
 
+
+def measure(args) -> int:
     clog, offset = newest_clog(args.ssh_host)
     print(f"{stamp()} clog={clog} offset={offset}")
-
-    # Phase 1: preview running, nobody watching. If frames are produced anyway they
-    # are the backlog candidates.
-    print(f"{stamp()} idle window start (no consumer)")
-    time.sleep(args.idle_seconds)
-    idle_frames, offset = frames_since(args.ssh_host, clog, offset)
-    print(f"{stamp()} idle window end: frames_produced={idle_frames} "
-          f"fps_produced={idle_frames / args.idle_seconds:.2f}")
-
-    # Phase 2: poll the snapshot endpoint and time every fetch, recording whether the
-    # bytes actually change. Two signatures separate here:
-    #   slow fetch, changing bytes  -> per-frame pipeline cost
-    #   fast fetch, identical bytes -> the consumer is being handed a stale frame, i.e.
-    #                                  a queue that is not advancing
-    # GET / on :8080 answers 501 Not Implemented; /?action=snapshot is the path that
-    # returns 200 on this build (verified by probing five candidate paths).
-    import hashlib
+    if args.idle_seconds:
+        time.sleep(args.idle_seconds)
+        visible, offset = frames_since(args.ssh_host, clog, offset)
+        print(f"{stamp()} idle_clog_get_frame_lines_visible={visible}")
 
     fetch_ms: list[float] = []
     changed = same = errors = 0
-    prev_digest: bytes | None = None
-    try:
-        deadline = time.monotonic() + args.watch_seconds
-        while time.monotonic() < deadline:
-            t0 = time.monotonic()
-            try:
-                conn = http.client.HTTPConnection(args.host, args.stream_port, timeout=25)
+    prev_digest = None
+    deadline = time.monotonic() + args.watch_seconds
+    while (remaining := deadline - time.monotonic()) > 0:
+        t0 = time.monotonic()
+        try:
+            with closing(http.client.HTTPConnection(
+                    args.host, args.stream_port, timeout=min(25, remaining))) as conn:
                 conn.request("GET", "/?action=snapshot")
                 resp = conn.getresponse()
                 body = resp.read()
-                conn.close()
-            except Exception as exc:
-                errors += 1
-                print(f"  fetch error: {type(exc).__name__}: {exc}")
-                time.sleep(0.5)
-                continue
-            dt = time.monotonic() - t0
-            if resp.status != 200 or not body:
-                errors += 1
-                print(f"  fetch status={resp.status} bytes={len(body)}")
-                time.sleep(0.5)
-                continue
-            fetch_ms.append(dt * 1000.0)
-            digest = hashlib.sha256(body).digest()
-            if prev_digest is None:
-                pass
-            elif digest == prev_digest:
+        except (http.client.HTTPException, OSError) as exc:
+            print(f"{stamp()} fetch error={exc!r} elapsed_ms={(time.monotonic() - t0)*1000:.0f}")
+            errors += 1
+            time.sleep(0.5)
+            continue
+        ms = (time.monotonic() - t0) * 1000
+        framed = body.startswith(b"\xff\xd8") and body.endswith(b"\xff\xd9")
+        print(f"{stamp()} fetch status={resp.status} bytes={len(body)} "
+              f"jpeg_markers={framed} elapsed_ms={ms:.0f}")
+        if resp.status != 200 or not framed:
+            errors += 1
+            time.sleep(0.5)
+            continue
+        fetch_ms.append(ms)
+        digest = hashlib.sha256(body).digest()
+        if prev_digest is not None:
+            if digest == prev_digest:
                 same += 1
             else:
                 changed += 1
-            prev_digest = digest
-        print(f"{stamp()} watch window: fetches={len(fetch_ms)} bytes_changed={changed} "
-              f"bytes_identical={same} errors={errors}")
-    except Exception as exc:
-        print(f"CONSUMER ERROR: {type(exc).__name__}: {exc}")
+        prev_digest = digest
 
-    produced, _ = frames_since(args.ssh_host, clog, offset)
-    print(f"{stamp()} frames_produced_by_camera_during_watch={produced}")
-
-    if len(fetch_ms) >= 5:
-        head = fetch_ms[:5]
-        tail = fetch_ms[-10:]
-        mean_all = sum(fetch_ms) / len(fetch_ms)
-        print(f"first_fetches_ms={[round(x) for x in head]}")
-        print(f"last_fetches_ms={[round(x) for x in tail]}")
-        print(f"mean_fetch_ms={mean_all:.0f} max_fetch_ms={max(fetch_ms):.0f}")
-        stale_frac = same / max(1, changed + same)
-        print(f"stale_fraction={stale_frac:.2f}")
-        if mean_all > 5000:
-            print("VERDICT: PIPELINE -- every fetch is slow on its own; the delay is a "
-                  "per-frame cost, not a queue")
-        elif stale_frac > 0.5 and mean_all < 1000:
-            print("VERDICT: STALE-FRAME -- fetches are fast but return identical bytes more "
-                  "than half the time; the consumer is handed frames that are not advancing")
-        elif produced == 0:
-            print("VERDICT: NO-PRODUCTION -- the camera produced no frames at all while a "
-                  "consumer was attached; preview is not running despite state:1")
-        else:
-            print("VERDICT: INCONCLUSIVE -- fetch timing and freshness do not match either "
-                  "model cleanly")
-    else:
-        print(f"VERDICT: OUTCOME UNKNOWN -- only {len(fetch_ms)} successful fetches; "
-              "cannot distinguish stale from slow")
-
-    if not args.no_enable and before != 1:
-        ok = set_preview(args.host, args.port, args.bind, before)
-        after = preview_state(args.host, args.port, args.bind)
-        print(f"{stamp()} preview_restored requested={before} acked={ok} now={after}")
-
+    visible, _ = frames_since(args.ssh_host, clog, offset)
+    print(f"{stamp()} watch window: fetches={len(fetch_ms)} bytes_changed={changed} "
+          f"bytes_identical={same} errors={errors} clog_get_frame_lines_visible={visible}")
+    if not visible:
+        print("Clog coverage unknown. Recheck the saved session after the log flush.")
+    if fetch_ms:
+        print(f"mean_fetch_ms={sum(fetch_ms)/len(fetch_ms):.0f} max_fetch_ms={max(fetch_ms):.0f}")
+    if errors:
+        print("VERDICT: snapshot delivery errors")
+        return 1
+    if len(fetch_ms) < 5:
+        print("VERDICT: too few successful snapshots for a timing comparison")
+        return 2
+    print(f"identical_fraction={same / (changed + same):.2f}")
     return 0
 
 

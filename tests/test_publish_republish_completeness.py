@@ -80,6 +80,29 @@ def _run(tmp_path: Path, preamble: str, block: str):
     return subprocess.run(["bash", str(script)], capture_output=True, text=True)
 
 
+def test_reviewed_guides_are_published_and_linked_together(tmp_path):
+    build = tmp_path / "build"
+    build.mkdir()
+    dest = tmp_path / DEST
+    dest.mkdir(parents=True)
+    env = f'BUILD="{build}"\nPR_CHECKOUT="{tmp_path}"\nDEST="{DEST}"'
+    validate = _region('if [ -e "$BUILD/INSTALL.md"', "fi")
+    publish = _region("for file in install-manifest.json", "# A superseded build")
+    block = validate + "\n" + publish + '\ncat <<EOF\n$GUIDES\nEOF'
+    assert _run(tmp_path, env, block).stdout.strip() == ""
+    (build / "INSTALL.md").write_text("recovery")
+    assert _run(tmp_path, env, block).returncode != 0
+    (build / "CHANGELOG.md").touch()
+    assert _run(tmp_path, env, block).returncode != 0
+    (build / "CHANGELOG.md").write_text("observations")
+    result = _run(tmp_path, env, block)
+    assert result.returncode == 0, result.stderr
+    for name in ("INSTALL.md", "CHANGELOG.md"):
+        assert (dest / name).read_bytes() == (build / name).read_bytes()
+        assert f"]({name})" in result.stdout
+    assert "$GUIDES" in _heredoc_body('cat > "$PR_CHECKOUT/$DEST/README.md"')
+
+
 def _bundle_block(tmp_path: Path, existing: bool, build_bytes: bytes,
                   published_bytes):
     """Stage a build tree and publication, then run the real bundle-copy block."""

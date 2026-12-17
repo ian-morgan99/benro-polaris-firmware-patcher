@@ -1,0 +1,266 @@
+verified.txt
+1 candidate : astro-v131-build-20261215
+2 manifest  : out/astro-v131-build-20261215/install-manifest.json
+3 device    : root@<head>
+4 /app/FwVer: FwVer:6.0.0.54.131;date:2026.12.15;
+5 expected  : FwVer:6.0.0.54.131;date:2026.12.15;
+6   OK       /app/FwVer (3c5ec9986407...)
+7   OK       /app/bin/polestar_app (a5e58ffd7667...)
+8   OK       /app/lib/stage2/pgphoto.stage2ondisk (fcce947ff552...)
+9   OK       /app/lib/stage2/libpolaris_stage2.so (dc628b3bc1ce...)
+10   OK       /app/lib/stage2/libgphoto2.so.6 (d46216dfc7ab...)
+11   OK       /app/lib/stage2/libgphoto2_port.so.12 (7ed60624da85...)
+12   OK       /app/lib/stage2/libgphoto2/2.5.34/ptp2.so (55d0d3badd8b...)
+13   OK       /app/lib/stage2/libgphoto2/2.5.34/pentax.so (9a5c211b2ffa...)
+14   OK       /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so (421c50cc47ce...)
+15   OK       /app/lib/stage2/camera_usb_supervisor.sh (65ce4e29998a...)
+16   OK       /app/openpolaris-libgphoto2-provenance.txt (ad6bfd0f1959...)
+17   OK       /app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so (c60fc14ed14c...)
+18 on-device build_id: astro-v131-build-20261215
+19   OK       /app/lib/libgphoto2/2.5.27.1/ptp2.so (55d0d3badd8b...) -- shadow copy identical to manifest
+20
+21 VERDICT: verified -- FwVer matches and all 13 mandatory digests match
+
+first-head.txt
+1 FwVer:6.0.0.54.131;date:2026.12.15;
+2 /app/bin/pgphoto
+3 /app/bin/polestar_app
+4 16545.34 29612.93
+5 Thu Dec 17 02:05:31 UTC 2026
+6 1379
+7 /sys/bus/usb/devices/1-1.2
+8 0183
+9 3
+10 PENTAX K-1 Mark II
+
+status.txt
+1 FwVer:6.0.0.54.131;date:2026.12.15;
+2 /app/bin/pgphoto
+3 /app/bin/polestar_app
+4 p=1379
+5 Thu Dec 17 02:14:19 UTC 2026
+6 17073.09 30546.25
+7 LD_LIBRARY_PATH=/app/lib/stage2:/app/lib
+8 IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2
+9 CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34
+10 b57ac000-b58b7000 r-xp 00000000 00:0e 345        /app/lib/libgphoto2/2.5.27.1/ptp2.so
+12 b58c6000-b58c7000 r-xp 0010a000 00:0e 345        /app/lib/libgphoto2/2.5.27.1/ptp2.so
+14 b6137000-b613f000 r-xp 00000000 00:0e 285        /app/lib/libgphoto2_port/0.12.0/usb1.so
+16 b614e000-b614f000 r-xp 00007000 00:0e 285        /app/lib/libgphoto2_port/0.12.0/usb1.so
+18 b69b1000-b69e0000 r-xp 00000000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+20 b69f0000-b69f1000 r-xp 0002f000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+22 b6f90000-b6f9b000 r-xp 00000000 00:0e 313        /app/lib/stage2/libpolaris_stage2.so
+24 b6fab000-b6fac000 r-xp 0000b000 00:0e 313        /app/lib/stage2/libpolaris_stage2.so
+
+usb.txt
+1 FwVer:6.0.0.54.131;date:2026.12.15;
+2 /app/bin/pgphoto
+3 /app/bin/polestar_app
+4 Thu Dec 17 02:14:58 UTC 2026
+5 7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+6 7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6
+7 18848f0a09841f83fabf296cb52f7173  /app/lib/libgphoto2_port/0.12.0/usb1.so
+8 18848f0a09841f83fabf296cb52f7173  /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so
+9 506ae33f57f36cdb187523d9b32d5f60  /app/bin/pgphoto
+30      19 FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 3904023)
+31    1345 FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+
+final-head.txt
+1 FwVer:6.0.0.54.131;date:2026.12.15;
+2 /app/bin/pgphoto
+3 /app/bin/polestar_app
+4 Thu Dec 17 02:18:51 UTC 2026
+5 17345.21 31025.02
+6 1379
+7 -rwxr-xr-x    1 root     root        484732 Dec 17 02:16 /app/sd/system/log/Clog_000067.log
+8 -rwxr-xr-x    1 root     root       3867483 Dec 17 02:18 /app/sd/system/log/Mlog_000067.log
+9 -rwxr-xr-x    1 root     root             0 Dec 16 21:29 /app/sd/system/log/access_000067.log
+10 -rwxr-xr-x    1 root     root           141 Dec 16 21:29 /app/sd/system/log/error_000067.log
+11      17 FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 3904023)
+12    1347 FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+13 -r--r--r--    1 root     root          4096 Dec 16 21:29 /sys/bus/usb/devices/1-1.2/idProduct
+14 25fb
+15 0183
+16 3
+17 506ae33f57f36cdb187523d9b32d5f60  /app/bin/pgphoto
+
+v131-flash.log
+2 === release-fwpkt.sh 2026-12-15T17:52:29Z ===
+5 Build ID:    astro-v131-build-20261215
+6 Zip SHA-256: 57b4cc728c63c8a45298e3e163b79a267c3351023126d51a87c01ab27dcd57d3
+28 --- [3/6] Verifying firmwareInfo MD5s on-device ---
+29   OK: config (1905e2d041be62b679f7dc6c64ab9d3a)
+30   OK: uImage (5f6a0c1861a254371c4a956b57f26685)
+31   OK: rootfs (778b27bcade9ddc6ea4a7cb45254c551)
+32   OK: appfs (f394a876282358a6d3669b127105120b)
+33   OK: polaris403 (4facafa7d29c1e6c2a125b8309c9b901)
+34   OK: polaris413 (c0299d06a15f5c2fbecb9a6db76a29c5)
+35 All MD5s verified. Ready to trigger.
+36 --- [4/6] Triggering reboot (on-boot watcher will run SP_UpgradeCheckFw) ---
+56   ...still waiting (900s)
+57 WARN: device not back after 900s. Best-effort verify follows.
+58 ERROR: cannot read uptime after reboot — cannot prove the flash ran.
+
+layers-before.log
+1 camera layer report -- 2026-12-17T02:10:11Z
+10 [PASS] layer1-usb -- 25fb:0183 enumerated
+25 [PASS] layer2-pgphoto -- running as PID 1379
+26 [PASS] layer2-restart-lock -- no restart lock held
+27 [PASS] layer2-quarantine -- no quarantine lines in /app/Clog.txt
+37 [PASS] layer3-camlib -- camlib mapped: /app/lib/libgphoto2/2.5.27.1/ptp2.so
+41 [UNKNOWN] layer4-client -- no client on :8080 right now -- httpd connects on demand for the stream, so idle is indistinguishable from a broken path; attach an app and re-run
+50 [PASS] layer5-camera-state -- CameraState=0 is source-defined Idle; it is not treated as disconnected
+51 [PASS] layer5-published -- code-286 published camera identity: manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+53 PASS=7 FAIL=0 UNKNOWN=1
+
+layers-stream.log
+1 camera layer report -- 2026-12-17T02:15:38Z
+10 [PASS] layer1-usb -- 25fb:0183 enumerated
+25 [PASS] layer2-pgphoto -- running as PID 1379
+26 [PASS] layer2-restart-lock -- no restart lock held
+27 [PASS] layer2-quarantine -- no quarantine lines in /app/Clog.txt
+37 [PASS] layer3-camlib -- camlib mapped: /app/lib/libgphoto2/2.5.27.1/ptp2.so
+41 [PASS] layer4-client -- 1 established connection(s) to :8080
+50 [PASS] layer5-camera-state -- CameraState=0 is source-defined Idle; it is not treated as disconnected
+51 [PASS] layer5-published -- code-286 published camera identity: manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+53 PASS=8 FAIL=0 UNKNOWN=0
+
+config.txt
+1 Clog baseline: /app/sd/system/log/Clog_000067.log
+9 CAMERA model=pentax k-1 mark ii state=1 storage=2 photoFormat=2
+65 Clog window: 0 refusals, 0 local reads
+66 Clog does not yet cover all parameter replies. Freshness unknown.
+
+idle.json
+1 {
+2   "host": "<head>",
+3   "samples": 5,
+4   "connect_ms": 6.5,
+5   "handshake_ms": 59.1,
+6   "reads": {
+7     "iso": {
+8       "n": 5,
+9       "min_ms": 14.3,
+10       "p50_ms": 114.4,
+11       "max_ms": 136.6,
+12       "p95_ms": 136.6
+13     },
+14     "white_balance": {
+15       "n": 5,
+16       "min_ms": 3.9,
+17       "p50_ms": 108.9,
+18       "max_ms": 186.1,
+19       "p95_ms": 186.1
+20     },
+21     "ev": {
+22       "n": 5,
+23       "min_ms": 6.6,
+24       "p50_ms": 11.7,
+25       "max_ms": 265.9,
+26       "p95_ms": 265.9
+27     },
+28     "shutter": {
+29       "n": 5,
+30       "min_ms": 6.8,
+31       "p50_ms": 7.1,
+32       "max_ms": 264.3,
+33       "p95_ms": 264.3
+34     },
+35     "aperture": {
+36       "n": 5,
+37       "min_ms": 6.5,
+38       "p50_ms": 30.9,
+39       "max_ms": 264.0,
+40       "p95_ms": 264.0
+41     }
+42   },
+43   "empty_reads": {},
+44   "concurrent_read_burst_ms": 52.7
+45 }
+
+config-lv.txt
+1 Clog baseline: /app/sd/system/log/Clog_000067.log
+9 CAMERA model=pentax k-1 mark ii state=1 storage=2 photoFormat=2
+54 Clog window: 0 refusals, 0 local reads
+55 Clog does not yet cover all parameter replies. Freshness unknown.
+
+lv.txt
+1 # liveview-lag-probe 2026-12-17T02:14:38Z host=<head> idle=2.0s watch=24.0s
+2 2026-12-17T02:14:38Z TX 1&292&2&-100#
+3 2026-12-17T02:14:38Z RX 292@state:1;#
+4 2026-12-17T02:14:38Z preview_state_before=1
+5 2026-12-17T02:14:38Z clog=/app/sd/system/log/Clog_000067.log offset=377980
+6 2026-12-17T02:14:38Z idle window start (no consumer)
+7 2026-12-17T02:14:41Z idle window end: frames_produced=0 fps_produced=0.00
+8   fetch status=403 bytes=35
+9
+10 Clog window: 0 refusals, 0 local reads
+11 Clog does not yet cover all parameter replies. Freshness unknown.
+12   fetch status=403 bytes=35
+13 2026-12-17T02:15:09Z watch window: fetches=3 bytes_changed=2 bytes_identical=0 errors=2
+14 2026-12-17T02:15:10Z frames_produced_by_camera_during_watch=0
+15 VERDICT: OUTCOME UNKNOWN -- only 3 successful fetches; cannot distinguish stale from slow
+
+stream.txt
+1 == live-view reliability: <head>:8080, 1 opens x 22.0s ==
+2 2026-12-17T02:15:32Z TX 1&292&2&-100#
+3 2026-12-17T02:15:32Z RX 292@state:1;#
+4   open 1/1: bytes=  47383 frames=  2 first=14.47s SLOW (timeout)
+5 2026-12-17T02:15:54Z TX 1&292&2&-100#
+6 2026-12-17T02:15:54Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+7 2026-12-17T02:15:54Z RX 292@state:1;#
+8
+9   delivered a frame: 1/1 opens (100%)
+10   time to first frame: min=14.47s p50=14.47s max=14.47s
+11   frames per working open: p50=2 min=2 max=2
+12   first frame exceeded liveview_grab's 6000 ms budget in 1/1 working opens
+13
+14 wrote out/bench-20261217-0204/lv.json
+
+sd-writers.txt
+1 FwVer:6.0.0.54.131;date:2026.12.15;
+2 /app/bin/pgphoto
+3 /app/bin/polestar_app
+4 Thu Dec 17 02:34:22 UTC 2026
+5 /app/sd/polaris-astro/camera-roll.log size=436412 blocks=864 ino=9
+6 /app/sd/wifi-watch.log size=688457 blocks=1376 ino=11
+7 /app/sd/system/log/Mlog_000059.log size=405119 blocks=800 ino=406
+8 l-wx------    1 root     root            64 Dec 17 02:33 /proc/416/fd/3 -> /app/sd/polaris-astro/camera-roll.log
+9 pos:	436412
+10 flags:	02001
+11 mnt_id:	18
+14   416 root       0:23 /app/astro/polaris-logwatch --out /app/sd/polaris-astro/camera-roll.log
+15   431 root       0:55 {wifi-watch.sh} /bin/sh /app/astro/wifi-watch.sh
+
+sd/prefixes.txt
+1 camera-roll.log rc=1
+2 425984 out/bench-20261217-0204/sd/camera-roll.log
+3 cat: read error: Input/output error
+4 70650ff58cafba2636386ba639852bcc6b87a4e6e823195c77c4c0d9510b63a6  out/bench-20261217-0204/sd/camera-roll.log
+5 wifi-watch.log rc=1
+6 688128 out/bench-20261217-0204/sd/wifi-watch.log
+7 cat: read error: Input/output error
+8 7ba358a47345f493d55ac64f2b0ef6edcf0c268b32bf4f7a6757603e5424c398  out/bench-20261217-0204/sd/wifi-watch.log
+9 Mlog_000059.log rc=1
+10 393216 out/bench-20261217-0204/sd/Mlog_000059.log
+11 cat: read error: Input/output error
+12 99eea254acbdf08a8fe41bc4e3c4fe1ce0a35f0b7372e457bebf3f7b707351e0  out/bench-20261217-0204/sd/Mlog_000059.log
+
+sd/more-prefixes.txt
+1 camera-death-20261202-181529.log rc=1
+2 16384 out/bench-20261217-0204/sd/camera-death-20261202-181529.log
+3 /app/sd/polaris-astro/camera-death-20261202-181529.log size=57121
+4 cat: read error: Input/output error
+5 /app/sd/polaris-astro/camera-death-20261202-181529.log size=57121
+6 970629bff97fb5a98a6bb5a6181071495dd9f3e4514b516b4c71f36dc3a137e6  out/bench-20261217-0204/sd/camera-death-20261202-181529.log
+7 Mlog_000048.log rc=1
+8 4456448 out/bench-20261217-0204/sd/Mlog_000048.log
+9 /app/sd/system/log/Mlog_000048.log size=4466083
+10 cat: read error: Input/output error
+11 /app/sd/system/log/Mlog_000048.log size=4466083
+12 67763274b27f8084a0a3e15b6789ecc715943f9259e9bf42969da859a9d003b8  out/bench-20261217-0204/sd/Mlog_000048.log
+13 Mlog_000067.log rc=0
+14 4109591 out/bench-20261217-0204/sd/Mlog_000067.log
+15 /app/sd/system/log/Mlog_000067.log size=4109591
+16 /app/sd/system/log/Mlog_000067.log size=4109591
+17 ff68a8250cc61b16da39cc820df8e4a2ca67d7770f60bd08fc91ae450027e918  out/bench-20261217-0204/sd/Mlog_000067.log
