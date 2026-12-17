@@ -1,0 +1,257 @@
+[
+  {
+    "iteration": 1,
+    "utc": "2026-12-17T04:50:32Z",
+    "clog_size_before": 0,
+    "mlog_size_before": 2115,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1797483034.229741,
+      "elapsed_s": 8.478,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.116,
+      "ret": "0",
+      "raw": "RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1797483044.8234692,
+      "elapsed_s": 8.261,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "clog_size_after": 7689,
+    "mlog_size_after": 13680,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7689,
+    "mlog_delta_bytes": 9969,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "af_drive_count_in_clog": 4,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "FAIL_AF_ONLY",
+    "reason": "AF ret=-1 while shutter-list control ret=0 on the same session -- session is healthy, failure is AF-specific",
+    "af_second_attempt_ret": "-1"
+  },
+  {
+    "iteration": 2,
+    "utc": "2026-12-17T04:50:57Z",
+    "clog_size_before": 7689,
+    "mlog_size_before": 14275,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1797483059.0064042,
+      "elapsed_s": 8.25,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.115,
+      "ret": "0",
+      "raw": "RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1797483069.372145,
+      "elapsed_s": 8.274,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "clog_size_after": 15378,
+    "mlog_size_after": 23792,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7689,
+    "mlog_delta_bytes": 9517,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "af_drive_count_in_clog": 4,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "FAIL_AF_ONLY",
+    "reason": "AF ret=-1 while shutter-list control ret=0 on the same session -- session is healthy, failure is AF-specific",
+    "af_second_attempt_ret": "-1"
+  },
+  {
+    "iteration": 3,
+    "utc": "2026-12-17T04:51:22Z",
+    "clog_size_before": 15378,
+    "mlog_size_before": 25191,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1797483083.6116211,
+      "elapsed_s": 8.29,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.12,
+      "ret": "0",
+      "raw": "RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1797483094.0215356,
+      "elapsed_s": 8.269,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "clog_size_after": 6954,
+    "mlog_size_after": 8254,
+    "clog_truncated_during_iteration": true,
+    "mlog_truncated_during_iteration": true,
+    "clog_delta_bytes": 6954,
+    "mlog_delta_bytes": 8254,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 1,
+    "af_drive_count_in_clog": 2,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 1,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 1,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "FAIL_AF_ONLY",
+    "reason": "AF ret=-1 while shutter-list control ret=0 on the same session -- session is healthy, failure is AF-specific",
+    "af_second_attempt_ret": "-1"
+  },
+  {
+    "iteration": 4,
+    "utc": "2026-12-17T04:51:46Z",
+    "clog_size_before": 6954,
+    "mlog_size_before": 9532,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1797483108.3234746,
+      "elapsed_s": 8.265,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.116,
+      "ret": "0",
+      "raw": "RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1797483118.7046797,
+      "elapsed_s": 8.298,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "clog_size_after": 14643,
+    "mlog_size_after": 20308,
+    "clog_truncated_during_iteration": false,
+    "mlog_truncated_during_iteration": false,
+    "clog_delta_bytes": 7689,
+    "mlog_delta_bytes": 10655,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": true,
+    "af_attempt_count_in_clog": 2,
+    "af_drive_count_in_clog": 4,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 2,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 2,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "FAIL_AF_ONLY",
+    "reason": "AF ret=-1 while shutter-list control ret=0 on the same session -- session is healthy, failure is AF-specific",
+    "af_second_attempt_ret": "-1"
+  },
+  {
+    "iteration": 5,
+    "utc": "2026-12-17T04:52:11Z",
+    "clog_size_before": 14643,
+    "mlog_size_before": 21473,
+    "af_attempt_1": {
+      "mod": 0,
+      "sent": 1797483133.0854816,
+      "elapsed_s": 8.297,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "control_read": {
+      "ok": true,
+      "options": 56,
+      "elapsed_s": 0.117,
+      "ret": "0",
+      "raw": "RD:0;V:31;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1"
+    },
+    "af_attempt_2": {
+      "mod": 0,
+      "sent": 1797483143.500233,
+      "elapsed_s": 8.258,
+      "ret": "-1",
+      "raw": "mod:0;f:0;ret:-1;"
+    },
+    "clog_size_after": 456,
+    "mlog_size_after": 2456,
+    "clog_truncated_during_iteration": true,
+    "mlog_truncated_during_iteration": true,
+    "clog_delta_bytes": 456,
+    "mlog_delta_bytes": 2456,
+    "idle_busy_in_delta": false,
+    "admission_refusals_in_delta": 0,
+    "af_gate_message_in_delta": false,
+    "af_enable_line_in_delta": false,
+    "af_attempt_count_in_clog": 0,
+    "af_drive_count_in_clog": 0,
+    "stage2_af_refusals_in_delta": 0,
+    "config_owner_refusals_in_delta": 0,
+    "attribution": {
+      "attempts": 0,
+      "refused_by_stage2_gate": 0,
+      "driver_line_present": 0,
+      "unattributed": 0,
+      "elapsed_s": []
+    },
+    "status": "FAIL_AF_ONLY",
+    "reason": "AF ret=-1 while shutter-list control ret=0 on the same session -- session is healthy, failure is AF-specific",
+    "af_second_attempt_ret": "-1"
+  }
+]

@@ -31,6 +31,25 @@ first frame is now frequently sub-second.
 The capture path is fully working on v132, including the RAW+JPEG
 companion delivery (#392 path) and the 264 state machine.
 
+## AF drive — FAIL_AF_ONLY, 0xa004 (new data point for #234)
+
+`scripts/af-iteration-harness.py --iterations 5`: verdict **FAIL**,
+tally `{FAIL_AF_ONLY: 5}`. Every iteration returned `262@mod:0;f:0;ret:-1`
+while the shutter-list control returned ret=0 on the same session — so
+the session is healthy and the failure is AF-specific, downstream of the
+admission gate (not a gate failure).
+
+Clog delta classifies it precisely:
+- `Pentax autofocus drive: af-mode=1 release_mode=0 focus_mode=1.`
+- `Pentax autofocus drive InitiateCapture failed with response 0xa004.`
+
+This is **0xa004 (PTP_RC_DeviceBusy / operation refused)**, distinct from
+#405's StoreFull (0x200c). The body refuses the AF-drive InitiateCapture
+while accepting still capture on the same established session. Closest
+open issue: #234 ("K-1 II focus unqualified: AF trigger and MF movement
+never measured"). This is the first measured AF-trigger result on v132:
+the trigger reaches the camlib and the body answers 0xa004.
+
 ## Notes
 
 - Clog is 0 bytes during quiet operation (block-buffering observability
