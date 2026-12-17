@@ -433,6 +433,7 @@ PY_TESTS=(
     tests/test_pull_mlog_clog.py
     tests/test_camera_layer_report.py
     tests/test_camera_death_watch_detects_pentax.py
+    tests/test_sd_reliability.py
     tests/test_manifest_covers_usb_supervisor.py
     tests/test_skills_reference_real_tooling.py
     # polaris-evidence-discipline tells agents to run
