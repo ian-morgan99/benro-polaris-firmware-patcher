@@ -1,0 +1,12 @@
+{
+  "evidence": {
+    "af_status_before": "none"
+  },
+  "issues": [
+    "#278"
+  ],
+  "reason": "AF requires a mounted lens and physical observation of focus change; no automated proxy can prove lens movement. Needs the operator to watch the lens while this case runs.",
+  "status": "CODE_COMPLETE_UNVERIFIED",
+  "title": "Autofocus selection reaches actual lens movement",
+  "wbs": "WBS-04.5"
+}

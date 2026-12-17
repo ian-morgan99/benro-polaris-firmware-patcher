@@ -1,0 +1,44 @@
+{
+  "evidence": {
+    "ev": {
+      "ack_ret": "0",
+      "attempts": 29,
+      "control": "ev",
+      "first_error": null,
+      "opcode": 260,
+      "outcome": "not-applied",
+      "readback": null,
+      "requested": "0"
+    },
+    "iso": {
+      "ack_ret": "0",
+      "attempts": 29,
+      "control": "iso",
+      "first_error": null,
+      "opcode": 258,
+      "outcome": "not-applied",
+      "readback": null,
+      "requested": "0"
+    },
+    "shutter": {
+      "ack_ret": "0",
+      "attempts": 1,
+      "control": "shutter",
+      "first_error": null,
+      "opcode": 261,
+      "outcome": "applied",
+      "readback": "0",
+      "requested": "0"
+    }
+  },
+  "issues": [
+    "#276",
+    "#277",
+    "#233",
+    "#232"
+  ],
+  "reason": "applied=['shutter'] not-applied=['ev', 'iso'] first_errors={'iso': None, 'ev': None}",
+  "status": "FAIL",
+  "title": "Shutter, ISO, aperture, WB, EV writes stick without retry masking",
+  "wbs": "WBS-04.4"
+}

@@ -1,0 +1,10 @@
+{
+  "evidence": null,
+  "issues": [
+    "#251"
+  ],
+  "reason": "not run: Bulb requires --with-bulb. #293 forbids unattended Bulb tests; cancellation is a safety release blocker.",
+  "status": "BLOCKED",
+  "title": "Bulb closes on cancel, normal finish, timeout and interruption",
+  "wbs": "WBS-04.7"
+}

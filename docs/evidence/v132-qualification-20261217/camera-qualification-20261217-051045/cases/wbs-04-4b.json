@@ -1,0 +1,26 @@
+{
+  "evidence": {
+    "after": {
+      "ev": null,
+      "iso": null,
+      "shutter": "0"
+    },
+    "before": {
+      "ev": null,
+      "iso": null,
+      "shutter": "0"
+    },
+    "unrequested_changed": [],
+    "written": "iso"
+  },
+  "issues": [
+    "#276",
+    "#277",
+    "#233",
+    "#274"
+  ],
+  "reason": "a control readback was unavailable, so re-apply cannot be distinguished from an unreadable camera",
+  "status": "UNKNOWN",
+  "title": "Per-control write re-applies the whole config tree (whole-window emulation)",
+  "wbs": "WBS-04.4b"
+}
