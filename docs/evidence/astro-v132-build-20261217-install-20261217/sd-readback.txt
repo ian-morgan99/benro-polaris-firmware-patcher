@@ -1,0 +1,51 @@
+Storage readback on Benro Polaris with firmware 6.0.0.54.131
+17 December 2026, UTC. Read-only observations of a mounted FAT32 partition.
+
+SD identifier SK256, 500006912 sectors on device, 499941376 on partition.
+Sector size 512 bytes, 32 sectors per cluster, 6 reserved sectors.
+Two 121997-sector allocation tables. Mirroring flags 0.
+19052 unequal 32-bit entries, including comparison of reserved slots.
+FAT 1   15615616 entries   19055 nonzero   SHA-256 438d7dbf7b4fbc296483a03125d869a452df9550b156779b206cd36df89d9b43
+FAT 2   15615616 entries   3 nonzero   SHA-256 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13
+
+Excerpt from the kernel message buffer sampled at 02:46 UTC. Counts refer to lines.
+     10 FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 3904023)
+   1354 FAT-fs (mmcblk0p1): error, fat_bmap_cluster: request beyond EOF (i_pos 6733462)
+
+File reads at 02:34–02:37 and 02:47 UTC. SHA-256 covers each readable prefix.
+The same host and mount were used twice. Each attempt exited 1.
+
+/wifi-watch.log
+  directory position 3904023, size 688457, read 1 688128, read 2 688128
+  first cluster 10245, first FAT chain length 42 clusters
+  cat: read error: Input/output error
+  SHA-256 7ba358a47345f493d55ac64f2b0ef6edcf0c268b32bf4f7a6757603e5424c398
+
+/polaris-astro/camera-roll.log
+  directory position 6733462, size 436412, read 1 425984, read 2 425984
+  first cluster 80682, first FAT chain length 26 clusters
+  cat: read error: Input/output error
+  SHA-256 70650ff58cafba2636386ba639852bcc6b87a4e6e823195c77c4c0d9510b63a6
+
+/polaris-astro/camera-death-20261202-181529.log
+  directory position 6733511, size 57121, read 1 16384, read 2 16384
+  first cluster 28739, first FAT chain length 0 clusters
+  cat: read error: Input/output error
+  SHA-256 970629bff97fb5a98a6bb5a6181071495dd9f3e4514b516b4c71f36dc3a137e6
+
+/system/log/Mlog_000048.log
+  directory position 3908672, size 4466083, read 1 4456448, read 2 4456448
+  first cluster 66205, first FAT chain length 272 clusters
+  cat: read error: Input/output error
+  SHA-256 67763274b27f8084a0a3e15b6789ecc715943f9259e9bf42969da859a9d003b8
+
+/system/log/Mlog_000059.log
+  directory position 3908804, size 405119, read 1 393216, read 2 393216
+  first cluster 80602, first FAT chain length 24 clusters
+  cat: read error: Input/output error
+  SHA-256 99eea254acbdf08a8fe41bc4e3c4fe1ce0a35f0b7372e457bebf3f7b707351e0
+
+Positive controls
+Current Mlog 67 was changing and read back all 4109591 requested bytes.
+The 89947824-byte firmware staging tree passed six on-device MD5 checks.
+No full capacity or independent reader test was performed.

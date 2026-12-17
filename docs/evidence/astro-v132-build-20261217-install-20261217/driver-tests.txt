@@ -1,0 +1,25 @@
+libgphoto2 source 825d999b67aeb27c33284421a630a9eaacfbf046, clean. Standalone rerun of the five skipped package-gate checks.
+test-pentax-capture-contract: all checks passed
+scripts/check-af-fix.py
+OK: getter no longer gates on PC live view -> widget exists on old-focus bodies
+OK: getter keeps supported_model + vendor_mode preflight
+OK: set path gates on af_mode (IT2's own CamAutoFocus condition)
+OK: set path keeps the readiness preflight
+OK: set path never deletes a transfer candidate
+VERDICT: fix present and correctly scoped
+scripts/check-config-name-fix.py
+config-name fix #369/#389 present and correct (11/11 truth-table rows pass, 11 wired call sites)
+scripts/check-storefull-reporting-fix.py
+pentax_report_storage_info present and wired on both AF and capture paths
+Meson compile succeeded. Pentax capture marker confirmed in ptp2.so.
+test:         libgphoto2:test-pentax-exit-cleanup
+start time:   12:41:08
+duration:     0.12s
+result:       killed by signal 6 SIGABRT
+==1592==LeakSanitizer has encountered a fatal error.
+==1592==HINT: For debugging, try setting environment variable LSAN_OPTIONS=verbosity=1:log_threads=1
+==1592==HINT: LeakSanitizer does not work under ptrace (strace, gdb, etc)
+Same test executables on the workstation outside the sandbox with LeakSanitizer enabled
+12/34 libgphoto2:test-pentax-exit-cleanup               OK              0.04s
+Ok:                34
+Fail:              0

@@ -1,0 +1,12 @@
+--- polaris preflight 2026-12-17T12:23:32Z ---
+      host tools: route=local  bluetooth=local
+[1/5] BLE advertisement (cache cleared, 20s window)...
+      no advertisement (cached entries ignored)
+[2/5] AP broadcast...
+      not broadcasting
+      sending BLE wake pulse, waiting up to 120s
+      wake pulse: no held link (bluetoothctl may still exit 0; see OpenPolaris #97)
+      (informational) checking host radio can receive...
+      radio receives: le=1 route=local
+      NOTE: the rig may still not advertise LE even when awake (see Mlog 'Failed to register advertising object')
+VERDICT=ASLEEP no AP broadcast; the SoC is asleep or unpowered. Power-cycle it, or check the battery. (BLE absence was not used: the rig does not reliably advertise LE.)

@@ -1,6 +1,24 @@
 # Current repository state
 
-**17 December 2026 (later) · head flashed to v132 and kit aligned; install now consistent.**
+**17 December 2026 · v132 boot confirmed, full verification pending.**
+
+Mlog 68 records the upgrade and two K-1 II DNG/JPEG pairs. The old test
+counted a single output, issued empty writes as setting queries and left the
+shutter on 30 s. The workstation runner now uses list indices, checks restoration
+and supports `--expected-files 2`. Read settings before the next exposure.
+One of three live-view opens failed. The iPad disconnect remains open.
+
+Protect the Polaris SD before any erasure. Mlog 59 still failed collection after
+the update. The camera originals of both test pairs were removed during transfer.
+The seller report documents a filesystem fault. A media defect is unproven.
+The operator waived the missing v131 receipt for this attempt only. The
+installer transcript ends during reboot. Phase 7 already handles the kit after
+firmware verification. The manual recovery below still needs independent
+digest, mapping and restart checks. Remote wake found no Polaris AP.
+
+[Paired logs, installation record and next checks](evidence/astro-v132-build-20261217-install-20261217/SUMMARY.md) · [SD evidence](evidence/astro-v132-build-20261217-install-20261217/SD-CARD-REPORT.md)
+
+**17 December 2026, 04:00 UTC · earlier manual kit recovery report.**
 The head was flashed to v132 (`FwVer:6.0.0.54.132`) but the post-flash astro kit
 reinstall had not run: `/app/astro` was empty, no boot hook, httpd absent, and the SD
 kit was still the stale v130 bundle. Fixed manually: piped the v132 `polaris-astro.zip`
@@ -14,7 +32,7 @@ but does not reinstall the astro kit or refresh the SD bundle — this is now th
 release in a row (v130→v131→v132) that needed it. A candidate fix is to have the
 installer run `install_astro.sh` and/or ship the matching bundle to the SD.
 
-**17 December 2026 · v132 archived and verified, installation on hold.**
+**17 December 2026, 02:44 UTC · pre-flash assessment, superseded above.**
 The head remains on v131. Five Polaris SD logs failed readback and the
 two FATs disagree. The recovery test used a PC copy of the metadata only.
 The physical card needs offline repair. The missing v131 installation

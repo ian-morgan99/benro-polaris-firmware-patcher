@@ -1,0 +1,30 @@
+Thu Dec 17 02:47:45 UTC 2026
+f2621bdf3ffea47bfa5142e656cdb4c47baa8465
+out/astro-v131-build-20261215
+57b4cc728c63c8a45298e3e163b79a267c3351023126d51a87c01ab27dcd57d3  out/astro-v131-build-20261215/FwPkt.zip
+d60982d0feff9cfeb95b5c0e2e99c475  out/astro-v131-build-20261215/FwPkt.zip
+f394a876282358a6d3669b127105120b  -
+CANDIDATE IDENTITY: PASS (deployable) out/astro-v131-build-20261215
+out/astro-v132-build-20261217
+5d0c3b94027ca52bfa4b6038778a1d7b374896183471144dac66a745be369b75  out/astro-v132-build-20261217/FwPkt.zip
+413f8aedcc4f3b5f0daa49cd96b4a9a8  out/astro-v132-build-20261217/FwPkt.zip
+edcb029a73e51f9b12bcd82d6690cecb  -
+CANDIDATE IDENTITY: PASS (deployable) out/astro-v132-build-20261217
+====================================================================
+Release gates -- 6.0.0.54.132
+====================================================================
+R1 version claimed before deploy : OK (registry highest 6.0.0.54.132, last 6.0.0.54.132)
+R3 code merged to main           : OK
+R4 both archives present         : OK
+R5 shipped payload current       : OK
+
+Commits involved (for RELEASE-IDENTITY.md / README):
+  e1229cb9485b  Bound USB quarantine retries and decline the unsupported K-1 II viewfinder scan  (2026-12-16 21:49:09 +0000)
+  (build commit is contained in origin/main; origin/main is 1 commit(s) ahead -- R5 checks whether any of them ship in this packet)
+
+All gates passed.
+Operator accepted v131 missing receipt exception (17 Dec 2026). Matched restore digest against original installer log. No format.
+=== Pre-release gate summary: 37 passed, 0 failed, 0 skipped ===
+git_commit=825d999b67aeb27c33284421a630a9eaacfbf046
+patcher_commit=e1229cb9485b18f407e2286f46d18c54861a1c13
+build_id=astro-v132-build-20261217

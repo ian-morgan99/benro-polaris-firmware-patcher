@@ -1,6 +1,8 @@
 # K-3 III USB and K-1 II on Polaris, 17 December 2026
 
-**Keep this head on v131 until the card is repaired and the recovery requirement is resolved.**
+**Pre-flash observations only, through 02:44 UTC.** The operator subsequently authorised the missing-receipt exception. [The v132 boot, card retest and later captures](../astro-v132-build-20261217-install-20261217/SUMMARY.md) supersede the hold and recovery status below. The original findings follow.
+
+**At 02:44 UTC the head was still on v131.**
 The [v132 archive](https://github.com/ian-morgan99/PrivateResearch/tree/fbc14d514e3c22c06b012ed6207d8a3d9c340254/firmware-packets/6.0.0.54.132--astro-v132-build-20261217) reached REMOTE_VERIFIED. Nothing was staged or flashed. The Benro Connect iPad disconnect remains open.
 
 ## What needs physical intervention

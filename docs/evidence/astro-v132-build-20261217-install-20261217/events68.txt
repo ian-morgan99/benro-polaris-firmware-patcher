@@ -1,0 +1,172 @@
+M68.29 [02:50:17:041 INFO-]:SP_GetFwVer[286]:fwVerinfo[FwVer:6.0.0.54.132;date:2026.12.17;
+M68.31 [02:50:17:042 INFO-]:SP_GetFwVer[293]:FwVer[6.0.0.54.132];
+M68.242 [02:50:22:508 INFO-]:SP_UartRcvGimbalUpgradeMsgProc[222]:rcv upgrade start,McuId[403]
+M68.2018 [02:50:30:311 INFO-]:GimbalUpgradeStatusProc[148]:gimbal upgrade success
+M68.2021 [02:50:30:311 INFO-]:EventMsgProc[2673]:SP_EVENT_UPGRADE_SUCCESS
+M68.2040 [02:50:30:431 INFO-]:SP_DelUpgradeFiles[416]:remove /app/sd/FwPkt
+M68.2063 [02:50:38:419 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+M68.2067 [02:50:38:420 INFO-]:SP_GetCameraIso[228]:ISO 400
+M68.2071 [02:50:38:804 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+M68.2132 [03:36:20:687 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M68.9215 [04:22:51:657 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M68.9232 [04:22:56:455 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M68.9286 [04:23:18:683 ERROR-]:SP_ClientCtxDel[392]:SP_ClientCtxDel:not find this is id[5]
+M68.9287 [04:23:18:683 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M68.9319 [04:23:26:463 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M68.12193 [04:41:52:156 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0040.jpg;c:-1]
+M68.12194 [04:41:52:158 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0040.jpg]
+M68.12195 [04:41:52:158 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+M68.12200 [04:41:56:157 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:4;K1II8905.JPG]
+M68.12201 [04:41:56:157 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:4;]
+M68.12226 [04:42:02:545 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:2;/app/sd/normal/SP_0040.jpg]
+M68.12228 [04:42:02:885 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0040.dng]
+M68.12230 [04:42:02:886 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0040.dng;size:40825020;cTime:2026-12-17 04:42:02;duration:0;]
+M68.12233 [04:42:02:908 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0040.jpg]
+M68.12235 [04:42:02:908 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0040.jpg;size:338850;cTime:2026-12-17 04:42:02;duration:0;]
+M68.12238 [04:42:02:909 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:5; ]
+M68.12239 [04:42:02:909 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:0;]
+M68.13604 [04:50:43:961 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13643 [04:50:54:411 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13693 [04:51:08:585 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13731 [04:51:18:979 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13788 [04:51:33:233 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13827 [04:51:43:625 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13876 [04:51:57:924 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13918 [04:52:08:340 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.13961 [04:52:22:722 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.14011 [04:52:33:099 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M68.15956 [05:04:57:151 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:0;]
+M68.15977 [05:04:59:416 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:0;ret:0;]
+M68.15984 [05:04:59:530 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[-100ret:-2;]
+M68.16501 [05:05:44:438 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[260],val[ev:0;ret:0;]
+M68.16509 [05:05:44:553 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[260],val[-100ret:-2;]
+M68.17094 [05:06:29:648 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[261],val[s:0;ret:0;]
+M68.17103 [05:06:29:770 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:0;R:00-30,...,1/40,... [abridged]
+M68.17706 [05:07:17:196 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:0;R:00-30,...,1/40,... [abridged]
+M68.17723 [05:07:18:478 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0041.jpg;c:-1]
+M68.17724 [05:07:18:478 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0041.jpg]
+M68.17725 [05:07:18:478 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+M68.17817 [05:07:54:667 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:4;K1II8906.JPG]
+M68.17818 [05:07:54:667 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:4;]
+M68.17835 [05:08:01:109 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:2;/app/sd/normal/SP_0041.jpg]
+M68.17837 [05:08:01:454 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0041.dng]
+M68.17839 [05:08:01:454 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0041.dng;size:43670730;cTime:2026-12-17 05:08:01;duration:0;]
+M68.17842 [05:08:01:477 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0041.jpg]
+M68.17844 [05:08:01:477 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0041.jpg;size:350838;cTime:2026-12-17 05:08:01;duration:0;]
+M68.17847 [05:08:01:478 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:5; ]
+M68.17848 [05:08:01:478 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:0;]
+C68.61 [stage2] on-disk loader: CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34 IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2
+C68.62 [stage2] dlopen core via abs /app/lib/stage2/libgphoto2.so.6
+C68.63 [stage2] dlopen core ok
+C68.64 [stage2] dlopen port via abs /app/lib/stage2/libgphoto2_port.so.12
+C68.65 [stage2] dlopen port ok
+C68.71 [stage2] resolved 68/68
+C68.72 [stage2] slots filled 68/68
+C68.91 02:50:16 [camera-usb] supervisor ready;
+C68.899 [02:50:25:426 INFO-]:print_widget[1712]:Current: PENTAX K-1 Mark II
+C68.905 [02:50:25:480 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C68.906 [02:50:25:580 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C68.907 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+C68.908 [02:50:25:780 INFO-]:sp_Gphoto_Init[156]:----enableViewFinder ret -1
+C68.1031 [02:50:26:219 INFO-]:getCameraImageFormat[1770]:----getImageFormat  RAW+JPEG type 3
+C68.1032 [02:50:26:219 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[282],val[format:3;]
+C68.1036 [02:50:38:419 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:2;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+C68.1038 [02:50:38:541 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+C68.1040 [02:50:38:804 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+C68.1041 02:50:49 [camera-usb] camera-state: usb_present=1 camera_init_ok=1 restarted_process=0 preview_ready=not-measured
+C68.1042 [04:22:54:668 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C68.1043 [04:22:56:422 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C68.1044 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+C68.1045 Pentax preview stage start-PC-LV returned 0x2001.
+C68.1046 [04:23:02:677 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C68.1047 Pentax preview stage get-frame returned 0x2001 (18978 bytes, 10 attempts, 309 ms).
+C68.1048 [stage2] K-1 II preview ret=0 elapsed_ms=1446 next_interval_s=2
+C68.1049 Pentax preview stage get-frame returned 0x2001 (18790 bytes, 1 attempts, 1 ms).
+C68.1050 ----handle_sign_pipe
+C68.1051 on client close..........2
+C68.1052 [04:23:10:679 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C68.1053 Pentax preview stage get-frame returned 0x2001 (23736 bytes, 1 attempts, 1 ms).
+C68.1054 Pentax preview stage get-frame returned 0x2001 (26298 bytes, 1 attempts, 2 ms).
+C68.1055 ----handle_sign_pipe
+C68.1056 on client close..........2
+C68.1057 Pentax preview stage get-frame returned 0x2001 (27057 bytes, 1 attempts, 1 ms).
+C68.1058 ----handle_sign_pipe
+C68.1059 on client close..........1
+C68.1060 [04:23:24:144 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C68.1061 [04:23:29:227 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C68.1062 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+C68.1063 [04:41:52:157 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0040.jpg;c:-1]
+C68.1065 [04:41:52:158 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:1;/app/sd/normal/SP_0040.jpg]
+C68.1157 [04:41:56:156 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8905.JPG]
+C68.1164 [04:42:02:530 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II8905.DNG ret = 0
+C68.1168 [04:42:02:544 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II8905.JPG ret = 0
+C68.1173 [04:42:02:545 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:2;/app/sd/normal/SP_0040.jpg]
+C68.1174 [04:42:02:885 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0040.dng  ;ret 0
+C68.1175 [04:42:02:885 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0040.dng]
+C68.1177 [04:42:02:907 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0040.jpg  ;ret 0
+C68.1178 [04:42:02:907 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0040.jpg]
+C68.1179 [04:42:02:909 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:5; ]
+C68.1186 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1191 [04:50:43:961 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1265 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1270 [04:50:54:411 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1277 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1282 [04:51:08:585 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1356 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1361 [04:51:18:979 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1368 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1373 [04:51:33:233 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1447 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1452 [04:51:43:624 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1459 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1464 [04:51:57:924 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1538 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1543 [04:52:08:339 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1550 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1555 [04:52:22:722 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1629 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C68.1634 [04:52:33:099 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[262],val[mod:0;f:0;ret:-1;]
+C68.1640 [05:04:58:157 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[2],code[258],val[iso:0;]
+C68.1641 [spc_ipc_message_handler]     --- spc_ipc_message_handler --- type: 2 command: 258  data: iso:0;   --_isInit 1
+C68.1642 [05:04:59:415 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info iso=0 ret 0
+C68.1643 [05:04:59:416 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 0  value: 0 ret 0
+C68.1644 [05:04:59:416 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[258],val[iso:0;ret:0;]
+C68.1645 [05:04:59:426 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[2],code[258],val[-100]
+C68.1646 [spc_ipc_message_handler]     --- spc_ipc_message_handler --- type: 2 command: 258  data: -100   --_isInit 1
+C68.1648 *** Error ***
+C68.1649 Choice  not found within list of choices.
+C68.1650 [05:04:59:529 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info iso= ret -2
+C68.1651 [05:04:59:529 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 0  value:  ret -2
+C68.1652 [05:04:59:530 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[258],val[-100ret:-2;]
+C68.2017 [05:05:43:918 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[2],code[260],val[ev:0;]
+C68.2018 [spc_ipc_message_handler]     --- spc_ipc_message_handler --- type: 2 command: 260  data: ev:0;   --_isInit 1
+C68.2019 [05:05:44:438 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info exposurecompensation=0 ret 0
+C68.2020 [05:05:44:438 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 2  value: 0 ret 0
+C68.2021 [05:05:44:438 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[260],val[ev:0;ret:0;]
+C68.2022 [05:05:44:447 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[2],code[260],val[-100]
+C68.2023 [spc_ipc_message_handler]     --- spc_ipc_message_handler --- type: 2 command: 260  data: -100   --_isInit 1
+C68.2025 *** Error ***
+C68.2026 Choice  not found within list of choices.
+C68.2027 [05:05:44:553 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info exposurecompensation= ret -2
+C68.2028 [05:05:44:553 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 2  value:  ret -2
+C68.2029 [05:05:44:553 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[260],val[-100ret:-2;]
+C68.2460 [05:06:29:120 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:31;R:00-30,...,1/40,... [abridged]
+C68.2461 [05:06:29:123 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[2],code[261],val[s:0;]
+C68.2463 [05:06:29:647 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info shutterspeed=0 ret 0
+C68.2466 [05:06:29:648 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[261],val[s:0;ret:0;]
+C68.2467 [05:06:29:658 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[2],code[268],val[-100]
+C68.2472 [05:06:29:767 INFO-]:print_widget[1783]:Current: 00:30
+C68.2473 [05:06:29:767 INFO-]:print_widget[1787]:Choice: 0 00-30
+C68.2533 [05:06:29:771 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:0;R:00-30,...,1/40,... [abridged]
+C68.3089 [05:07:17:197 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:0;R:00-30,...,1/40,... [abridged]
+C68.3090 [05:07:18:478 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [65538] type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0041.jpg;c:-1]
+C68.3092 [05:07:18:478 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:1;/app/sd/normal/SP_0041.jpg]
+C68.3184 [05:07:54:667 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8906.JPG]
+C68.3191 [05:08:01:093 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II8906.DNG ret = 0
+C68.3195 [05:08:01:107 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II8906.JPG ret = 0
+C68.3200 [05:08:01:108 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:2;/app/sd/normal/SP_0041.jpg]
+C68.3201 [05:08:01:454 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0041.dng  ;ret 0
+C68.3202 [05:08:01:454 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0041.dng]
+C68.3204 [05:08:01:477 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0041.jpg  ;ret 0
+C68.3205 [05:08:01:477 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0041.jpg]
+C68.3206 [05:08:01:478 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:5; ]

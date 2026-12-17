@@ -39,7 +39,7 @@ What it does differently from the per-issue probes:
 
 Usage:
     camera-qualification-round.py --plan                 # what it would run, no device
-    camera-qualification-round.py --host 192.168.0.1      # the real round
+    camera-qualification-round.py --host 192.168.0.1 --expected-files 2  # RAW+JPEG
     camera-qualification-round.py --host ... --with-bulb --i-am-present
     camera-qualification-round.py --analyze-only BUNDLE   # re-score saved bytes offline
 
@@ -112,6 +112,12 @@ OPCODES = {
     "preview_set": 291,
     "preview_query": 292,
 }
+
+# Benro Connect uses distinct list requests. A bare SET (-100) reaches
+# command 31 as an empty choice, e.g. Clog 68 lines 1645-1652 (#414).
+LIST_CODES = {"iso": 265, "wb": 266, "ev": 267, "shutter": 268, "aperture": 275}
+SET_KEYS = {"iso": "iso", "wb": "wb", "ev": "ev", "shutter": "s", "aperture": "f"}
+
 
 # Markers pgphoto/polestar actually emit. SP_SET_FNUM is aperture; there is no
 # SP_SET_APERTURE, which is why an earlier survey of this reported zero aperture results.
@@ -261,70 +267,91 @@ def field(payload: str, name: str):
     return cp.field(payload, name)
 
 
-def set_control(p, control: str, value: str, recorder: Recorder,
-                budget: float = READBACK_BUDGET_S) -> dict:
-    """Write one control and poll for physical readback.
-
-    ret:0 only means the request parsed. The camera applies writes asynchronously and can
-    answer ret:0 while leaving the value unchanged, so success requires a readback that
-    matches -- the same discipline set_shutter() already uses for shutter.
-    """
-    opcode = OPCODES[control]
-    payload = {
-        "iso": f"iso:{value};",
-        "wb": f"wb:{value};",
-        "ev": f"ev:{value};",
-        "shutter": f"s:{value};",
-        "aperture": f"f:{value};",
-    }[control]
-
-    result = {"control": control, "requested": value, "opcode": opcode,
-              "ack_ret": None, "attempts": 0, "readback": None,
-              "outcome": "unknown", "first_error": None}
-
-    deadline = time.monotonic() + budget
-    while time.monotonic() < deadline:
-        result["attempts"] += 1
+def control_options(p, control: str, timeout: float = ACK_TIMEOUT_S):
+    """Read the wire index V and ordered labels R. Replies can be cached."""
+    if control == "shutter":
         try:
-            p.send(opcode, payload=payload)
-            response = p.wait_code(opcode, ACK_TIMEOUT_S)
-        except (TimeoutError, ConnectionError) as exc:
-            result["outcome"] = "transport-error"
-            result["first_error"] = str(exc)
+            current, labels = cp.shutter_options(p, timeout, quiet=True)
+        except RuntimeError as exc:
+            raise ValueError(str(exc)) from exc
+        if current is None:
+            raise ValueError("missing shutter index")
+        return current, labels
+    code = LIST_CODES[control]
+    p.send(code)
+    response = p.wait_code(code, timeout)
+    raw = field(response, "R") or ""
+    labels = [item.strip() for item in raw.removesuffix(",").split(",")]
+    current = field(response, "V")
+    if (field(response, "ret") not in (None, "0") or field(response, "RD") == "1"
+            or not all(labels)
+            or not current or not current.isdecimal() or int(current) >= len(labels)):
+        raise ValueError(f"invalid {code} list: {response}")
+    return int(current), labels
+
+
+def set_control(p, control: str, index: int, labels: list[str], recorder: Recorder,
+                budget: float = READBACK_BUDGET_S) -> dict:
+    """Send one SET. Only poll the matching list, never retry the write."""
+    if not 0 <= index < len(labels):
+        raise ValueError(f"{control} index {index} outside option list")
+    opcode = OPCODES[control]
+    key = SET_KEYS[control]
+    result = {"control": control, "requested": str(index), "label": labels[index],
+              "opcode": opcode, "read_opcode": LIST_CODES[control], "attempts": 1,
+              "ack_ret": None, "reads": 0, "readback": None, "outcome": "unknown"}
+    deadline = time.monotonic() + budget
+    try:
+        p.send(opcode, payload=f"{key}:{index};")
+        response = p.wait_code(opcode, min(budget, ACK_TIMEOUT_S))
+        ret = result["ack_ret"] = field(response, "ret")
+        recorder.line(f"{control} index={index} ack={response}")
+        if ret != "0" or field(response, key) != str(index):
+            result.update(outcome="refused" if ret and ret != "0" else "unknown",
+                          first_error=f"unexpected ACK {response}")
             return result
-
-        ret = field(response, "ret")
-        result["ack_ret"] = ret
-        recorder.line(f"{control.upper()} attempt={result['attempts']} ret={ret} "
-                      f"raw={response}")
-        if ret is not None and ret != "0":
-            if result["first_error"] is None:
-                result["first_error"] = f"ret:{ret}"
-
-        readback = read_control(p, control)
-        result["readback"] = readback
-        if readback == str(value):
-            result["outcome"] = "applied"
-            return result
-        time.sleep(1.0)
-
-    result["outcome"] = "not-applied"
+        while (remaining := deadline - time.monotonic()) > 0:
+            result["reads"] += 1
+            current, choices = control_options(p, control, min(remaining, ACK_TIMEOUT_S))
+            result["readback"] = str(current)
+            recorder.line(f"{control} V={current} label={choices[current]}")
+            if choices != labels:
+                result["first_error"] = "option list changed"
+                return result
+            if current == index:
+                result["outcome"] = "matched"
+                return result
+            time.sleep(max(0, min(1, deadline - time.monotonic())))
+        result["first_error"] = "no matching list readback before deadline"
+    except (OSError, ValueError) as exc:
+        result["first_error"] = str(exc)
     return result
 
 
-def read_control(p, control: str):
-    """Read a control's current value back from the camera."""
+def alternate_index(control, current, labels):
+    """Prefer the adjacent option. Avoid Bulb and long exposures."""
+    candidates = [i for i in range(len(labels)) if i != current]
+    if control == "shutter":
+        if not 0 < (cp.parse_shutter_seconds(labels[current]) or 0) <= cp.MAX_TEST_EXPOSURE_SECONDS:
+            return None
+        candidates = [i for i in candidates
+                      if 0 < (cp.parse_shutter_seconds(labels[i]) or 0) <= 1]
+    return min(candidates, key=lambda i: abs(i - current), default=None)
+
+
+def restore_control(p, control, original, labels, recorder, write):
+    # Never replay an index against a reordered list.
     try:
-        if control == "shutter":
-            readback, _options = cp.shutter_options(p, ACK_TIMEOUT_S, quiet=True)
-            return None if readback is None else str(readback)
-        opcode = {"iso": 258, "wb": 259, "ev": 260, "aperture": 276}[control]
-        p.send(opcode)
-        response = p.wait_code(opcode, ACK_TIMEOUT_S)
-        key = {"iso": "iso", "wb": "wb", "ev": "ev", "aperture": "f"}[control]
-        return field(response, key)
-    except (TimeoutError, ConnectionError, ValueError):
-        return None
+        current, choices = control_options(p, control)
+    except (OSError, ValueError) as exc:
+        return {"outcome": "unknown", "first_error": str(exc)}
+    if choices != labels:
+        return {"outcome": "unknown", "first_error": "option list changed"}
+    if current == original and write.get("ack_ret") not in (None, "0"):
+        return {"outcome": "unchanged", "readback": str(current)}
+    # Even a stale reply can show the original after an accepted write.
+    # Explicitly restore it once and record the list response.
+    return set_control(p, control, original, labels, recorder)
 
 
 # ── cases, one per WBS-04 item ──────────────────────────────────────────────────────
@@ -339,11 +366,18 @@ def case_wbs_04_1(recorder: Recorder, host: str, user_host: str) -> dict:
                    reason=f"device unreachable: {detail}")
         return rec
 
-    rc, out = ssh_run(user_host, "pgrep -f 'pgphoto' | head -5; "
-                                 "grep -c ':1F90' /proc/net/tcp 2>/dev/null || true",
-                      timeout=30)
-    pids = [ln.strip() for ln in out.splitlines() if ln.strip().isdigit()]
-    listeners = re.findall(r"^\s*(\d+)", out.splitlines()[-1] if out.splitlines() else "")
+    # pgrep -f matched the diagnostic shell. The old parser also counted
+    # grep's trailing listener count as a PID (including PID 1 on v132).
+    rc, out = ssh_run(user_host, """
+for d in /proc/[0-9]*; do
+    case "$(readlink "$d/exe" 2>/dev/null)" in
+        */pgphoto.stage2ondisk|*/pgphoto) echo "pid=${d##*/}" ;;
+    esac
+done
+awk '$2 ~ /:1F90$/ && $4 == "0A" {n++} END {print "listeners=" n+0}' /proc/net/tcp
+""", timeout=30)
+    pids = re.findall(r"^pid=(\d+)$", out, re.M)
+    listeners = re.findall(r"^listeners=(\d+)$", out, re.M)
 
     try:
         p = connect(host, PORT)
@@ -359,6 +393,10 @@ def case_wbs_04_1(recorder: Recorder, host: str, user_host: str) -> dict:
                "crash_signatures_in_logs": scan["crash_signatures"]},
                reason=f"pgphoto pids={len(pids)}, 9090 {transport}")
 
+    if rc or len(listeners) != 1:
+        rec.update(status="UNKNOWN", reason="process or listener inventory unavailable")
+    elif len(pids) != 1 or transport != "reachable":
+        rec["status"] = "FAIL"
     if scan["crash_signatures"] > 0:
         rec["status"] = "FAIL"
         rec["reason"] += f"; {scan['crash_signatures']} crash signature(s) in logs"
@@ -487,37 +525,36 @@ def case_wbs_04_4(recorder: Recorder, host: str, user_host: str) -> dict:
 
     outcomes = {}
     try:
-        # ISO first: it is the control that historically recovers on retry, so a failure
-        # here means the session itself is unhealthy rather than a shutter-specific bug.
-        for control, value in (("iso", "0"), ("ev", "0")):
-            outcomes[control] = set_control(p, control, value, recorder)
-
-        # Shutter last and deliberately: #276 says it never recovers while the others do,
-        # so its result must not be contaminated by earlier retries leaving the body busy.
-        try:
-            current, options = cp.shutter_options(p, ACK_TIMEOUT_S)
-            recorder.line(f"SHUTTER list_size={len(options)} current={current}")
-            target = next((i for i in range(len(options)) if i != current), None)
+        for control in ("iso", "ev", "wb", "aperture", "shutter"):
+            try:
+                current, labels = control_options(p, control)
+            except (OSError, ValueError) as exc:
+                outcomes[control] = {"outcome": "unknown", "first_error": str(exc)}
+                continue
+            target = alternate_index(control, current, labels)
             if target is None:
-                outcomes["shutter"] = {"control": "shutter", "outcome": "no-alternative",
-                                       "attempts": 0, "readback": current}
-            else:
-                outcomes["shutter"] = set_control(p, "shutter", str(target), recorder)
-        except (TimeoutError, ConnectionError, ValueError) as exc:
-            outcomes["shutter"] = {"control": "shutter", "outcome": "transport-error",
-                                   "attempts": 0, "first_error": str(exc)}
+                outcomes[control] = {"outcome": "no-alternative"}
+                continue
+            result = {}
+            try:
+                result = set_control(p, control, target, labels, recorder)
+            finally:
+                restore = restore_control(p, control, current, labels, recorder, result)
+            outcomes[control] = dict(result, original=str(current), restore=restore)
+            if restore["outcome"] not in ("matched", "unchanged"):
+                rec.update(status="FAIL", evidence=outcomes,
+                           reason=f"{control} restoration unconfirmed, stop further writes",
+                           restore_failed=True)
+                return rec
     finally:
         p.close()
 
-    rec["evidence"] = outcomes
-    applied = [c for c, r in outcomes.items() if r.get("outcome") == "applied"]
-    refused = {c: r.get("first_error") for c, r in outcomes.items()
-               if r.get("outcome") != "applied"}
-    rec["status"] = "DEVICE_VERIFIED" if applied or refused else "UNKNOWN"
-    rec["reason"] = (f"applied={sorted(applied)} not-applied={sorted(refused)} "
-                     f"first_errors={refused}")
-    if refused:
-        rec["status"] = "FAIL"
+    matched = sorted(c for c, r in outcomes.items() if r["outcome"] == "matched")
+    refused = sorted(c for c, r in outcomes.items() if r["outcome"] == "refused")
+    # A list can come from pgphoto's cache. Require independent Clog evidence
+    # before attributing a changed index to a fresh camera read.
+    rec.update(status="FAIL" if refused else "UNKNOWN", evidence=outcomes,
+               reason=f"matched={matched} refused={refused}. Check Clog for fresh reads.")
     return rec
 
 
@@ -563,42 +600,32 @@ def case_wbs_04_4b(recorder: Recorder, host: str, user_host: str) -> dict:
 
     controls = ("iso", "ev", "shutter")
     try:
-        before = {c: read_control(p, c) for c in controls}
-        recorder.line(f"REAPPLY before={before}")
-        # Write exactly one control. ISO is chosen because it is first in camera_set_config's
-        # block order after shooting mode, so a re-apply is visible in the later blocks.
-        target = next((c for c in controls if c == "iso"), controls[0])
-        set_control(p, target, "0", recorder)
-        after = {c: read_control(p, c) for c in controls}
-        recorder.line(f"REAPPLY after={after}")
-    except (TimeoutError, ConnectionError, ValueError) as exc:
-        p.close()
-        rec.update(status="FAIL", evidence=None, reason=f"probe could not complete: {exc}")
-        return rec
-    finally:
+        before = {c: control_options(p, c) for c in controls}
+        current, labels = before["iso"]
+        target = alternate_index("iso", current, labels)
+        if target is None:
+            rec.update(status="UNKNOWN", reason="no alternative ISO")
+            return rec
+        evidence = rec["evidence"] = {"before": before}
+        write = {}
         try:
-            p.close()
-        except Exception:
-            pass
-
-    unrequested_changed = sorted(c for c in controls
-                                 if c != target and before.get(c) != after.get(c))
-    rec["evidence"] = {"written": target, "before": before, "after": after,
-                       "unrequested_changed": unrequested_changed}
-    if any(before.get(c) is None for c in controls):
-        rec.update(status="UNKNOWN",
-                   reason="a control readback was unavailable, so re-apply cannot be "
-                          "distinguished from an unreadable camera")
-    elif unrequested_changed:
-        rec.update(status="DEVICE_VERIFIED",
-                   reason=f"writing {target} alone also changed {unrequested_changed}: "
-                          "whole-window re-apply confirmed")
-    else:
-        rec.update(status="UNKNOWN",
-                   reason="no unrequested control visibly changed; this does not rule out "
-                          "re-apply -- a re-applied identical value is not observable from "
-                          "readback alone. Confirm with Clog showing multiple SP_SET_* per "
-                          "one request.")
+            write = evidence["write"] = set_control(p, "iso", target, labels, recorder)
+            after = evidence["after"] = {c: control_options(p, c) for c in controls}
+        finally:
+            restore = evidence["restore"] = restore_control(
+                p, "iso", current, labels, recorder, write)
+            if restore["outcome"] not in ("matched", "unchanged"):
+                rec.update(status="FAIL", reason="ISO restoration unconfirmed", restore_failed=True)
+        if not rec.get("restore_failed"):
+            changed = [c for c in controls if c != "iso" and before[c] != after[c]]
+            evidence["unrequested_changed"] = changed
+            rec.update(status="UNKNOWN", reason=f"ISO {write['outcome']}, other list changes "
+                       f"{changed}. Check Clog for additional SETs.", restore_failed=bool(changed))
+    except (OSError, ValueError) as exc:
+        if not rec.get("restore_failed"):
+            rec.update(status="UNKNOWN", reason=f"probe incomplete: {exc}")
+    finally:
+        p.close()
     return rec
 
 
@@ -623,7 +650,7 @@ def case_wbs_04_5(recorder: Recorder, host: str, user_host: str) -> dict:
 
 
 def case_wbs_04_6(recorder: Recorder, host: str, user_host: str,
-                  device_output_dir: str = DEVICE_OUTPUT_DIR) -> dict:
+                  device_output_dir: str = DEVICE_OUTPUT_DIR, expected_files: int = 1) -> dict:
     """WBS-04.6 manual shutter and file lifecycle (#279).
 
     #305: this case could never execute. It passed ``expected_files=`` to a
@@ -658,7 +685,11 @@ def case_wbs_04_6(recorder: Recorder, host: str, user_host: str,
     # value would skip new_files() every time and report "no file" for a good capture.
     checker.arm()
     states: list[str] = []
+    published = set()
     try:
+        if checker.before_files is None:
+            rec.update(status="BLOCKED", evidence=None, reason="no pre-capture inventory")
+            return rec
         # A read-style `264/-100` is not a capture request. On Pentax the 264
         # handler parses `state:%d;bulb:%d;c:%d;`, so `-100` matches nothing and
         # the command falls through to the Bulb-stop path: Clog records
@@ -669,13 +700,18 @@ def case_wbs_04_6(recorder: Recorder, host: str, user_host: str,
         # passed twice on a live K-1 II on 2026-12-02.
         p.send(OPCODES["capture"], subtype=4,
                payload=cp.bulb_capture_payload(None))
-        deadline = time.monotonic() + cp.MAX_TEST_EXPOSURE_SECONDS
+        deadline = time.monotonic() + cp.MAX_TEST_EXPOSURE_SECONDS + cp.DEFAULT_TRANSFER_MARGIN_S
         while time.monotonic() < deadline:
             try:
                 code, payload = p.frame(deadline)
             except (TimeoutError, ConnectionError):
                 break
-            if code == OPCODES["capture"]:
+            if code == 773:
+                path = field(payload, "path")
+                if path:
+                    published.add(path)
+                    recorder.line(f"CAPTURE 773 {path}")
+            elif code == OPCODES["capture"]:
                 state = field(payload, "state")
                 states.append(state)
                 recorder.line(f"CAPTURE state={state}")
@@ -690,17 +726,20 @@ def case_wbs_04_6(recorder: Recorder, host: str, user_host: str,
     # and report "no file" for a capture that did succeed, so the wait is bounded by
     # the exposure cap plus canary-probe's transfer margin rather than assumed zero.
     observed, seen, complete = cp.wait_for_expected_output_set(
-        checker, 1, cp.MAX_TEST_EXPOSURE_SECONDS + cp.DEFAULT_TRANSFER_MARGIN_S)
+        checker, expected_files, cp.MAX_TEST_EXPOSURE_SECONDS + cp.DEFAULT_TRANSFER_MARGIN_S)
     produced = complete if complete else seen
     rec["evidence"] = {"states_observed": states, "files_produced": produced,
-                       "file_inventory_observed": observed,
+                       "published_773": sorted(published),
+                       "file_inventory_observed": observed, "expected_files": expected_files,
                        "complete_output_set": bool(complete),
                        "device_output_dir": device_output_dir}
     if not states:
         rec.update(status="FAIL", reason="capture produced no 264 state at all")
     elif "-110" in states:
         rec.update(status="FAIL", reason="state:-110 PHOTO_RECORD Fail (#279 reproduced)")
-    elif complete and "0" in states:
+    elif (complete and set(complete) == published
+          and states[0] == "1" and "4" in states and states[-1] == "0"
+          and not any(s and s.startswith("-") for s in states)):
         rec.update(status="DEVICE_VERIFIED",
                    reason=f"completed with {len(complete)} file(s) in {device_output_dir}")
     elif not observed:
@@ -710,8 +749,8 @@ def case_wbs_04_6(recorder: Recorder, host: str, user_host: str,
                           f"{device_output_dir}, so a file cannot be confirmed or denied")
     else:
         rec.update(status="UNKNOWN",
-                   reason=f"states={states} files={produced}; no complete SP_ output "
-                          f"set within the transfer window, cannot attribute")
+                   reason=f"states={states} files={produced} published={sorted(published)}. "
+                          f"Expected {expected_files} file(s) and a complete lifecycle.")
     return rec
 
 
@@ -804,6 +843,8 @@ def main() -> int:
     ap.add_argument("--ssh-host", default=SSH_USER_HOST)
     ap.add_argument("--outdir", default="/tmp/polaris-camera-qualification",
                     help="local directory for the evidence bundle (not a device path)")
+    ap.add_argument("--expected-files", type=int, choices=(1, 2), default=1,
+                    help="one file per shot by default, use 2 for RAW+JPEG")
     ap.add_argument("--device-output-dir", default=DEVICE_OUTPUT_DIR,
                     help=f"on-device directory captures are written to, baselined by "
                          f"WBS-04.6 (default {DEVICE_OUTPUT_DIR}; #305)")
@@ -834,7 +875,7 @@ def main() -> int:
          lambda r: case_wbs_04_5(r, args.host, args.ssh_host)),
         ("WBS-04.6", "capture lifecycle (#279 #305)",
          lambda r: case_wbs_04_6(r, args.host, args.ssh_host,
-                                 args.device_output_dir)),
+                                 args.device_output_dir, args.expected_files)),
         ("WBS-04.7", "Bulb cancel safety (#251)", lambda r: case_wbs_04_7(r, args)),
     ]
 
@@ -860,12 +901,18 @@ def main() -> int:
                                                  posixpath.join(root, "logs-before"),
                                                  "before")))
 
+    restore_failed = False
     for _wbs, _title, fn in cases:
+        if restore_failed:
+            recorder.case({"wbs": _wbs, "status": "BLOCKED",
+                           "reason": "prior camera settings could not be restored"})
+            continue
         try:
             record = fn(recorder)
         except Exception as exc:  # a broken case must not lose the others' evidence
             record = {"wbs": _wbs, "status": "UNKNOWN",
                       "reason": f"case raised {type(exc).__name__}: {exc}"}
+        restore_failed = record.get("restore_failed", False)
         recorder.case(record)
         recorder.line(f"{_wbs} {record['status']} :: {record.get('reason', '')}")
 

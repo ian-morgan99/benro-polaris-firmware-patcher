@@ -288,3 +288,145 @@ def test_syntax_and_compilation():
     import py_compile
     with tempfile.NamedTemporaryFile(suffix=".pyc", delete=False) as tmp:
         py_compile.compile(SCRIPT, cfile=tmp.name, doraise=True)
+
+
+class SettingsPeer:
+    """Benro list protocol. Fail immediately on a bare SET or a label as an index."""
+
+    controls = {
+        258: (265, "iso", ["100", "200", "400"]),
+        259: (266, "wb", ["auto", "multi-auto", "daylight"]),
+        260: (267, "ev", ["0.3", "0", "-0.3"]),
+        261: (268, "s", ["00-30", "1/40", "1/50", "00-00"]),
+        276: (275, "f", ["f/1.4", "f/1.6", "f/1.8"]),
+    }
+
+    def __init__(self):
+        self.indices = {code: 1 for code, _, _ in self.controls.values()}
+        self.writes = []
+        self.reads = []
+
+    def send(self, code, payload="-100"):
+        self.code = code
+        if code in self.controls:
+            info, key, labels = self.controls[code]
+            assert payload.startswith(key + ":") and payload.endswith(";")
+            index = int(payload.split(":")[1][:-1])
+            assert 0 <= index < len(labels)
+            self.writes.append((code, payload))
+            self.indices[info] = index
+            self.reply = payload + "ret:0;"
+        else:
+            assert payload == "-100"
+            self.reads.append(code)
+            labels = next(ls for info, _, ls in self.controls.values() if info == code)
+            self.reply = f"RD:0;V:{self.indices[code]};R:{','.join(labels)},;"
+
+    def wait_code(self, code, timeout):
+        assert code == self.code
+        return self.reply
+
+    def close(self):
+        pass
+
+
+def test_settings_use_list_indices_and_restore_before_next_control(monkeypatch, tmp_path):
+    peer = SettingsPeer()
+    monkeypatch.setattr(camqual, "device_reachable", lambda host: (True, "stub"))
+    monkeypatch.setattr(camqual, "connect", lambda *_: peer)
+    recorder = camqual.Recorder(str(tmp_path))
+    result = camqual.case_wbs_04_4(recorder, "stub", "stub")
+    assert set(peer.reads) == {265, 266, 267, 268, 275}
+    assert len(peer.writes) == 10
+    assert peer.writes[:2] == [(258, "iso:0;"), (258, "iso:1;")]
+    assert peer.writes[-2:] == [(261, "s:2;"), (261, "s:1;")]
+    assert all(row["outcome"] == "matched" and row["restore"]["outcome"] == "matched"
+               for row in result["evidence"].values())
+    assert set(peer.indices.values()) == {1}
+    assert result["status"] == "UNKNOWN"  # wire replies alone may be cached
+    peer.writes.clear()
+    probe = camqual.case_wbs_04_4b(recorder, "stub", "stub")
+    assert peer.writes == [(258, "iso:0;"), (258, "iso:1;")]
+    assert not probe["evidence"]["unrequested_changed"]
+
+
+def test_delayed_readback_polls_265_without_retransmitting_258(monkeypatch, tmp_path):
+    peer = SettingsPeer()
+    replies = iter(["iso:2;ret:0;", "RD:0;V:0;R:100,200,400,;", "RD:0;V:2;R:100,200,400,;"])
+    monkeypatch.setattr(peer, "wait_code", lambda *_: next(replies))
+    monkeypatch.setattr(camqual.time, "sleep", lambda _: None)
+    result = camqual.set_control(peer, "iso", 2, ["100", "200", "400"],
+                                 camqual.Recorder(str(tmp_path)))
+    assert result["outcome"] == "matched" and result["reads"] == 2
+    assert peer.writes == [(258, "iso:2;")] and peer.reads == [265, 265]
+
+
+def test_refusal_and_malformed_lists_never_pass(monkeypatch, tmp_path):
+    peer = SettingsPeer()
+    for ack, readback in (("iso:0;ret:-2;", None), ("iso:1;ret:0;", None),
+                          ("iso:0;ret:0;", "-100ret:-2;"),
+                          ("iso:0;ret:0;", "V:3;R:100,200,400,;"),
+                          ("iso:0;ret:0;", "V:0;R:400,200,100,;"),
+                          ("iso:0;ret:0;", "V:0;R:100,,400,;")):
+        replies = iter([ack, readback])
+        monkeypatch.setattr(peer, "wait_code", lambda *_: next(replies))
+        result = camqual.set_control(peer, "iso", 0, ["100", "200", "400"],
+                                     camqual.Recorder(str(tmp_path)))
+        assert result["outcome"] != "matched"
+        assert result["reads"] == int(readback is not None)
+
+
+def test_reordered_options_block_restoration_and_further_writes(monkeypatch, tmp_path):
+    peer = SettingsPeer()
+    monkeypatch.setattr(camqual, "device_reachable", lambda host: (True, "stub"))
+    monkeypatch.setattr(camqual, "connect", lambda *_: peer)
+    replies = iter(["V:1;R:100,200,400,;", "iso:0;ret:0;", "V:0;R:100,200,400,;",
+                    "V:0;R:400,200,100,;"])
+    monkeypatch.setattr(peer, "wait_code", lambda *_: next(replies))
+    result = camqual.case_wbs_04_4(camqual.Recorder(str(tmp_path)), "stub", "stub")
+    assert result["restore_failed"] and result["status"] == "FAIL"
+    assert peer.writes == [(258, "iso:0;")]
+
+
+def test_dual_output_requires_lifecycle_inventory_and_matching_773(monkeypatch, tmp_path):
+    # Original v132 WBS-04.6 received both files, but hard-coded an exact count of one.
+    from types import SimpleNamespace
+
+    with open(os.path.join(EVIDENCE, "v132-qualification-20261217",
+                           "camera-qualification-20261217-051045", "cases",
+                           "wbs-04-6.json"), encoding="utf-8") as f:
+        saved = json.load(f)["evidence"]
+    paths = saved["files_produced"]
+    assert saved["states_observed"] == ["1", "4", "0"]
+    assert camqual.cp.expected_output_files(paths, 1) is None
+    monkeypatch.setattr(camqual, "device_reachable", lambda host: (True, "stub"))
+    for receipts, states, expected in ((paths, ["1", "4"], "DEVICE_VERIFIED"),
+                                       (paths[:1], ["1", "4"], "UNKNOWN"),
+                                       (paths, ["1"], "UNKNOWN"),
+                                       ([paths[0], "SP_0042.jpg"], ["1", "4"], "UNKNOWN")):
+        frames = iter([(264, "state:" + s) for s in states]
+                      + [(773, f"type:1;path:{path};") for path in receipts]
+                      + [(264, "state:0")])
+        peer = SimpleNamespace(send=lambda *a, **kw: None, frame=lambda _: next(frames),
+                               close=lambda: None)
+        monkeypatch.setattr(camqual, "connect", lambda *_: peer)
+        listings = iter([[], paths])
+        monkeypatch.setattr(camqual.cp.DeviceFileCheck, "_list_files",
+                            lambda *a, **kw: next(listings))
+        result = camqual.case_wbs_04_6(camqual.Recorder(str(tmp_path)), "stub", "stub",
+                                      expected_files=2)
+        assert result["status"] == expected
+
+
+def test_listener_count_cannot_become_a_pgphoto_pid(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(camqual, "device_reachable", lambda host: (True, "stub"))
+    monkeypatch.setattr(camqual, "connect", lambda *_: SimpleNamespace(close=lambda: None))
+    for output, verdict, pids in (("250\n22274\n1\n", "UNKNOWN", []),
+                                  ("listeners=1\n", "FAIL", []),
+                                  ("pid=250\nlisteners=1\n", "DEVICE_VERIFIED", ["250"])):
+        monkeypatch.setattr(camqual, "ssh_run", lambda *a, **kw: (0, output))
+        result = camqual.case_wbs_04_1(camqual.Recorder(str(tmp_path)), "stub", "stub")
+        assert result["status"] == verdict
+        assert result["evidence"]["pgphoto_pids"] == pids

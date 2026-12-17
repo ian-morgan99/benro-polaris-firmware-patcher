@@ -1,0 +1,28 @@
+Nested checks in the package gate
+=== Summary: 39 passed, 0 failed, 2 skipped ===
+Skipped (prerequisite unavailable): test_polaris_pentax_build_package.sh test_source_input.sh
+1326 passed, 13 skipped, 19 subtests passed in 300.09s (0:05:00)
+
+Python skips from the ordered pytest progress and 1,339 collected cases
+tests/test_build_tooling.py::test_bridge_accepts_host_visible_path_and_mounts_at_same_path
+tests/test_build_tooling.py::test_doctor_reports_gate_tools_off_path
+tests/test_plate_solving_present.py::test_source_branch_is_fetched
+tests/test_plate_solving_present.py::test_source_branch_is_what_we_think_it_is
+tests/test_plate_solving_present.py::test_source_branch_is_still_ahead
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_dump_mode_reports_both_paths
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_fast_path_is_actually_taken
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_focus_metric_identical
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_gray_pgm_identical
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_no_hoist_flag_is_test_only
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_star_list_identical_across_downsample_and_sigma
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_star_list_identical_across_tile_sizes
+tests/test_extract_threshold_hoist.py::ExtractThresholdHoist::test_thresholds_match_exactly_for_every_pixel
+
+Rerun of those 13 cases with native cjpeg and a host-visible temporary path
+.ssss........                                           [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_build_tooling.py:574: bwrap is genuinely on the restricted PATH here (/usr/bin/bwrap), so the 'installed but off PATH' case cannot be constructed on this host
+SKIPPED [1] tests/test_plate_solving_present.py:369: solver already merged -- branch ref no longer required
+SKIPPED [1] tests/test_plate_solving_present.py:385: solver merged, or source branch not fetched
+SKIPPED [1] tests/test_plate_solving_present.py:419: solver merged, or source branch not fetched
+9 passed, 4 skipped, 17 subtests passed in 1.25s

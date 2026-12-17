@@ -1,0 +1,64 @@
+{
+  "SP_0040": {
+    "Mlog68_app_replies": [
+      [
+        264,
+        "state:1"
+      ],
+      [
+        264,
+        "state:4;"
+      ],
+      [
+        773,
+        "type:1;path:/app/sd/normal/SP_0040.dng;size:40825020;cTime:2026-12-17 04:42:02;duration:0;"
+      ],
+      [
+        773,
+        "type:1;path:/app/sd/normal/SP_0040.jpg;size:338850;cTime:2026-12-17 04:42:02;duration:0;"
+      ],
+      [
+        264,
+        "state:0;"
+      ]
+    ],
+    "Clog68_successful_saves": [
+      "/app/sd/normal/SP_0040.dng",
+      "/app/sd/normal/SP_0040.jpg"
+    ]
+  },
+  "SP_0041": {
+    "Mlog68_app_replies": [
+      [
+        264,
+        "state:1"
+      ],
+      [
+        264,
+        "state:4;"
+      ],
+      [
+        773,
+        "type:1;path:/app/sd/normal/SP_0041.dng;size:43670730;cTime:2026-12-17 05:08:01;duration:0;"
+      ],
+      [
+        773,
+        "type:1;path:/app/sd/normal/SP_0041.jpg;size:350838;cTime:2026-12-17 05:08:01;duration:0;"
+      ],
+      [
+        264,
+        "state:0;"
+      ]
+    ],
+    "Clog68_successful_saves": [
+      "/app/sd/normal/SP_0041.dng",
+      "/app/sd/normal/SP_0041.jpg"
+    ],
+    "offline_replay": {
+      "expected_files": 2,
+      "old_complete_output_set": false,
+      "new_complete_output_set": true,
+      "matching_publication": true
+    }
+  }
+}
