@@ -60,6 +60,29 @@ So WBS-04.4's FAIL is partly a harness readback-path limitation (bare
 reads refused) and partly a real ISO write refusal. Shutter "applied"
 only because it uses `shutter_options()` (a different working path).
 
+### Full writable-setting round-trip (completes the goal)
+
+WB (259) and aperture (276) probed directly:
+- **WB writes**: ack `ret:0` for wb:0/1/2 ✓
+- **Aperture writes**: ack `ret:0` for f:1.4/2.8/4 ✓
+- **Bare reads**: 259 → `-100ret:-2`, 276 → `-100ret:-1` — both refuse
+  on-demand reads (same -100 sentinel pattern as 258/260/261).
+
+Complete round-trip result for every writable control:
+| Control | Write | On-demand read |
+|---------|-------|----------------|
+| shutter (261) | ret:0 (via shutter_options) | -100 ret:-2 |
+| ISO (258) | **ret:-2 all values** | -100 ret:-2 |
+| WB (259) | ret:0 | -100 ret:-2 |
+| EV (260) | ret:0 | -100 ret:-2 |
+| aperture (276) | ret:0 | -100 ret:-1 |
+
+**ISO is the only write defect** (ret:-2 for every value); EV/WB/
+aperture all write cleanly. **No opcode supports on-demand bare
+readback** — all return the -100 sentinel, so stickiness can only be
+confirmed via the periodic settings snapshot, not by polling. This
+confirms #414's scope precisely.
+
 ## Cross-reference
 
 - Capture lifecycle (WBS-04.6) produced SP_0041.dng + .jpg with states
