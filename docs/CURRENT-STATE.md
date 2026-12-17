@@ -1,5 +1,19 @@
 # Current repository state
 
+**17 December 2026 (later) · head flashed to v132 and kit aligned; install now consistent.**
+The head was flashed to v132 (`FwVer:6.0.0.54.132`) but the post-flash astro kit
+reinstall had not run: `/app/astro` was empty, no boot hook, httpd absent, and the SD
+kit was still the stale v130 bundle. Fixed manually: piped the v132 `polaris-astro.zip`
+(md5 `9a1757516e8b507175d2e82e7ecbf352`, matches the local bundle) to `/app/sd/`,
+extracted it over `/app/sd/polaris-astro/` (install_astro.sh installs from its own
+directory, not the zip), re-ran `install_astro.sh`, and started `polaris-httpd`.
+`/api/version` now reports `build_id=astro-v132-build-20261217`, expected .132 =
+actual .132, **`aligned:true`**, patcher commit `e1229cb9`. Session healthy (286
+state:1, K-1 II). **Recurring manual step confirmed:** the FwPkt flash replaces /app
+but does not reinstall the astro kit or refresh the SD bundle — this is now the third
+release in a row (v130→v131→v132) that needed it. A candidate fix is to have the
+installer run `install_astro.sh` and/or ship the matching bundle to the SD.
+
 **17 December 2026 · v132 archived and verified, installation on hold.**
 The head remains on v131. Five Polaris SD logs failed readback and the
 two FATs disagree. The recovery test used a PC copy of the metadata only.
