@@ -1,0 +1,45 @@
+firmware/FwPkt.zip f980fe5245a1f85b58d0c2db523402d1af72ddfff782acba99a4eadfdca54d2f
+out/astro-v132-build-20261217/FwPkt.zip 5d0c3b94027ca52bfa4b6038778a1d7b374896183471144dac66a745be369b75
+path stock v132 (equal means identical bytes)
+FwPkt/FwVer absent 9793ce5ea66c5cd41bdabbcc4ca221158cbead7a06259c9c2a7725e47de1d438
+FwPkt/camera/appfs.ubifs 5cbd24fd2a618f7939033aa77620e66a4132a2507109efcc16e59f57b3e565ef 67645d57f906f80042436dbfd09d299bd959ec18e7280be9d95ae92af9cfad91
+FwPkt/camera/config ef68d937a2d646daa4847950d7e2ca15c6c732807e131652e6b10bc60cc36155 equal
+FwPkt/camera/rootfs.ubifs 26d4787fcddc49f577c60a21988d0cff49e245dd02ed35a21a1dfa1b5e9a3d37 equal
+FwPkt/camera/uImage d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580 equal
+FwPkt/firmwareInfo 694336dbf2af090987c8f4b5833d06925bf31275d609170b574a5241356bec82 82980e1c02246922640223cc2b447c4607e7461bf620a056929cea04cfff735d
+FwPkt/gimbal/polaris403_2.0.0.22.bin 35f8d0646339715e5e5e5d6ec01743f411d16325bc0b36fd58b590584fedf0b9 equal
+FwPkt/gimbal/polaris413_2.0.0.22.bin 34d3f4186185c541adb9c8e57b3e2ec13e402dfb4bb3e9b2262cbf03f1a5c112 equal
+Regular files: stock 325 v132 336 same by path and bytes 315
+changed FwVer
+changed bin/pgphoto
+changed bin/polestar_app
+changed lib/libgphoto2.so.6
+changed lib/libgphoto2/2.5.27.1/pentax.so
+changed lib/libgphoto2/2.5.27.1/ptp2.so
+changed lib/libgphoto2_port.so.12
+changed lib/libgphoto2_port/0.12.0/usb1.so
+changed lib/libgphoto2_port/0.12.0/usbscsi.so
+added lib/stage2/camera_usb_supervisor.sh
+added lib/stage2/libgphoto2.so.6
+added lib/stage2/libgphoto2/2.5.34/camlibs.manifest
+added lib/stage2/libgphoto2/2.5.34/pentax.so
+added lib/stage2/libgphoto2/2.5.34/ptp2.so
+added lib/stage2/libgphoto2_port.so.12
+added lib/stage2/libgphoto2_port/0.12.2/usb1.so
+added lib/stage2/libgphoto2_port/0.12.2/usbscsi.so
+added lib/stage2/libpolaris_stage2.so
+added lib/stage2/pgphoto.stage2ondisk
+added openpolaris-libgphoto2-provenance.txt
+changed restart_gphoto
+polestar_app differences 25 0x12fb80 0x12fb9b
+polestar_app 80de3486f0a761eb67a842a2680aced5875d395a1b5a8be67c11a1741633e5e3
+app-copy a5e58ffd76670cf9bdc76560a859d2e037ca4320d37bb3c2d93d482cf459ac02
+polestar_app a5e58ffd76670cf9bdc76560a859d2e037ca4320d37bb3c2d93d482cf459ac02
+shutdown entries
+::shutdown:/bin/umount -a -r
+::shutdown:/sbin/swapoff -a
+stock polestar_app log commands also present in v132
+cat /app/Mlog.txt >> /app/sd/system/log/Mlog_%06d.log
+cat /app/Clog.txt >> /app/sd/system/log/Clog_%06d.log
+> /app/Mlog.txt
+> /app/Clog.txt
