@@ -1,0 +1,11 @@
+uImage SHA-256 d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580    Unicorn 2.1.4
+copies=1 wait=0 entry=127 events=[('read', 6), ('dirty', 6)] after=['0x80']
+copies=2 wait=0 entry=127 events=[('read', 6), ('dirty', 6)] after=['0x80', '0xfffffff']
+copies=2 wait=0 entry=128 events=[('read', 7), ('dirty', 7)] after=['0x81', '0xfffffff']
+copies=2 wait=0 entry=10245 events=[('read', 86), ('dirty', 86)] after=['0x2806', '0xfffffff']
+copies=2 wait=0 entry=80682 events=[('read', 636), ('dirty', 636)] after=['0x13b2b', '0xfffffff']
+copies=1 wait=1 entry=127 events=[('read', 6), ('dirty', 6), ('flush', 6)] after=['0x80']
+copies=2 wait=1 entry=127 events=[('read', 6), ('dirty', 6), ('flush', 6)] after=['0x80', '0xfffffff']
+copies=2 wait=1 entry=128 events=[('read', 7), ('dirty', 7), ('flush', 7)] after=['0x81', '0xfffffff']
+copies=2 wait=1 entry=10245 events=[('read', 86), ('dirty', 86), ('flush', 86)] after=['0x2806', '0xfffffff']
+copies=2 wait=1 entry=80682 events=[('read', 636), ('dirty', 636), ('flush', 636)] after=['0x13b2b', '0xfffffff']

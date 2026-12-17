@@ -1,0 +1,7 @@
+camera-death-watch.sh 5ec09e94f2fa1648da195068931f1a7f7fd8159ee1f17b26b6efbe6b2a3338eb
+polaris-logwatch.c 5e5a8ea760abae57ea69815dcfeff4776a7412069fa73f67d095581509aca49d
+Visible output lines 4000
+Post-rotation marker in visible log False
+Post-rotation marker in writer handle True
+Writer handle links 0
+Same inode False
