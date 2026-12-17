@@ -332,7 +332,7 @@ camera_state_gate "$CAMSTATE" "$CAMSTATE_RAW" "$ALLOW_BUSY" || exit 3
 # --- 2. Stage ----------------------------------------------------------------
 echo "--- [2/6] Staging FwPkt/ tree to /app/sd/FwPkt/ ---"
 # Remove any existing partial tree first (clean slate)
-ssh -o BatchMode=yes "$SSH" 'rm -rf /app/sd/FwPkt 2>/dev/null; true'
+ssh -o BatchMode=yes "$SSH" 'grep -q "^/dev/mmcblk0p1 /app/sd [^ ]* rw," /proc/mounts && rm -rf /app/sd/FwPkt'
 
 # Stream the tree.
 #
@@ -347,7 +347,7 @@ ssh -o BatchMode=yes "$SSH" 'rm -rf /app/sd/FwPkt 2>/dev/null; true'
 echo "Streaming $(du -sh "$FWPKT_DIR" | cut -f1) to device..."
 tar czf - -C "$BUILD_DIR" FwPkt | \
   ssh -o BatchMode=yes -o ServerAliveInterval=10 -o ServerAliveCountMax=60 \
-      "$SSH" 'tar xzf - -C /app/sd && sync'
+      "$SSH" 'grep -q "^/dev/mmcblk0p1 /app/sd [^ ]* rw," /proc/mounts && tar xzf - -C /app/sd && sync'
 echo "Staged. Verifying on-device layout..."
 ssh -o BatchMode=yes "$SSH" 'ls /app/sd/FwPkt/ && echo OK'
 
@@ -435,7 +435,14 @@ else
   UPTIME_BEFORE="$(timeout "$((SSH_CONNECT_TIMEOUT + 5))" ssh -o BatchMode=yes \
       -o ConnectTimeout="$SSH_CONNECT_TIMEOUT" "$SSH" 'awk "{print int(\$1)}" /proc/uptime' 2>/dev/null || echo "")"
   echo "Uptime before reboot: ${UPTIME_BEFORE:-<unknown>}s"
-  ssh -o BatchMode=yes "$SSH" 'sync; /sbin/reboot' 2>/dev/null || true
+  # SSH can disconnect on reboot. Require proof that the SD was released.
+  reboot_rc=0
+  reboot_log=$(ssh -o BatchMode=yes "$SSH" 'sh -s' < "$(dirname "$0")/clean-sd-reboot.sh") || reboot_rc=$?
+  printf '%s\n' "$reboot_log"
+  if ! grep -qx POLARIS_SD_UNMOUNTED <<< "$reboot_log" || [[ "$reboot_rc" != 0 && "$reboot_rc" != 255 ]]; then
+      echo "ERROR: clean SD reboot unconfirmed. Check mount, diagnostics and staged files before retrying." >&2
+      exit 5
+  fi
   echo "Reboot sent. Device will be dark for 5-10 min (NAND reflash)."
 fi
 

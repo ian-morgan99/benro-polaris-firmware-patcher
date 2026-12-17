@@ -283,7 +283,7 @@ echo "--- [2/5] Staging kit to /app/sd as one tar stream over ssh ---"
 TOTAL_KB="$(du -sk "${DIRS[@]/#/$SD_ROOT/}" | awk '{s+=$1} END{print s+0}')"
 echo "  streaming $((TOTAL_KB / 1024)) MB ..."
 tar czf - -C "$SD_ROOT" "${DIRS[@]}" | \
-  ssh "${SSH_ARGS[@]}" "$SSH" 'tar xzf - -C /app/sd && sync'
+  ssh "${SSH_ARGS[@]}" "$SSH" 'grep -q "^/dev/mmcblk0p1 /app/sd [^ ]* rw," /proc/mounts && tar xzf - -C /app/sd && sync'
 echo "  staged."
 
 # --- 2b. Prune kit files dropped since the last install ----------------------
@@ -444,7 +444,14 @@ else
 
   if [ "$DO_REBOOT" = "1" ] && ! printf '%s\n' "$STATE" | grep -q 'port8090=1'; then
     echo "  not listening yet; rebooting so the boot hook runs, waiting up to ${MAX_WAIT}s ..."
-    ssh "${SSH_ARGS[@]}" "$SSH" 'sync; /sbin/reboot' >/dev/null 2>&1 || true
+    # SSH can disconnect on reboot. Require proof that the SD was released.
+    reboot_rc=0
+    reboot_log=$(ssh "${SSH_ARGS[@]}" "$SSH" 'sh -s' < "$(dirname "$0")/clean-sd-reboot.sh") || reboot_rc=$?
+    printf '%s\n' "$reboot_log"
+    if ! grep -qx POLARIS_SD_UNMOUNTED <<< "$reboot_log" || [[ "$reboot_rc" != 0 && "$reboot_rc" != 255 ]]; then
+        echo "ERROR: clean SD reboot unconfirmed. Check mount, diagnostics and staged files before retrying." >&2
+        exit 5
+    fi
     WAITED=30
     sleep 30
     BACK=0

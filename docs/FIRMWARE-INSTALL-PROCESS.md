@@ -713,3 +713,22 @@ not reboot a second time until the checks that need the reboot are queued up.
 - `container/astro/test-install-enospc.sh` — reproduces the full-`/app` install failure
   and asserts the boot hook survives it (`NOSPACE=0` runs the happy path,
   `WITH_MANIFEST=1 TAMPER=1` asserts a stale binary is rejected)
+
+### Verified SD unmount before installer reboot (#401)
+
+For an installer-triggered reboot both workstation entry points send
+`scripts/release/clean-sd-reboot.sh` over SSH. No script is installed on the head.
+Expect the normal SD partition on /app/sd. The helper stops the two diagnostic
+recorders, waits for exit, syncs, requests a regular unmount and checks the mount
+table again. A busy volume blocks reboot. The pre-existing uptime and identity
+checks still apply. Inspect the optional FAT32 boot-sector byte at offset 65
+separately. A successful unmount can leave a previously dirty volume flagged.
+
+Missing `POLARIS_SD_UNMOUNTED` or a command failure stops the installer.
+Re-check the AP, route, firmware, uptime, mount table and open SD handles.
+The diagnostic writers may be stopped and a verified FwPkt may already be
+staged. Do not stage again or force an unmount. If the card is still mounted,
+resolve the active operation and verify the staged tree before resuming the
+documented reboot procedure. If the card is absent from the mount table,
+check whether reboot already started before intervening. A kit transfer must
+never target the bare /app/sd directory on internal flash.

@@ -16,12 +16,15 @@ OUT=${WIFI_WATCH_LOG:-/app/sd/wifi-watch.log}
 INT=${WIFI_WATCH_INTERVAL:-2}
 MLOG=/app/Mlog.txt
 
-# keep the file bounded across long runs
-if [ -f "$OUT" ] && [ "$(wc -c < "$OUT" 2>/dev/null || echo 0)" -gt 4000000 ]; then
-    mv "$OUT" "$OUT.1" 2>/dev/null
-fi
-
-say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> "$OUT"; }
+# Check at startup and during long sessions. Fail closed on an unreadable
+# file rather than repeatedly reading a broken cluster chain.
+check_size() {
+    [ -f "$OUT" ] || return 0
+    bytes=$(wc -c < "$OUT") || exit 1
+    if [ "$bytes" -gt 4000000 ]; then mv "$OUT" "$OUT.1" || exit 1; fi
+}
+check_size
+say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> "$OUT" || exit 1; }
 
 say "=== wifi-watch started (pid $$) ==="
 say "hostapd: $(ps 2>/dev/null | grep '[h]ostapd' | head -1)"
@@ -44,7 +47,7 @@ while :; do
     CONN=$(netstat -tn 2>/dev/null | grep -c ':9090.*ESTABLISHED')
     CUR="hostapd=$HAP wifi_bt=$WBT udhcpd=$UDH polestar=$PSA sta=$STA conn9090=$CONN | $IFF"
 
-    # only write when something CHANGES, plus a heartbeat every 60 samples
+    # Write only state transitions.
     if [ "$CUR" != "$PREV" ]; then
         say "CHANGE $CUR"
         PREV="$CUR"
@@ -53,9 +56,21 @@ while :; do
     # new kernel messages (driver-level AP teardown shows up here)
     NOW_DMESG=$(dmesg 2>/dev/null | wc -l)
     if [ "$NOW_DMESG" -gt "$PREV_DMESG" ]; then
-        dmesg 2>/dev/null | tail -n $((NOW_DMESG - PREV_DMESG)) | while read -r l; do
-            say "  dmesg: $l"
-        done
+        dmesg 2>/dev/null | tail -n $((NOW_DMESG - PREV_DMESG)) | {
+            prev=
+            repeats=0
+            while read -r l; do
+                if [ "$l" = "$prev" ]; then
+                    repeats=$((repeats + 1))
+                    continue
+                fi
+                if [ "$repeats" -gt 0 ]; then say "  repeated $repeats times"; fi
+                prev=$l
+                repeats=0
+                say "  dmesg: $l"
+            done
+            if [ "$repeats" -gt 0 ]; then say "  repeated $repeats times"; fi
+        } || exit 1
         PREV_DMESG=$NOW_DMESG
     fi
 
@@ -68,9 +83,11 @@ while :; do
           | grep -aiE "wifi|wlan|hostapd|bt_|bluetooth|ble|disconnect|connect|sleep|power|ap_" \
           | head -20 | while read -r l; do
             say "  mlog: $(echo "$l" | cut -c1-160)"
-        done
+        done || exit 1
         PREV_MLOG=$NOW_MLOG
     fi
 
+    ticks=$((${ticks:-0} + 1))
+    if [ "$ticks" -ge 60 ]; then check_size; ticks=0; fi
     sleep "$INT"
 done

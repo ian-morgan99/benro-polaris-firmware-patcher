@@ -25,13 +25,20 @@ STATE="$DIR/camera-death-state"
 KEEP_LINES=${CAMERA_ROLL_LINES:-4000}
 POST_SECONDS=${CAMERA_POST_SECONDS:-180}
 
-mkdir -p "$DIR" 2>/dev/null
+mkdir -p "$DIR" || exit 1
 
 # 1. rolling copy of everything the device logs
 [ -x "$ASTRO/polaris-logwatch" ] || { echo "missing polaris-logwatch" >&2; exit 2; }
-"$ASTRO/polaris-logwatch" --out "$ROLL" &
+"$ASTRO/polaris-logwatch" --out "$ROLL" --keep-lines "$KEEP_LINES" &
 LW=$!
-trap 'kill $LW 2>/dev/null; exit 0' INT TERM
+POST_PID=
+cleanup() {
+    kill "$LW" ${POST_PID:+"$POST_PID"} 2>/dev/null || :
+    wait "$LW" 2>/dev/null || :
+    if [ -n "$POST_PID" ]; then wait "$POST_PID" 2>/dev/null || :; fi
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
 
 usb_snapshot() {
     for d in /sys/bus/usb/devices/*/; do
@@ -93,9 +100,10 @@ camera_identity() {
     done
     return 1
 }
-echo "$(date '+%m-%d %H:%M:%S') camera-death-watch started (camera present=$WAS; vendors: $CAMERA_VENDORS; seen: $(camera_identity || echo none))" >> "$DIR/camera-watch.log"
+echo "$(date '+%m-%d %H:%M:%S') camera-death-watch started (camera present=$WAS; vendors: $CAMERA_VENDORS; seen: $(camera_identity || echo none))" >> "$DIR/camera-watch.log" || exit 1
 
 while :; do
+    kill -0 "$LW" 2>/dev/null || { wait "$LW"; exit 1; }
     NOW=0
     camera_present && NOW=1
 
@@ -124,19 +132,22 @@ while :; do
             tail -400 "$ROLL" 2>/dev/null
             echo
             echo "--- now recording for ${POST_SECONDS}s AFTER the event ---"
-        } > "$F" 2>&1
-        echo "$(date '+%m-%d %H:%M:%S') CAMERA LOST -- dossier: $F" >> "$DIR/camera-watch.log"
+        } > "$F" 2>&1 || exit 1
+        echo "$(date '+%m-%d %H:%M:%S') CAMERA LOST -- dossier: $F" >> "$DIR/camera-watch.log" || exit 1
 
-        MARK=$(wc -c < "$ROLL" 2>/dev/null || echo 0)
+        # Capture the post-event interval independently. A byte offset in
+        # the rolling file is invalid as soon as that file rotates.
+        "$ASTRO/polaris-logwatch" --out "$F" &
+        POST_PID=$!
         D0=$(dmesg 2>/dev/null | wc -l)
         i=0
         while [ $i -lt "$POST_SECONDS" ]; do
             i=$((i + 5)); sleep 5
         done
+        kill -TERM "$POST_PID" 2>/dev/null || exit 1
+        wait "$POST_PID" || exit 1
+        POST_PID=
         {
-            echo
-            echo "--- DEVICE LOG AFTER THE EVENT (${POST_SECONDS}s) ---"
-            dd if="$ROLL" bs=1 skip="$MARK" 2>/dev/null
             echo
             echo "--- NEW kernel messages after the event ---"
             D1=$(dmesg 2>/dev/null | wc -l)
@@ -146,16 +157,12 @@ while :; do
             ps 2>/dev/null
             echo
             echo "=== end of dossier ==="
-        } >> "$F" 2>&1
-        echo "$(date '+%m-%d %H:%M:%S') dossier complete: $F" >> "$DIR/camera-watch.log"
+        } >> "$F" 2>&1 || exit 1
+        echo "$(date '+%m-%d %H:%M:%S') dossier complete: $F" >> "$DIR/camera-watch.log" || exit 1
     elif [ "$WAS" = "0" ] && [ "$NOW" = "1" ]; then
-        echo "$(date '+%m-%d %H:%M:%S') camera reappeared on USB" >> "$DIR/camera-watch.log"
+        echo "$(date '+%m-%d %H:%M:%S') camera reappeared on USB" >> "$DIR/camera-watch.log" || exit 1
     fi
     WAS=$NOW
 
-    # keep the rolling buffer bounded -- this runs for days
-    if [ "$(wc -l < "$ROLL" 2>/dev/null || echo 0)" -gt $((KEEP_LINES * 2)) ]; then
-        tail -n "$KEEP_LINES" "$ROLL" > "$ROLL.tmp" 2>/dev/null && mv "$ROLL.tmp" "$ROLL"
-    fi
     sleep 2
 done

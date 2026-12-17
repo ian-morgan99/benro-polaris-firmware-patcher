@@ -118,6 +118,8 @@ case "$cmd" in
     exit 0;;
   *'tar xzf - -C /app/sd'*)
     mkdir -p "$FAKE_ROOT/app/sd"
+    echo "/dev/mmcblk0p1 $FAKE_ROOT/app/sd vfat rw,relatime 0 0" > "$FAKE_ROOT/mounts"
+    rewritten=${rewritten//\/proc\/mounts/$FAKE_ROOT/mounts}
     eval "${rewritten/&& sync/}"
     exit $?;;
   *'sha256sum -c'*)
@@ -421,3 +423,13 @@ def test_no_receipt_written_when_verification_fails(tmp_path):
     assert not (candidate / "install-receipt.txt").exists(), (
         "a failed install must never be recorded as installed-verified"
     )
+
+
+def test_missing_sd_never_stages_into_internal_flash(tmp_path):
+    candidate = make_candidate(tmp_path)
+    stub = stub_bin(tmp_path)
+    ssh = stub / "ssh"
+    ssh.write_text(ssh.read_text().replace("/dev/mmcblk0p1", "ubi1:ubifs", 1))
+    result = run_kit(candidate, stub, tmp_path)
+    assert result.returncode != 0
+    assert not (tmp_path / "device/app/sd/polaris-astro").exists()
