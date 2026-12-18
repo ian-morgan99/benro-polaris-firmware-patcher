@@ -1,0 +1,26 @@
+FwPkt.zip
+changed FwPkt/FwVer
+changed FwPkt/camera/appfs.ubifs
+changed FwPkt/firmwareInfo
+polaris-sd-package.zip
+changed FwPkt/FwVer
+changed FwPkt/camera/appfs.ubifs
+changed FwPkt/firmwareInfo
+changed polaris-astro/VERSION
+changed polaris-astro/camera-death-watch.sh
+changed polaris-astro/polaris-astro.manifest
+changed polaris-astro/polaris-logwatch
+changed polaris-astro/wifi-watch.sh
+changed polaris-wifi/wifi-watch.sh
+changed /app/FwVer
+identical /app/bin/polestar_app
+identical /app/lib/stage2/camera_usb_supervisor.sh
+identical /app/lib/stage2/libgphoto2.so.6
+identical /app/lib/stage2/libgphoto2/2.5.34/pentax.so
+identical /app/lib/stage2/libgphoto2/2.5.34/ptp2.so
+identical /app/lib/stage2/libgphoto2_port.so.12
+identical /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so
+identical /app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so
+identical /app/lib/stage2/libpolaris_stage2.so
+identical /app/lib/stage2/pgphoto.stage2ondisk
+changed /app/openpolaris-libgphoto2-provenance.txt

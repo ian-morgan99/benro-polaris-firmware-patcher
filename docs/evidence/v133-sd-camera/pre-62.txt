@@ -1,0 +1,6 @@
+C4567 Pentax preview stage get-frame returned 0x02f9 (0 bytes, 9 attempts, 273 ms).
+C4568 Pentax preview stage restore-after-frame returned 0x2001.
+C4569 [stage2] K-1 II preview ret=-52 elapsed_ms=273 next_interval_s=8
+C4570 [stage2] preview: I/O / no-device error (ret=-52) -- marking session generation unhealthy; will keep returning the terminal class (not CAMERA_BUSY) until a fresh/revalidated sessio
+C4571 19:15:45 [camera-usb] camera-state: usb_present=0 camera_init_ok=0 restarted_process=0 preview_ready=not-measured identity=none restarts=0 (issue #358)
+C4572 [19:15:46:646 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:none;model:none;state:0;storage:0;photoFormat:0;]

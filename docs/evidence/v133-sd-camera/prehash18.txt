@@ -1,0 +1,21 @@
+candidate : astro-v132-build-20261217
+manifest  : out/astro-v132-build-20261217/install-manifest.json
+device    : root@192.168.0.1
+/app/FwVer: FwVer:6.0.0.54.132;date:2026.12.17;
+expected  : FwVer:6.0.0.54.132;date:2026.12.17;
+  OK       /app/FwVer (9793ce5ea66c...)
+  OK       /app/bin/polestar_app (a5e58ffd7667...)
+  OK       /app/lib/stage2/pgphoto.stage2ondisk (fcce947ff552...)
+  OK       /app/lib/stage2/libpolaris_stage2.so (578c2d317609...)
+  OK       /app/lib/stage2/libgphoto2.so.6 (d46216dfc7ab...)
+  OK       /app/lib/stage2/libgphoto2_port.so.12 (7ed60624da85...)
+  OK       /app/lib/stage2/libgphoto2/2.5.34/ptp2.so (55d0d3badd8b...)
+  OK       /app/lib/stage2/libgphoto2/2.5.34/pentax.so (9a5c211b2ffa...)
+  OK       /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so (421c50cc47ce...)
+  OK       /app/lib/stage2/camera_usb_supervisor.sh (897144aa60f6...)
+  OK       /app/openpolaris-libgphoto2-provenance.txt (c399230349d1...)
+  OK       /app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so (c60fc14ed14c...)
+on-device build_id: astro-v132-build-20261217
+  OK       /app/lib/libgphoto2/2.5.27.1/ptp2.so (55d0d3badd8b...) -- shadow copy identical to manifest
+
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match

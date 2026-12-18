@@ -1,0 +1,22 @@
+C3058 [17:45:37:839 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8907.JPG]
+C3959 [17:46:18:650 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8908.JPG]
+C33339 [17:48:05:075 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8909.JPG]
+C33555 17:48:30 [camera-usb] camera-state: usb_present=0 camera_init_ok=0 restarted_process=0 preview_ready=not-measured identity=none restarts=0 (issue #358)
+C33570 17:48:40 [camera-usb] camera-state: usb_present=1 camera_init_ok=0 restarted_process=0 preview_ready=not-measured identity=1-1.2|25fb:0183|1:4 restarts=0 (issue #358)
+C34797 Pentax preview stage get-frame returned 0x2001 (30660 bytes, 19 attempts, 608 ms).
+C35244 [17:49:32:980 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II8910.JPG]
+C35481 Pentax preview stage get-frame returned 0x2001 (28338 bytes, 1 attempts, 7 ms).
+C35482 ----handle_sign_pipe
+M1369 [17:45:29:355 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M1420 [17:45:44:504 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0042.dng;size:38018594;cTime:2026-12-17 17:45:44;duration:0;]
+M1425 [17:45:44:525 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0042.jpg;size:112966;cTime:2026-12-17 17:45:44;duration:0;]
+M1718 [17:46:12:325 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M1743 [17:46:25:417 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0043.dng;size:42982537;cTime:2026-12-17 17:46:25;duration:0;]
+M1748 [17:46:25:440 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0043.jpg;size:338646;cTime:2026-12-17 17:46:25;duration:0;]
+M6636 [17:47:58:627 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M6695 [17:48:11:812 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0044.dng;size:42813296;cTime:2026-12-17 17:48:11;duration:0;]
+M6700 [17:48:11:834 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0044.jpg;size:353092;cTime:2026-12-17 17:48:11;duration:0;]
+M7058 [17:49:24:546 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M7130 [17:49:39:717 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0045.dng;size:42738107;cTime:2026-12-17 17:49:39;duration:0;]
+M7135 [17:49:39:743 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0045.jpg;size:355692;cTime:2026-12-17 17:49:39;duration:0;]
+M7379 [17:49:57:086 INFO-]:SP_GetProxyDeviceInfo[2921]:name[iPad]

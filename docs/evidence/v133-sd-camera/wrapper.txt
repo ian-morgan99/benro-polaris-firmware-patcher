@@ -1,0 +1,4 @@
+FwVer:6.0.0.54.132;date:2026.12.17;
+4c57c8619d1c75f25075001b9b8ec283c5416d8bcd6425d50a96240cb01b3d47  /app/bin/pgphoto
+/proc/249/exe
+no-trace-env

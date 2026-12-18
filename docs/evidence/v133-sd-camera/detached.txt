@@ -1,0 +1,4 @@
+l-wx------    1 root     root            64 Dec 17 18:40 /proc/594/fd/3 -> /app/sd/polaris-astro/camera-roll.log (deleted)
+  41718  174314 4512678
+   4000   16720  433269
+b71cb40b762cec572a1fe59a0483f959f1f8c4b30a7a98725a96a7713f7011f9  out/v133-checks/unlinked18.gz

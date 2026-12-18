@@ -1,0 +1,5 @@
+C906 [18:39:57:380 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C1007 [18:39:58:101 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;stor
+M234 [18:39:58:102 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoForma
+M235 [18:39:58:102 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFor
+M316 [18:40:16:172 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFor

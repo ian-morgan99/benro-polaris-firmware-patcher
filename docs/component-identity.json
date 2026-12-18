@@ -57,6 +57,14 @@
           "note": "stage2 loader: STAGE2_NATIVE_GATE diagnostic kill-switch (default on), wait clamp, camera_claim; delivery-retry shim retained default-off",
           "source_commit": "b60d0e0a5",
           "status": "RELEASED"
+        },
+        {
+          "build": "astro-v132-build-20261217",
+          "label": "shipped-astro-v132",
+          "md5": "16fef84a8bbca97fe8c3bb91ee2c3dc8",
+          "note": "Identical in v133 rebuild at 0149d83. Driver 825d999b67aeb27c33284421a630a9eaacfbf046",
+          "source_commit": "e1229cb9485b18f407e2286f46d18c54861a1c13",
+          "status": "RELEASED"
         }
       ]
     },
@@ -97,6 +105,14 @@
           "note": "Pentax stale-session recovery deadlock broken (0c55915d3); built from the pin that also releases pc->used",
           "source_commit": "b60d0e0a5",
           "status": "RELEASED"
+        },
+        {
+          "build": "astro-v132-build-20261217",
+          "label": "shipped-astro-v132",
+          "md5": "8c0033bd1265a61693b89677805bacc3",
+          "note": "Identical in v133 rebuild at 0149d83. Driver 825d999b67aeb27c33284421a630a9eaacfbf046",
+          "source_commit": "e1229cb9485b18f407e2286f46d18c54861a1c13",
+          "status": "RELEASED"
         }
       ]
     },
@@ -109,6 +125,14 @@
           "status": "OBSERVED-NOT-PUBLISHED",
           "source_commit": null,
           "note": "Hash read from the live head on 2026-11-26. No local build in out/ matches it, so no source tree can currently be attributed to these bytes: Legacy Pentax camlib (pslr); not the one serving this body"
+        },
+        {
+          "build": "astro-v132-build-20261217",
+          "label": "shipped-astro-v132",
+          "md5": "d3f9c711c483c5731a6230deea1ecf35",
+          "note": "Identical in v133 rebuild at 0149d83. Driver 825d999b67aeb27c33284421a630a9eaacfbf046",
+          "source_commit": "e1229cb9485b18f407e2286f46d18c54861a1c13",
+          "status": "RELEASED"
         }
       ]
     },
@@ -184,7 +208,8 @@
     "export STAGE2_SHUTTER_FALLBACK",
     "export STAGE2_STORAGE_SHIM",
     "export STAGE2_TETHER_CAPTURE",
-    "export STAGE2_USB_BINDING_DIR"
+    "export STAGE2_USB_BINDING_DIR",
+    "export STAGE2_SET_TRACE"
   ],
   "deploy_ledger": "docs/component-deploys.jsonl",
   "releases": {
@@ -252,6 +277,50 @@
         "patcher_commit": "5287b63f491d1f572bd11a82bf8d8bd1d2983f2c"
       },
       "evidence": "docs/evidence/rig-install-v123-20261202/"
+    },
+    "6.0.0.54.132": {
+      "expected": {
+        "libpolaris_stage2.so": "16fef84a8bbca97fe8c3bb91ee2c3dc8",
+        "pgphoto.stage2ondisk": "79d4454fe2a674b32127698d0ee7aac1",
+        "libgphoto2/2.5.34/ptp2.so": "8c0033bd1265a61693b89677805bacc3",
+        "libgphoto2/2.5.34/pentax.so": "d3f9c711c483c5731a6230deea1ecf35",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "5b1d68cfbdc4253bc0c879eeae728e86"
+      },
+      "release_record": "out/astro-v132-build-20261217/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v132-build-20261217",
+      "fwver_content": "FwVer:6.0.0.54.132;date:2026.12.17;",
+      "zip_sha256": "5d0c3b94027ca52bfa4b6038778a1d7b374896183471144dac66a745be369b75",
+      "zip_size": 68431846,
+      "patcher_commit": "e1229cb9485b18f407e2286f46d18c54861a1c13",
+      "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
+      "provenance_basis": "MD5 from extracted appfs, SHA-256 checked against install manifest. Both wrappers contain the conditional STAGE2_SET_TRACE export. See docs/evidence/v133-sd-camera/."
+    },
+    "6.0.0.54.133": {
+      "expected": {
+        "libpolaris_stage2.so": "16fef84a8bbca97fe8c3bb91ee2c3dc8",
+        "pgphoto.stage2ondisk": "79d4454fe2a674b32127698d0ee7aac1",
+        "libgphoto2/2.5.34/ptp2.so": "8c0033bd1265a61693b89677805bacc3",
+        "libgphoto2/2.5.34/pentax.so": "d3f9c711c483c5731a6230deea1ecf35",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "5b1d68cfbdc4253bc0c879eeae728e86"
+      },
+      "release_record": "out/astro-v133-sd-20261218/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v133-sd-20261218",
+      "fwver_content": "FwVer:6.0.0.54.133;date:2026.12.18;",
+      "zip_sha256": "a537d8c245e6fa586cfec4d54725aa383beb687a0e5e815884cd8cac08bde1bc",
+      "zip_size": 68431928,
+      "patcher_commit": "0149d83964168d62bfdb7edc94da091f6ac152e8",
+      "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
+      "provenance_basis": "MD5 from extracted appfs, SHA-256 checked against install manifest. Both wrappers contain the conditional STAGE2_SET_TRACE export. See docs/evidence/v133-sd-camera/."
     }
   }
 }

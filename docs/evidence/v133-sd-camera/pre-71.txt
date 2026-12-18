@@ -1,0 +1,48 @@
+C1272 [17:51:31:140 INFO-]:getCameraImageFormat[1770]:----getImageFormat  RAW+JPEG type 3
+C1481 Pentax preview stage start-PC-LV returned 0x2001.
+C1482 [stage2] camera admission refused: site=100540 kind=2 owner_site=102ba0 last_owner_kind=1 generation=1 camera_present=1 budget=500 tid=1762 owner_tid=2375 depth=1 held_ms=1263 stol
+C1483 [17:51:33:500 INFO-]:getCameraImageFormat[1770]:----getImageFormat   unkown  type 0
+C1484 [17:51:33:501 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[282],val[format:0;]
+C1487 Pentax preview stage get-frame returned 0x2001 (30035 bytes, 19 attempts, 611 ms).
+C1488 [stage2] K-1 II preview ret=0 elapsed_ms=1847 next_interval_s=2
+C1685 Pentax preview stage get-frame returned 0x2001 (27112 bytes, 1 attempts, 1 ms).
+C1686 on client close..........1
+C1687 [17:52:15:079 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C1698 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1762 owner_tid=2375 depth=1 held_ms=776 stole
+C1699 [17:52:58:875 INFO-]:getCameraImageFormat[1770]:----getImageFormat   unkown  type 0
+C1705 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1762 owner_tid=2375 depth=1 held_ms=1819 stol
+C1706 [17:52:59:918 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C1711 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1762 owner_tid=2375 depth=1 held_ms=2857 stol
+C1712 [17:53:00:957 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C1717 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1762 owner_tid=2375 depth=1 held_ms=3904 stol
+C1718 [17:53:02:003 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C1723 [17:53:02:838 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C1791 Pentax preview stage get-frame returned 0x2001 (27377 bytes, 1 attempts, 2 ms).
+C1792 Pentax preview stage get-frame returned 0x2001 (22215 bytes, 1 attempts, 1 ms).
+C1793 on client close..........2
+C1794 Pentax preview stage get-frame returned 0x2001 (22355 bytes, 1 attempts, 5 ms).
+C1795 ----handle_sign_pipe
+C1796 on client close..........1
+C1797 [17:53:12:998 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C1800 [17:55:18:311 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[282],val[format:3;]
+M403 [17:51:31:141 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M703 [17:51:33:500 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:0;]
+M1066 [17:52:46:301 INFO-]:SP_GetProxyDeviceInfo[2921]:name[iPad]
+M1258 [17:52:49:475 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M1332 [17:52:57:022 INFO-]:SP_ClientCtxAdd[376]:SP_ClientCtxAdd:id[8];type[wifi];WifiCount[4],CellCount[0];
+M1345 [17:52:57:764 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[8]:type:4;code:282;val:-1
+M1368 [17:52:58:875 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[282],val[format:0;]
+M1370 [17:52:58:876 ERROR-]:SP_MsgFromCameraProc[1464]:camera format no include jpg
+M1371 [17:52:58:876 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:0;]
+M1373 [17:52:59:919 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:1;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+M1391 [17:53:00:957 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16
+M1395 [17:53:00:957 INFO-]:SP_GetCameraShutter[405]:0.000000
+M1396 [17:53:00:958 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 0
+M1397 [17:53:00:958 INFO-]:SP_GetCameraShutter[412]:u32ShutterIndex 15
+M1398 [17:53:00:958 INFO-]:SP_GetCameraShutterSort[369]:eSortShutter = 2;
+M1399 [17:53:02:004 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[275],val[RD:0;V:21;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.
+M1400 [17:53:02:004 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:21;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/
+M1408 [17:53:02:875 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2
+M1415 [17:53:02:878 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,f
+M1423 [17:53:06:467 INFO-]:SocketServerTask[130]:SOCKET_ERROR(201) [id=8] s_u32ClientNum[2]
+M1626 [17:55:18:312 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]

@@ -1,0 +1,4 @@
+/kit/camera-death-watch.sh: 157: /kit/camera-death-watch.sh: cannot open /app/camera-roll.log: No such file
+camera-death-watch.sh 5ec09e94f2fa1648da195068931f1a7f7fd8159ee1f17b26b6efbe6b2a3338eb
+polaris-logwatch 96ad9d970a9fe0624b86e1a06815c3570b4f7f97dcb64d4ed25390caf06638d7
+visible False links 0 visible lines 4000
