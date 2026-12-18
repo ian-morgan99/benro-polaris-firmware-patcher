@@ -1,0 +1,21 @@
+Restore verified out/astro-v133-sd-20261218/FwPkt.zip a537d8c245e6fa586cfec4d54725aa383beb687a0e5e815884cd8cac08bde1bc
+Candidate out/astro-v134-preview-20261218/FwPkt.zip 72bf84adc55ed3eb163aa0a3d731808d 3f960fe65ae9da517a4b38b8224518b2e9cc530944ae5271e4abf80f7ab3b58b 68433472
+Candidate appfs 8631bc5a5245b0c77420a008ba44738e 9d17343ba9b5e6076aea3b4399d66e9e223c43992001f57d571674e4e40e34a0
+changed /app/FwVer 44866d037c636c6825f124f6b3ecdc6035584722f070fab07e1897023ff7a5c8
+same    /app/bin/polestar_app a5e58ffd76670cf9bdc76560a859d2e037ca4320d37bb3c2d93d482cf459ac02
+changed /app/lib/stage2/pgphoto.stage2ondisk e12f53bee7d1d9a286b9170b2a237ed429d13b61b28d287417b07519a3f264a5
+changed /app/lib/stage2/libpolaris_stage2.so 3e128af00005a3ecad8801bdb8f8db4f809dc09bf0fd4327dbb756fa3a7297e5
+same    /app/lib/stage2/libgphoto2.so.6 d46216dfc7ab2c758b6b9e164ed1ecfa768f43b005f09b55825a95bed1dc7bd0
+same    /app/lib/stage2/libgphoto2_port.so.12 7ed60624da858b0755abebfe4439ac377ed21add8ca62578d719add37ca63cd5
+same    /app/lib/stage2/libgphoto2/2.5.34/ptp2.so 55d0d3badd8bcaad3c5a67e3efb87acd98fa2f433d6a2cbcba7511e3e82b01e9
+same    /app/lib/stage2/libgphoto2/2.5.34/pentax.so 9a5c211b2ffa9b43304c144b1b65f92890f34788189c3449b4f37fdb9f37430a
+same    /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so 421c50cc47cec7302d1bcd6ebd0f0bd84f10030dc65d01e0981059f0aa3e9f4f
+same    /app/lib/stage2/camera_usb_supervisor.sh 897144aa60f6f9087bb9db00f5e4bd3b73f3cdfe097fa063e184113442c4da60
+changed /app/openpolaris-libgphoto2-provenance.txt 74317c79ba8ca2064b8e99513bec836ae9f40dfaa6be86aefc9425688aa73e91
+same    /app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so c60fc14ed14c6a92fc028c6157ba0115ac2cbf232881e9f037058ed49f5ae6b8
+0x1e3b4 00482de904b08de220d04de2 -> 00c09fe500f09ce514010030
+0x1004e0 10482de908b08de29cd04de2 -> 00c09fe500f09ce510010030
+0x10529c 10482de908b08de21cd04de2 -> 00c09fe500f09ce518010030
+PASS entire pgphoto difference contained within these three 12-byte ranges
+libpolaris_stage2.so 16fef84a8bbca97fe8c3bb91ee2c3dc8 -> 110e4f3caaba8d6053e71e8e62c0c484
+pgphoto.stage2ondisk 79d4454fe2a674b32127698d0ee7aac1 -> ff8099f5f7ab7ed944f220d78a1077b0

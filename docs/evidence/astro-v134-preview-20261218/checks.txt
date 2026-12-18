@@ -1,0 +1,20 @@
+DOCTOR: GREEN -- 28 checks passed, 0 warning(s), 0 skipped.
+Every prerequisite was exercised, not merely looked for.
+SKIP: test_polaris_pentax_build_package.sh (prerequisite unavailable, exit 2)
+SKIP: test_source_input.sh (prerequisite unavailable, exit 2)
+=== Summary: 39 passed, 0 failed, 2 skipped ===
+1336 passed, 12 skipped, 19 subtests passed in 294.93s (0:04:54)
+81 passed, 3 skipped in 2.95s
+=== Pre-release gate summary: 37 passed, 0 failed, 0 skipped ===
+GATE: GREEN (skips, if any, are prerequisite gaps — record them in the release evidence).
+CANDIDATE IDENTITY: PASS (deployable) out/astro-v134-preview-20261218
+
+Post-package probe and identity tests, 2026-12-18 15:51 UTC
+python3 -m pytest -q tests/test_liveview_reliability_counter.py tests/test_candidate_identity.py tests/test_release_fwpkt_identity_pattern.py tests/test_version_endpoint_reports_kit_identity.py
+Network sandbox run failed 6 local version endpoint tests. Same suite with host loopback available follows.
+...................................                           [100%]
+35 passed, 11 subtests passed in 3.95s
+15:51:58 UTC workstation scan
+iw dev wlp8s0 link -> Not connected.
+nmcli Wi-Fi rescan -> No Polaris AP
+lsusb Pentax / Ricoh filter -> No Pentax USB

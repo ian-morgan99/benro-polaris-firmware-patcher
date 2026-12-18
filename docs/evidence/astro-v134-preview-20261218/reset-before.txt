@@ -1,0 +1,2 @@
+policy: test_stage2_policy.c:460: test_reset_with_waiter: Assertion `!atomic_load(&gate.waiting_controls)' failed.
+Aborted (core dumped)

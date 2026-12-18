@@ -138,3 +138,51 @@ def test_http_rejection_is_not_a_frame_or_silent_close(monkeypatch, status, body
     monkeypatch.setattr(probe["socket"], "create_connection", lambda *a, **kw: stream)
     assert probe["open_stream"]("localhost", 8080, 8) == (
         sum(map(len, chunks)), 0, None, expected)
+
+
+@pytest.mark.parametrize("times,end,ok,worst", [
+    ([1, 4, 7], "timeout", True, 3),
+    ([1, 4, 7], "closed-by-peer", False, 3),
+    ([1, 4, 7], "reset", False, 3),
+    ([1, 4, 7], "early-timeout", False, 3),
+    ([1, 2], "timeout", False, 6),
+    ([1, 6, 7], "timeout", False, 5),
+    ([5], "timeout", False, 3),
+    ([5, 5], "timeout", False, 3),
+])
+def test_sustained_delivery_checks_stalls_and_peer_exit(monkeypatch, tmp_path, times, end, ok, worst):
+    main = runpy.run_path(str(SCRIPT))["main"]
+    cp = main.__globals__["load_client"]()
+    cp.Polaris = lambda *a, **kw: SimpleNamespace(
+        send=lambda code: None, wait_code=lambda code, timeout: "state:1;", close=lambda: None)
+    monkeypatch.setitem(main.__globals__, "load_client", lambda: cp)
+    clock = [0.0]
+    events = iter(times)
+
+    def receive(size):
+        instant = next(events, None)
+        if instant is not None:
+            clock[0] = instant
+            return b"\xff\xd8\xffok\xff\xd9"
+        if end == "early-timeout":
+            raise TimeoutError()
+        if end == "timeout":
+            clock[0] = 8.0
+            raise TimeoutError()
+        if end == "reset":
+            raise ConnectionResetError()
+        return b""
+
+    stream = SimpleNamespace(recv=receive, settimeout=lambda n: None,
+                             sendall=lambda b: None, close=lambda: None)
+    monkeypatch.setattr(main.__globals__["socket"], "create_connection", lambda *a, **kw: stream)
+    monkeypatch.setattr(main.__globals__["time"], "monotonic", lambda: clock[0])
+    path = tmp_path / "result.json"
+    monkeypatch.setattr("sys.argv", ["liveview", "--trials", "1", "--per-trial", "8",
+                                     "--settle", "0", "--max-first", "6", "--max-frame-gap", "3",
+                                     "--wire-dir", str(tmp_path / "wire"), "--json", str(path)])
+    assert main() == (0 if ok else 1)
+    row = json.loads(path.read_text())["rows"][0]
+    assert row["frame_times_s"] == times
+    assert row["continuous"] is ok
+    assert row["max_silence_s"] == worst

@@ -1,5 +1,7 @@
 # Polaris handover · 18 December 2026 · #401
 
+**Next session · [v134 package, ARM comparison and exact test plan](../astro-v134-preview-20261218/SUMMARY.md).** v133 remains the last verified installation and recovery baseline. Preserve the evidence below. The v134 plan supersedes the earlier proposed experiments.
+
 ## Start here after v133
 
 **DEVICE_INSTALLED. K-1 II live view failed. Capture pending.** PrivateResearch commit 1e4714701368dfe0db226383aa65e3d35060d53a was fetched independently after a truncated API download. All 21 archive checks and six firmware entries passed. Status commit 0a7a6ad3526e4c447c8643f9dbee9d03c52c4b96 adds the install receipt and changes only the README and status. Use the [v133 packet](https://github.com/ian-morgan99/PrivateResearch/tree/0a7a6ad3526e4c447c8643f9dbee9d03c52c4b96/firmware-packets/6.0.0.54.133--astro-v133-sd-20261218) for future recovery.

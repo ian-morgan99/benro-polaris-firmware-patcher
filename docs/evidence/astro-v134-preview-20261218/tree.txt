@@ -1,0 +1,17 @@
+100644 blob 8928b78822f2901a550d0ce4b263e51bf2812d67    1666	CHANGELOG.md
+100644 blob 07986a4cd7fe4184f94b8b3fee83f13b84942b89 68433472	FwPkt.zip
+100644 blob a4f2577b7590d82ee582a1a968bd13fe1e3c2891    3745	INSTALL.md
+100644 blob 4f61bce469a41c4ecd3501097930040d1644fa13   12331	README.md
+100644 blob a148b37299da0d4b5ebecbb27a431c6073d39aa4    2753	RELEASE-IDENTITY.md
+100644 blob 70c66b8cd59c5d56bed27496974c07e7ebe08b4b 67079155	astro-bundle.tar.gz
+100644 blob 5f057fca0e19f2e013cb63afc7b4c047effaed3e  144799	astro-candidate-manifest.json
+100644 blob 39607702cd39f1105b6ddeea1e576a09b7bb9548     190	astro-test-transcript.txt
+100644 blob 319fbc00d9f14db86a08d59210628136d024ab09 30846680	astrometry-indexes.zip
+100644 blob c3e4da2f63ea53f82f5ef18f76aa3aacb6e5da02    1078	build-source-provenance.txt
+100644 blob 150a07784df911d0ed099dd4c3d15cdc4a826ba5    2341	install-manifest.json
+100644 blob efdffbc814aae804ff48fa477c8147d1704be6e0     204	install-status.txt
+100644 blob 392804050f14b5750547c4d8dc1e9f68d4cffed4 16744161	polaris-astro.zip
+100644 blob b83cef31279cae6f19d3806cec2b15c2dd76456b 87014010	polaris-sd-package.zip
+100644 blob 6b641fe590b83ba8a9134897e1aa8c4cbb7d09de 1785327	polaris-wifi.zip
+100644 blob f68337e498a8da3e78100af97a8742be8e805048    3540	release-change-manifest.json
+100644 blob 1466896d73e08d996eae25dd59d11a4b8951bfe0    3887	shared-camera-gate.txt

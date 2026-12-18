@@ -1,0 +1,4 @@
+PASS combined SD files 723 all byte-identical to standalone files
+PASS FITS index digests 10
+PASS kit tar files 727 all byte-identical to standalone files
+PASS kit and firmware FwVer:6.0.0.54.134;date:2026.12.18; astro-v134-preview-20261218 e8a8b238a5d61822c9ca90e7d399113c75f21bf2

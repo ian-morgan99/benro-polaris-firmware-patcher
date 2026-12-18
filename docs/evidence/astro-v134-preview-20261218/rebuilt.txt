@@ -1,0 +1,18 @@
+[polaris_bulb_dispatch] patched /work/pgphoto.base: K-3 III live-mode gate, cancel-to-stop, and timed Bulb route
+[polaris_bulb_poll_budget] patched /work/pgphoto.base: mov r3,#600 -> movw r3,#10000 at 0x102060 (post-release file wait 100s)
+[polaris_cancel_writer] patched in place: cave 0x2dfa04, clear 0x20198, set 0x2033c, 0x203d4, flag 0x375e08, 64 bytes
+boundary entries   : 71
+all resolved & >=12: yes (0 blockers)
+slot base vaddr    : 0x30000000  (71 * 4 = 284 bytes -> 0x3000011c)
+slot mechanism     : loader mmap MAP_FIXED anon RW page (no .bss ext)
+segment sizes      : UNCHANGED (no p_memsz / .bss sh_size bump)
+entry point        : 0x00015ed8 (unchanged)
+patch overlap guard: 108 protected site-run(s), 0 collisions
+in  md5            : 8e62825cbba34a953dc5fb824fb473eb
+out md5            : ff8099f5f7ab7ed944f220d78a1077b0
+wrote /work/s2/pgphoto.stage2ondisk
+wrote /work/s2/stage2_ondisk_table.h and stage2_ondisk_manifest.json
+[stage2] protected patch sites derived from stock<->base diff: 108 run(s), 653 byte(s)
+[stage2] patch-overlap guard: 71 trampolines vs 108 protected ranges -- 0 collisions
+e12f53bee7d1d9a286b9170b2a237ed429d13b61b28d287417b07519a3f264a5  /work/s2/pgphoto.stage2ondisk
+3e128af00005a3ecad8801bdb8f8db4f809dc09bf0fd4327dbb756fa3a7297e5  /work/s2/libpolaris_stage2.so

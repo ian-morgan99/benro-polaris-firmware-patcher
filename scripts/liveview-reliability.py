@@ -23,9 +23,13 @@ Each trial includes connection setup and ends at a fixed deadline. A silent
 stream alone cannot localise the loss. A failed preview command, a missed
 open or failed restoration makes the run exit nonzero. The optional latency
 limit applies to each stream open, excluding preview setup and settling.
+For a sustained stream test use --max-frame-gap. It requires complete frames
+on at least two reads and rejects early closure and long silence after any
+frame, including at the end of the trial. This is a delivery check. Decode
+the private wire recording separately to verify JPEG contents.
 
 Usage:
-  python3 scripts/liveview-reliability.py --trials 6 --per-trial 20
+  python3 scripts/liveview-reliability.py --trials 1 --per-trial 10 --settle 0 --max-first 6 --max-frame-gap 4
   python3 scripts/liveview-reliability.py --json out/liveview-reliability.json
   python3 scripts/liveview-reliability.py --trials 3 --per-trial 8 --max-first 2
 """
@@ -51,7 +55,7 @@ def load_client():
     return cp
 
 
-def open_stream(host: str, port: int, per_trial: float, *, trace=None):
+def open_stream(host: str, port: int, per_trial: float, *, trace=None, frame_times=None):
     """Open the MJPEG stream and watch it. Returns (bytes, frames, first_frame_s, note)."""
     s = None
     total = 0
@@ -99,11 +103,13 @@ def open_stream(host: str, port: int, per_trial: float, *, trace=None):
                 pos = index + len(marker)
                 if inside_frame:
                     frames += 1
+                    if frame_times is not None:
+                        frame_times.append(received - t0)
                     if first is None:
                         first = received - t0
                 inside_frame = not inside_frame
     except socket.timeout:
-        note = "timeout"
+        note = "timeout" if time.monotonic() >= deadline else "early-timeout"
     except OSError as exc:
         note = f"oserror:{exc.__class__.__name__}"
     finally:
@@ -147,6 +153,9 @@ def main() -> int:
     ap.add_argument("--trials", type=int, default=6)
     ap.add_argument("--per-trial", type=float, default=20.0)
     ap.add_argument("--max-first", type=float, help="maximum seconds to a complete frame per open")
+    ap.add_argument("--max-frame-gap", type=float,
+                    help="require sustained delivery, limiting seconds between frames "
+                         "and from last frame until the trial deadline")
     ap.add_argument("--settle", type=float, default=3.0,
                     help="seconds preview must be live before the first open")
     ap.add_argument("--rearm", action="store_true",
@@ -163,6 +172,8 @@ def main() -> int:
                          "each prefixed by elapsed seconds and byte count plus LF")
     ap.add_argument("--json", default="")
     args = ap.parse_args()
+    if args.max_frame_gap is not None and not 0 < args.max_frame_gap <= args.per_trial:
+        ap.error("require 0 < max-frame-gap <= per-trial")
     if (args.trials < 1 or not math.isfinite(args.per_trial) or args.per_trial <= 0
             or any(not math.isfinite(t) or t < 0 for t in (args.settle, args.gap))
             or (args.max_first is not None and not 0 < args.max_first <= args.per_trial)):
@@ -194,19 +205,39 @@ def main() -> int:
                 if not args.gap:
                     time.sleep(0.5)
             stream_args = (args.host, args.stream_port, args.per_trial)
+            times = []
+            options = {} if args.max_frame_gap is None else {"frame_times": times}
             if args.wire_dir:
                 with (args.wire_dir / f"open-{n}.bin").open("xb") as trace:
-                    nbytes, frames, first, note = open_stream(*stream_args, trace=trace)
+                    nbytes, frames, first, note = open_stream(*stream_args, trace=trace, **options)
             else:
-                nbytes, frames, first, note = open_stream(*stream_args)
+                nbytes, frames, first, note = open_stream(*stream_args, **options)
             delivered = frames > 0
             ok = delivered and (args.max_first is None or first <= args.max_first)
             outcome = "OK" if ok else "SLOW" if delivered else "NO FRAME"
+            detail = {}
+            if args.max_frame_gap is not None and delivered:
+                silence = max([b - a for a, b in zip(times, times[1:])]
+                              + [args.per_trial - times[-1]])
+                # Socket reads time out at the trial deadline. An earlier
+                # transport timeout is a failure, even if a frame arrived.
+                if note not in ("", "deadline", "timeout"):
+                    reason = "INTERRUPTED"
+                elif times[-1] == times[0]:
+                    reason = "ONLY ONE DELIVERY"
+                elif silence > args.max_frame_gap:
+                    reason = "FRAME GAP"
+                else:
+                    reason = ""
+                detail = {"frame_times_s": times, "max_silence_s": silence,
+                          "continuous": not reason}
+                if reason:
+                    ok, outcome = False, reason
             print(f"  open {n}/{args.trials}: bytes={nbytes:7d} frames={frames:3d} "
                   f"first={'-' if first is None else f'{first:.2f}s'} "
                   f"{outcome} ({note})", flush=True)
             rows.append({"trial": n, "bytes": nbytes, "frames": frames,
-                         "first_frame_s": first, "ok": ok, "note": note})
+                         "first_frame_s": first, "ok": ok, "note": note, **detail})
     except (OSError, RuntimeError) as exc:
         errors.append(f"preview control: {exc}")
     finally:
@@ -235,7 +266,7 @@ def main() -> int:
               f"p50={statistics.median(firsts):.2f}s max={max(firsts):.2f}s", flush=True)
     frames_per_ok = [r["frames"] for r in ok_rows]
     if frames_per_ok:
-        print(f"  frames per working open: p50={statistics.median(frames_per_ok)} "
+        print(f"  frames per open with a frame: p50={statistics.median(frames_per_ok)} "
               f"min={min(frames_per_ok)} max={max(frames_per_ok)}", flush=True)
 
     # The decision this feeds: liveview_grab() waits 6000 ms. If first-frame latency exceeds
@@ -244,7 +275,7 @@ def main() -> int:
     if firsts:
         over = [f for f in firsts if f * 1000 > budget]
         print(f"  first frame exceeded liveview_grab's {budget} ms budget in "
-              f"{len(over)}/{len(firsts)} working opens", flush=True)
+              f"{len(over)}/{len(firsts)} opens with a frame", flush=True)
 
     passed = not errors and len(rows) == args.trials and all(r["ok"] for r in rows)
     out = {
@@ -253,6 +284,7 @@ def main() -> int:
         "preview_initial": initial,
         "preview_final": restored,
         "max_first_s": args.max_first,
+        "max_frame_gap_s": args.max_frame_gap,
         "settle_s": args.settle,
         "host": args.host,
         "rearm_per_open": bool(args.rearm),

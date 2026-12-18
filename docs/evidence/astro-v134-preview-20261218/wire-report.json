@@ -1,0 +1,59 @@
+{
+ "passed": false,
+ "errors": [],
+ "preview_initial": "1",
+ "preview_final": "1",
+ "max_first_s": 6.0,
+ "max_frame_gap_s": 4.0,
+ "settle_s": 0.0,
+ "host": "192.168.0.1",
+ "rearm_per_open": false,
+ "gap_s": 0.0,
+ "trials": 3,
+ "per_trial_s": 8.0,
+ "opens_with_frames": 2,
+ "first_frame_s": [
+  7.74558667,
+  5.380779148000002
+ ],
+ "frames_per_working_open": [
+  1,
+  1
+ ],
+ "rows": [
+  {
+   "trial": 1,
+   "bytes": 8934,
+   "frames": 1,
+   "first_frame_s": 7.74558667,
+   "ok": false,
+   "note": "timeout",
+   "frame_times_s": [
+    7.74558667
+   ],
+   "max_silence_s": 0.2544133300000002,
+   "continuous": false
+  },
+  {
+   "trial": 2,
+   "bytes": 280,
+   "frames": 0,
+   "first_frame_s": null,
+   "ok": false,
+   "note": "http-403:frame-already-sent"
+  },
+  {
+   "trial": 3,
+   "bytes": 8946,
+   "frames": 1,
+   "first_frame_s": 5.380779148000002,
+   "ok": false,
+   "note": "timeout",
+   "frame_times_s": [
+    5.380779148000002
+   ],
+   "max_silence_s": 2.619220851999998,
+   "continuous": false
+  }
+ ]
+}
