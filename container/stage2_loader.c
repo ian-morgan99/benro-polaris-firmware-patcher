@@ -298,7 +298,7 @@ static int native_claim_from(unsigned site, int budget)
      * keeps polling instead of returning -1. The cost of a wrong guess is a slower failure,
      * never two threads driving the camera at once. */
     if (op == STAGE2_CAMERA_CONTROL || op == STAGE2_CAMERA_SET) {
-        static int floor_polls = -1;
+        static atomic_int floor_polls = -1;
         if (floor_polls < 0) {
             const char *e = getenv("STAGE2_GATE_WAIT_FLOOR_POLLS");
             long v = e ? strtol(e, NULL, 10) : 0;
@@ -443,6 +443,150 @@ static int native_set_camera_config(int key, char *value)
 }
 #endif
 
+#ifdef STAGE2_PREVIEW_REFRESH_RETURN
+/* These entry stubs replay only the three verified ARM stack instructions
+ * displaced by stage2_patch.py. All vendor work still runs in pgphoto. */
+extern int stock_deal_camera_control_handler(int, char *, void **);
+extern int stock_getCameraConfigInfoAndUpdate(int, void **, int);
+extern int stock_check_client_status(void *);
+
+static _Atomic uintptr_t paced_camera;
+static atomic_uint last_preview_poll;
+static atomic_uint stream_recheck;
+static _Thread_local union {
+    max_align_t align;
+    unsigned char bytes[STAGE2_CONFIG_BYTES];
+} config_reply;
+
+static int paced_session(void)
+{
+    uintptr_t camera = atomic_load(&paced_camera);
+    return camera && camera == __atomic_load_n((uintptr_t *)STAGE2_NATIVE_CAMERA_WORD,
+                                               __ATOMIC_ACQUIRE) && native_gate_enabled();
+}
+
+static int handle_camera_command(uintptr_t caller, int command, char *name, void **out)
+{
+    if (!paced_session())
+        return stock_deal_camera_control_handler(command, name, out);
+
+    /* Stock clears the 2260-byte global result at 100534 BEFORE its wait,
+     * releases at 100658 and returns the pointer only at 1006e0. Hold an
+     * outer claim around that entire operation, including the copy. */
+    unsigned generation = atomic_load(&native_gate.generation);
+    int read = caller == STAGE2_CONFIG_READ_RETURN && command == 29;
+    int format = read && name && !strcmp(name, "imageformat");
+    unsigned start = stage2_camera_now_ms();
+    if (native_claim_from(STAGE2_CONFIG_WAIT_RETURN, format ? 2500 : 500) < 0) {
+        if (read)
+            fprintf(stderr, "[stage2] read refused key=%s generation=%u\n",
+                    name ? name : "?", generation);
+        return -2110; /* Same as the stock handler's failed wait. */
+    }
+    unsigned admitted = stage2_camera_now_ms();
+    int ret = -2110;
+    if (generation == atomic_load(&native_gate.generation) && paced_session()) {
+        ret = stock_deal_camera_control_handler(command, name, out);
+        if (read && ret == 0 && out) {
+            if (!*out || generation != atomic_load(&native_gate.generation) ||
+                !paced_session() || atomic_load(&native_gate.owner_tid) != (unsigned)syscall(SYS_gettid)) {
+                *out = NULL;
+                ret = -2110;
+            } else {
+                memcpy(config_reply.bytes, *out, sizeof(config_reply.bytes));
+                *out = config_reply.bytes;
+            }
+        }
+    }
+    native_set_camera_status(0);
+    unsigned elapsed = stage2_camera_now_ms() - admitted;
+    if (read && (format || elapsed >= 500 || admitted - start >= 500 ||
+                 (name && !strcmp(name, "shutterspeed") && ret)))
+        fprintf(stderr, "[stage2] read key=%s generation=%u wait_ms=%u call_ms=%u ret=%d\n",
+                name ? name : "?", generation, admitted - start, elapsed, ret);
+    return ret;
+}
+
+static int native_camera_command(int command, char *name, void **out)
+{
+    return handle_camera_command((uintptr_t)__builtin_return_address(0), command, name, out);
+}
+
+/* updateCameraInfos runs on the frame producer itself. At 1d48c it reads
+ * ISO, WB, shutter, EV and aperture in series. A non-zero result takes
+ * 1d4ac -> 1d744, skipping just that publication. Keep all five in rotation,
+ * with at least one normal preview interval between background reads.
+ * Never suppress an explicit list read, a write, or the separate format poll. */
+struct refresh_cursor {
+    unsigned generation, next, last;
+    int pacing;
+};
+static _Thread_local struct refresh_cursor refresh;
+
+static int read_camera_info(uintptr_t caller, int key, void **out, int update)
+{
+    if (caller != STAGE2_PREVIEW_REFRESH_RETURN || update || !paced_session())
+        return stock_getCameraConfigInfoAndUpdate(key, out, update);
+    unsigned now = stage2_camera_now_ms();
+    unsigned poll = atomic_load(&last_preview_poll);
+    unsigned generation = atomic_load(&native_gate.generation);
+    if (refresh.generation != generation)
+        refresh = (struct refresh_cursor){ .generation = generation };
+    /* Key 0 opens every sweep. A single long read must not age out the
+     * preview marker midway through it and admit the four remaining reads. */
+    if (key == 0) {
+        int active = now && poll && now - poll <= 3000;
+        if (active && !refresh.pacing)
+            refresh.last = now;
+        refresh.pacing = active;
+    }
+    if (!refresh.pacing)
+        return stock_getCameraConfigInfoAndUpdate(key, out, update);
+    static const int keys[] = {0, 1, 3, 2, 8};
+    if (now - refresh.last < 2000 || keys[refresh.next] != (key == 7 ? 8 : key) ||
+        atomic_load(&native_gate.waiting_controls) || atomic_load(&native_gate.owner_tid))
+        return -2110;
+    int ret = stock_getCameraConfigInfoAndUpdate(key, out, update);
+    refresh.last = stage2_camera_now_ms();
+    refresh.next = (refresh.next + 1) % (sizeof(keys) / sizeof(keys[0]));
+    return ret;
+}
+
+static int native_camera_info(int key, void **out, int update)
+{
+    return read_camera_info((uintptr_t)__builtin_return_address(0), key, out, update);
+}
+
+static void wait_stream_window(void)
+{
+    const struct timespec delay = { .tv_sec = 1, .tv_nsec = 10000000 };
+    nanosleep(&delay, NULL);
+}
+
+/* The original same-client check rejects ages 1..999 ms. Give one
+ * reconnect a chance to age out, without holding any camera or socket
+ * mutex. A still-active sender can refresh its timestamp and still win. */
+static int stream_status(uintptr_t caller, void *client, void (*wait_window)(void))
+{
+    unsigned generation = atomic_load(&native_gate.generation);
+    int refused = stock_check_client_status(client);
+    if (refused != 1 || caller != STAGE2_STREAM_CHECK_RETURN || !paced_session() ||
+        atomic_exchange(&stream_recheck, 1))
+        return refused;
+    wait_window();
+    if (generation == atomic_load(&native_gate.generation) && paced_session())
+        refused = stock_check_client_status(client);
+    atomic_store(&stream_recheck, 0);
+    fprintf(stderr, "[stage2] stream recheck generation=%u refused=%d\n", generation, refused);
+    return refused;
+}
+
+static int native_client_status(void *client)
+{
+    return stream_status((uintptr_t)__builtin_return_address(0), client, wait_stream_window);
+}
+#endif
+
 static void slot_store(uintptr_t slot_vaddr, void *val)
 {
     *(volatile uintptr_t *)slot_vaddr = (uintptr_t)val;   /* plain RW data store */
@@ -564,7 +708,7 @@ static int stage2_camera_uses_pentax_keep_lv(void *camera)
 }
 
 /* Select the model-specific preview governor using the reported camera model. */
-static int stage2_camera_is_k1_mark_ii(void *camera)
+static int stage2_preview_model(void *camera)
 {
     union {
         max_align_t alignment;
@@ -581,7 +725,10 @@ static int stage2_camera_is_k1_mark_ii(void *camera)
     if (g_real_gp_camera_get_abilities(camera, &abilities) != 0)
         return 0;
     abilities.bytes[127] = '\0';
-    return stage2_model_is_k1_mark_ii((const char *)abilities.bytes);
+    const char *model = (const char *)abilities.bytes;
+    if (stage2_model_is_k1_mark_ii(model))
+        return 1;
+    return stage2_model_is_k3_mark_iii(model) ? 3 : 0;
 }
 
 /* Issue #121: bounded per-session preview-settle window. When the camera is
@@ -942,6 +1089,10 @@ static int stage2_shim_gp_camera_capture_preview(void *camera, void *file,
      * End-to-end frame intervals include this gate and network delivery.
      * Use the duration of the actual camera call to select the K-1 II cadence.
      * A slow or unsuccessful call restores the conservative interval. */
+#ifdef STAGE2_PREVIEW_REFRESH_RETURN
+    if ((uintptr_t)camera == atomic_load(&paced_camera))
+        atomic_store(&last_preview_poll, stage2_camera_now_ms());
+#endif
     int automatic_k1ii = 0;
     long long fetch_started = stage2_monotonic_ms();
     {
@@ -949,7 +1100,7 @@ static int stage2_shim_gp_camera_capture_preview(void *camera, void *file,
         int min_interval_s;
         if (mins && atoi(mins) >= 0)
             min_interval_s = atoi(mins);
-        else if (stage2_camera_is_k1_mark_ii(camera)) {
+        else if (stage2_preview_model(camera) == 1) {
             automatic_k1ii = 1;
             min_interval_s = g_k1ii_preview_prompt
                 ? STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT
@@ -1154,6 +1305,10 @@ static void clear_usb_binding(void)
 {
 #ifdef STAGE2_NATIVE_CAMERA_WORD
     atomic_store(&k1ii_preview_camera, 0);
+#ifdef STAGE2_PREVIEW_REFRESH_RETURN
+    atomic_store(&paced_camera, 0);
+    atomic_store(&last_preview_poll, 0);
+#endif
 #endif
     int fd = atomic_exchange(&binding_fd, -1);
     if (fd >= 0)
@@ -1248,6 +1403,7 @@ static int stage2_shim_gp_camera_init(void *camera, void *context)
      * a GP_ERROR_* value is visible without libgphoto2 logging (which our build lacks). */
     stage2_trace_init_entry(STAGE2_TR_CORE, "gp_camera_init -> real core", 0);
 
+    clear_usb_binding();
 #ifdef STAGE2_NATIVE_CAMERA_WORD
     /* A new session ends every operation that could still hold a claim: the
      * camera the previous one was taken against is gone. Bumping the generation
@@ -1258,7 +1414,6 @@ static int stage2_shim_gp_camera_init(void *camera, void *context)
     stage2_camera_gate_reset(&native_gate,
                              (unsigned *)STAGE2_NATIVE_BUSY_WORD);
 #endif
-    clear_usb_binding();
     int ret = g_real_gp_camera_init(camera, context);
     stage2_trace_init_entry(STAGE2_TR_RESULT, "gp_camera_init returned %d", ret);
     if (ret != 0)                                    /* GP_OK == 0 */
@@ -1266,8 +1421,13 @@ static int stage2_shim_gp_camera_init(void *camera, void *context)
 
     publish_usb_binding(camera);
 #ifdef STAGE2_NATIVE_CAMERA_WORD
-    if (stage2_camera_is_k1_mark_ii(camera))
+    int preview_model = stage2_preview_model(camera);
+    if (preview_model == 1)
         atomic_store(&k1ii_preview_camera, (uintptr_t)camera);
+#ifdef STAGE2_PREVIEW_REFRESH_RETURN
+    if (preview_model)
+        atomic_store(&paced_camera, (uintptr_t)camera);
+#endif
 #endif
 
     /* Issue #127: a fresh session re-arms the preview capability.  A previous
@@ -2782,6 +2942,11 @@ static void stage2_ondisk_init(void)
         if (!strcmp(name, "waitCameraIdle")) native = native_wait_camera_idle;
         else if (!strcmp(name, "setCameraStatus")) native = native_set_camera_status;
         else if (!strcmp(name, "setCameraConfig")) native = native_set_camera_config;
+#ifdef STAGE2_PREVIEW_REFRESH_RETURN
+        else if (!strcmp(name, "deal_camera_control_handler")) native = native_camera_command;
+        else if (!strcmp(name, "getCameraConfigInfoAndUpdate")) native = native_camera_info;
+        else if (!strcmp(name, "check_client_status")) native = native_client_status;
+#endif
         if (native) {
             slot_store(STAGE2_SLOTS[i].slot, native);
             filled++;

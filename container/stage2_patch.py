@@ -193,6 +193,45 @@ def reliability_ranges(base_bytes, stock_path):
     return runs
 
 
+# Audited ARM function entries. Only these three PC-independent stack
+# prologues may be replayed in the linked loader. The original function body
+# runs at its native address so all subsequent PC-relative accesses are intact.
+PASSTHROUGH = (
+    ("deal_camera_control_handler", 0x1004e0, (0xe92d4810, 0xe28db008, 0xe24dd09c)),
+    ("getCameraConfigInfoAndUpdate", 0x1e3b4, (0xe92d4800, 0xe28db004, 0xe24dd020)),
+    ("check_client_status", 0x10529c, (0xe92d4810, 0xe28db008, 0xe24dd01c)),
+)
+
+
+def verify_native_calls(elf, functions):
+    for name, address, words in PASSTHROUGH:
+        if name not in functions or functions[name][0] != address:
+            die("unexpected ARM entry for " + name)
+        offset, _ = elf.va_to_off(address)
+        if offset is None or struct.unpack_from("<III", elf.d, offset) != words:
+            die("unexpected ARM prologue for " + name)
+    for site, instruction in ((0x1d48c, 0xeb0003c8), (0x1e3f4, 0xeb038839),
+                              (0x1076cc, 0xebfff6f2), (0x100520, 0xe30028d4)):
+        offset, _ = elf.va_to_off(site)
+        if offset is None or struct.unpack_from("<I", elf.d, offset)[0] != instruction:
+            die("unexpected camera ABI at %#x" % site)
+
+
+def emit_native_calls(f):
+    f.write("#define STAGE2_PREVIEW_REFRESH_RETURN 0x1d490u\n")
+    f.write("#define STAGE2_CONFIG_READ_RETURN 0x1e3f8u\n")
+    f.write("#define STAGE2_STREAM_CHECK_RETURN 0x1076d0u\n")
+    f.write("#define STAGE2_CONFIG_BYTES 2260u\n")
+    for name, address, words in PASSTHROUGH:
+        label = "stock_" + name
+        code = [".pushsection .text", ".arm", ".balign 4", ".local " + label,
+                ".type " + label + ", %function", label + ":"]
+        code.extend(".inst %#x" % word for word in words)
+        code.extend(["ldr pc, [pc, #-4]", ".word %#x" % (address + TRAMP_BYTES),
+                     ".size %s, .-%s" % (label, label), ".popsection"])
+        f.write("__asm__(%s);\n" % json.dumps("\n".join(code) + "\n"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pgphoto", required=True,
@@ -226,11 +265,12 @@ def main():
 
     # The native ownership contract was audited on this exact pre-Stage-2
     # input, including the existing Bulb/cancel changes. Unknown inputs need
-    # a new call-site and lifecycle audit before these three entries can move.
+    # a new call-site and lifecycle audit before these entries can move.
     in_sha256 = hashlib.sha256(raw).hexdigest()
     native_entries = ()
     if in_sha256 == "45913ef2d2b930aa22d6bc7ab2d5d13949612e9ac845b90f4dc88fb561bd6c40":
-        native_entries = ("waitCameraIdle", "setCameraStatus", "setCameraConfig")
+        native_entries = ("waitCameraIdle", "setCameraStatus", "setCameraConfig") + tuple(
+            row[0] for row in PASSTHROUGH)
     else:
         print("native camera admission: retaining stock scheduling on unaudited base %s" % in_sha256)
     symbols = BOUNDARY + list(native_entries)
@@ -266,6 +306,8 @@ def main():
 
     # --- resolve every boundary entry against the base symtab + new libs. -------
     ft = elf_functable(a.nm, a.pgphoto)
+    if native_entries:
+        verify_native_calls(e, ft)
     core_exp = dynsyms(a.readelf, a.core)
     port_exp = dynsyms(a.readelf, a.port)
 
@@ -360,6 +402,7 @@ def main():
         # These native fields and the return address belong only to the
         # audited input hash above. The preview call sits at symbol + 0x40.
         if native_entries:
+            emit_native_calls(f)
             f.write("#define STAGE2_NATIVE_CAMERA_WORD 0x3787f8u\n")
             f.write("#define STAGE2_NATIVE_BUSY_WORD 0x3792a8u\n")
             f.write("#define STAGE2_PREVIEW_WAIT_RETURN 0x%xu\n" %

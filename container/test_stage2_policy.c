@@ -441,12 +441,38 @@ static void test_config_fairness_is_bounded(void)
     assert(!atomic_load(&gate.waiting_control_ops));
 }
 
+static void reset_during_wait(void)
+{
+    stage2_camera_gate_reset(&gate, &busy);
+}
+
+static void test_reset_with_waiter(void)
+{
+    camera = 1;
+    for (unsigned op = STAGE2_CAMERA_CONTROL; op <= STAGE2_CAMERA_SET; ++op) {
+        if (op == STAGE2_CAMERA_PREVIEW)
+            continue;
+        stage2_camera_gate_reset(&gate, &busy);
+        assert(stage2_camera_claim(&gate, &camera, &busy, 42, 1,
+                                   STAGE2_CAMERA_CONFIG, 1, unexpected_poll) == 0);
+        assert(stage2_camera_claim(&gate, &camera, &busy, 43, 2,
+                                   op, 1, reset_during_wait) == -1);
+        assert(!atomic_load(&gate.waiting_controls));
+        assert(!atomic_load(&gate.waiting_setters));
+        assert(!atomic_load(&gate.waiting_control_ops));
+        assert(stage2_camera_claim(&gate, &camera, &busy, 44, 3,
+                                   STAGE2_CAMERA_PREVIEW, 1, unexpected_poll) == 0);
+        stage2_camera_release(&gate, &busy, 44);
+    }
+}
+
 int
 main(void)
 {
 	test_admission();
 	test_reentrancy();
 	test_reset_clears_a_leaked_claim();
+	test_reset_with_waiter();
 	test_lease_expires_a_leaked_claim();
 	test_production_lease_recovers_a_leaked_claim();
 	test_idle_admission_is_immediate();

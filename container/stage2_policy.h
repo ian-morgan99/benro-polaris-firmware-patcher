@@ -8,6 +8,7 @@ int stage2_model_uses_r5_shims(const char *model);
 int stage2_model_uses_pentax_keep_lv(const char *model);
 /* Exact model predicate for the K-1 II preview governor. */
 int stage2_model_is_k1_mark_ii(const char *model);
+int stage2_model_is_k3_mark_iii(const char *model);
 
 #include <stdint.h>
 #include <stdatomic.h>
@@ -15,6 +16,7 @@ int stage2_model_is_k1_mark_ii(const char *model);
 /* pgphoto admits preview, config, focus and capture through one status word.
  * Keep the owner separately: the native ABI exposes only idle/busy. */
 struct stage2_camera_gate {
+    atomic_uint transition;
     atomic_uint owner_tid;
     atomic_uint owner_site;
     atomic_uint waiting_controls;

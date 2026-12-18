@@ -129,6 +129,12 @@ stage2_model_is_k1_mark_ii(const char *model)
 	return model_contains_ci(model, "k-1 mark ii");
 }
 
+int
+stage2_model_is_k3_mark_iii(const char *model)
+{
+    return stage2_model_uses_pentax_keep_lv(model) && model_contains_ci(model, "k-3 mark iii");
+}
+
 /* Polls a CONFIG claim waits behind queued AF/capture work before fairness is waived.
  * At 2 ms per poll this is ~3 s. Without a cap the rule inverts: MF polling arrives as
  * CONTROL at ~9 Hz on the K-1 II (issue #403, measured 162 requests in 18 s), so an
@@ -169,6 +175,20 @@ static int has_priority(struct stage2_camera_gate *gate, enum stage2_camera_oper
  * with setCameraStatus(1) and release with setCameraStatus(0). The claim must
  * already belong to this thread when wait returns. A second thread may run
  * between that return and the legacy status write. */
+/* Publish the owner, depth, lease and native busy word together. In particular
+ * a release must not clear a successor's newly acquired lease. Never hold
+ * this lock over a camera operation, diagnostic, sleep or wait callback. */
+static void transition_begin(struct stage2_camera_gate *gate)
+{
+    while (atomic_exchange_explicit(&gate->transition, 1, memory_order_acquire))
+        nanosleep(&(struct timespec){ .tv_nsec = 100000 }, NULL);
+}
+
+static void transition_end(struct stage2_camera_gate *gate)
+{
+    atomic_store_explicit(&gate->transition, 0, memory_order_release);
+}
+
 int
 stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
                     unsigned *busy_word, unsigned tid, unsigned site,
@@ -181,79 +201,49 @@ stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
     if (!camera || !tid || budget <= 0)
         return -1;
 
-    /* Reentrancy. A native handler that already holds the claim can reach a
-     * second waitCameraIdle on the same thread -- deal_camera_control_handler
-     * dispatching into setCameraConfigWithCommand does exactly this. Refusing it
-     * is a self-deadlock: the owner is waiting on itself and nothing can ever
-     * free the gate. Admit it and count the nesting so only the outermost
-     * release frees the claim. This is the fault recorded in the field as
-     * "owner_site == refusing site", 24 times in one log window. */
-    if (atomic_load(&gate->owner_tid) == tid &&
-        __atomic_load_n(busy_word, __ATOMIC_ACQUIRE)) {
-        atomic_fetch_add(&gate->owner_depth, 1);
-        return 0;
-    }
-
     if (op == STAGE2_CAMERA_SET)
         atomic_fetch_add(&gate->waiting_setters, 1);
     if (op == STAGE2_CAMERA_CONTROL)
         atomic_fetch_add(&gate->waiting_control_ops, 1);
     if (op != STAGE2_CAMERA_PREVIEW)
         atomic_fetch_add(&gate->waiting_controls, 1);
+
     for (int polls = 0; ; polls++) {
-        unsigned free_tid = 0;
+        transition_begin(gate);
         if (atomic_load(&gate->generation) != generation ||
-            __atomic_load_n(camera_word, __ATOMIC_ACQUIRE) != camera)
+            __atomic_load_n(camera_word, __ATOMIC_ACQUIRE) != camera) {
+            transition_end(gate);
             break;
-
-        /* Lease takeover. A claim whose lease has expired belongs to an
-         * operation that is never going to release it -- the v115..v117 wedge,
-         * where one owner held for an entire 71-refusal window and every later
-         * request was refused forever. Take it over rather than wait out the
-         * rest of eternity. Only possible when the clock works, because stealing
-         * a live claim would let two requests drive the camera at once. */
-        if (stage2_camera_lease_ms > 0 && lease_clock_ready()) {
-            unsigned owner = atomic_load(&gate->owner_tid);
-            unsigned started = atomic_load(&gate->lease_started_ms);
-            if (owner && owner != tid && busy_word &&
-                __atomic_load_n(busy_word, __ATOMIC_ACQUIRE) &&
-                stage2_camera_now_ms() - started >= stage2_camera_lease_ms) {
-                unsigned stale = owner;
-                if (atomic_compare_exchange_strong(&gate->owner_tid, &stale, tid)) {
-                    atomic_store(&gate->owner_site, site);
-                    atomic_store(&gate->owner_kind, op);
-                    atomic_store(&gate->owner_depth, 1);
-                    atomic_store(&gate->lease_started_ms, stage2_camera_now_ms());
-                    atomic_fetch_add(&gate->leases_stolen, 1);
-                    __atomic_store_n(busy_word, 1, __ATOMIC_RELEASE);
-                    result = 0;
-                    break;
-                }
-            }
         }
-
-        if (has_priority(gate, op, polls) &&
-            atomic_compare_exchange_strong(&gate->owner_tid, &free_tid, tid)) {
-            if (!__atomic_load_n(busy_word, __ATOMIC_ACQUIRE) &&
-                atomic_load(&gate->generation) == generation &&
-                __atomic_load_n(camera_word, __ATOMIC_ACQUIRE) == camera &&
-                has_priority(gate, op, polls)) {
+        unsigned owner = atomic_load(&gate->owner_tid);
+        unsigned busy = __atomic_load_n(busy_word, __ATOMIC_ACQUIRE);
+        if (owner == tid && busy) {
+            /* Nested native operations release only their own level. */
+            atomic_fetch_add(&gate->owner_depth, 1);
+            result = 0;
+        } else {
+            unsigned now = stage2_camera_now_ms();
+            unsigned started = atomic_load(&gate->lease_started_ms);
+            int expired = owner && busy && stage2_camera_lease_ms && lease_clock_ready() &&
+                          now && started && now - started >= stage2_camera_lease_ms;
+            if (expired || (!owner && !busy && has_priority(gate, op, polls))) {
+                if (expired)
+                    atomic_fetch_add(&gate->leases_stolen, 1);
                 atomic_store(&gate->owner_site, site);
                 atomic_store(&gate->owner_kind, op);
                 atomic_store(&gate->owner_depth, 1);
-                atomic_store(&gate->lease_started_ms, stage2_camera_now_ms());
+                atomic_store(&gate->lease_started_ms, now);
                 __atomic_store_n(busy_word, 1, __ATOMIC_RELEASE);
+                atomic_store(&gate->owner_tid, tid);
                 result = 0;
-                break;
             }
-            atomic_store(&gate->owner_tid, 0);
         }
-        /* A preview poll can drop its frame. A control samples once after the
-         * last permitted sleep, with no additional sleep or deferred replay. */
-        if (op == STAGE2_CAMERA_PREVIEW || polls == budget)
+        transition_end(gate);
+        if (!result || op == STAGE2_CAMERA_PREVIEW || polls == budget)
             break;
         pause_poll();
     }
+    /* The waiter owns its counters even when a session reset intervenes. */
     if (op != STAGE2_CAMERA_PREVIEW)
         atomic_fetch_sub(&gate->waiting_controls, 1);
     if (op == STAGE2_CAMERA_SET)
@@ -263,45 +253,35 @@ stage2_camera_claim(struct stage2_camera_gate *gate, uintptr_t *camera_word,
     return result;
 }
 
+static void clear_owner(struct stage2_camera_gate *gate, unsigned *busy_word)
+{
+    __atomic_store_n(busy_word, 0, __ATOMIC_RELEASE);
+    atomic_store(&gate->owner_site, 0);
+    atomic_store(&gate->owner_kind, 0);
+    atomic_store(&gate->owner_depth, 0);
+    atomic_store(&gate->lease_started_ms, 0);
+    atomic_store(&gate->owner_tid, 0);
+}
+
 void
 stage2_camera_release(struct stage2_camera_gate *gate, unsigned *busy_word,
                       unsigned tid)
 {
-    if (!tid || atomic_load(&gate->owner_tid) != tid)
-        return;
-
-    /* Only the owner may release, and a nested claim is freed one level at a
-     * time: an inner handler returning must not hand the camera to another
-     * request while its caller is still mid-operation. */
-    unsigned depth = atomic_load(&gate->owner_depth);
-    if (depth > 1) {
-        atomic_store(&gate->owner_depth, depth - 1);
-        return;
+    transition_begin(gate);
+    if (tid && atomic_load(&gate->owner_tid) == tid) {
+        if (atomic_load(&gate->owner_depth) > 1)
+            atomic_fetch_sub(&gate->owner_depth, 1);
+        else
+            clear_owner(gate, busy_word);
     }
-    __atomic_store_n(busy_word, 0, __ATOMIC_RELEASE);
-    atomic_store(&gate->owner_site, 0);
-    atomic_store(&gate->owner_tid, 0);
-    atomic_store(&gate->owner_kind, 0);
-    atomic_store(&gate->owner_depth, 0);
-    atomic_store(&gate->lease_started_ms, 0);
+    transition_end(gate);
 }
 
-/* A session reinitialise ends every operation that could still hold a claim: the
- * camera it was taken against is gone. gp_camera_init already bumped the
- * generation, but bumping it left owner_tid and busy in place, so the new session
- * inherited a claim from a dead one -- which is why every refusal in the field log
- * reads generation=1. Clear the claim as well as winding the generation. */
 void
 stage2_camera_gate_reset(struct stage2_camera_gate *gate, unsigned *busy_word)
 {
+    transition_begin(gate);
     atomic_fetch_add(&gate->generation, 1);
-    __atomic_store_n(busy_word, 0, __ATOMIC_RELEASE);
-    atomic_store(&gate->owner_tid, 0);
-    atomic_store(&gate->owner_site, 0);
-    atomic_store(&gate->owner_kind, 0);
-    atomic_store(&gate->owner_depth, 0);
-    atomic_store(&gate->lease_started_ms, 0);
-    atomic_store(&gate->waiting_controls, 0);
-    atomic_store(&gate->waiting_setters, 0);
-    atomic_store(&gate->waiting_control_ops, 0);
+    clear_owner(gate, busy_word);
+    transition_end(gate);
 }
