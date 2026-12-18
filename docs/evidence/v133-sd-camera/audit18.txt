@@ -1,0 +1,24 @@
+[ok  ] polaris-wifi: archive-readable -- polaris-wifi.zip: CRC ok, 14 members
+[ok  ] polaris-wifi: single-root -- single root 'polaris-wifi'
+[ok  ] polaris-wifi: no-symlinks -- no symlink members
+[ok  ] polaris-wifi: mandatory-member -- LICENCE-wifi.txt present (1791 bytes)
+[ok  ] polaris-wifi: mandatory-member -- COPYING-LGPL-2.1.txt present (26530 bytes)
+[ok  ] polaris-wifi: mandatory-member -- NOTICE-iw.txt present (849 bytes)
+[ok  ] polaris-wifi: mandatory-member -- NOTICE-wpa_supplicant.txt present (965 bytes)
+[ok  ] polaris-wifi: mandatory-member -- udhcpc.script present (4583 bytes)
+[ok  ] polaris-wifi: offer-names-versions -- names every staged upstream version
+[ok  ] polaris-wifi: executable-mode -- all scripts and ELF binaries carry an exec bit
+[ok  ] polaris-astro: archive-readable -- polaris-astro.zip: CRC ok, 701 members
+[ok  ] polaris-astro: single-root -- single root 'polaris-astro'
+[ok  ] polaris-astro: no-symlinks -- no symlink members
+[ok  ] polaris-astro: mandatory-member -- COPYING-GPL-2.txt present (18092 bytes)
+[ok  ] polaris-astro: mandatory-member -- SOURCE-OFFER.txt present (619 bytes)
+[ok  ] polaris-astro: executable-mode -- all scripts and ELF binaries carry an exec bit
+[ok  ] polaris-wifi: consumer-drift -- 3 sibling references resolve
+[ok  ] polaris-astro: consumer-drift -- 3 sibling references resolve
+[ok  ] FwPkt: extracted-tree -- camera/{uImage,rootfs.ubifs,appfs.ubifs}, FwVer, firmwareInfo present
+[ok  ] astro-bundle.tar.gz: archive-readable -- 749 members, no traversal
+[ok  ] astro-bundle.tar.gz: licence-reachability -- 3 licence text(s) plus LICENCE-astro.txt ship inside COPY-TO-SD-CARD-ROOT/polaris-astro, so a user copying the SD tree receives them with the GPL binaries (5 archive-only copies remain outside, covered by the written offer)
+
+VERDICT: ARTIFACTS_INTERNALLY_CONSISTENT  (21 checks, 0 fail, 0 unknown)
+OK: 6 entries verified, firmwareInfo matches shipped files

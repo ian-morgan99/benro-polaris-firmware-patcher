@@ -1,4 +1,5 @@
 """One MJPEG frame can span multiple TCP reads, or share a read with another."""
+import io
 import json
 import runpy
 from pathlib import Path
@@ -32,7 +33,14 @@ def test_stream_counts_each_marker_pair_once(monkeypatch):
             pass
 
     monkeypatch.setattr(probe["socket"], "create_connection", lambda *a, **kw: Stream())
-    total, frames, first, note = probe["open_stream"]("localhost", 8080, 10)
+    trace = io.BytesIO()
+    total, frames, first, note = probe["open_stream"]("localhost", 8080, 10, trace=trace)
+    trace.seek(0)
+    for chunk in chunks[:-1]:
+        elapsed, size = trace.readline().split()
+        assert 0 <= float(elapsed) <= 10
+        assert trace.read(int(size)) == chunk
+    assert not trace.read()
     assert total == sum(map(len, chunks))
     assert frames == 2
     assert first is not None

@@ -51,7 +51,7 @@ def load_client():
     return cp
 
 
-def open_stream(host: str, port: int, per_trial: float):
+def open_stream(host: str, port: int, per_trial: float, *, trace=None):
     """Open the MJPEG stream and watch it. Returns (bytes, frames, first_frame_s, note)."""
     s = None
     total = 0
@@ -79,6 +79,9 @@ def open_stream(host: str, port: int, per_trial: float):
             if not d:
                 note = "closed-by-peer"
                 break
+            if trace is not None:
+                trace.write(f"{received - t0:.9f} {len(d)}\n".encode())
+                trace.write(d)
             total += len(d)
             buf = tail + d
             pos = 0
@@ -144,6 +147,9 @@ def main() -> int:
                          "server time to release the previous client -- cannot be "
                          "told apart. Run --gap 0.5 against --rearm to find out "
                          "which one actually matters.")
+    ap.add_argument("--wire-dir", type=Path,
+                    help="new private directory for raw MJPEG reads including image data, "
+                         "each prefixed by elapsed seconds and byte count plus LF")
     ap.add_argument("--json", default="")
     args = ap.parse_args()
     if (args.trials < 1 or not math.isfinite(args.per_trial) or args.per_trial <= 0
@@ -151,6 +157,8 @@ def main() -> int:
             or (args.max_first is not None and not 0 < args.max_first <= args.per_trial)):
         ap.error("require positive trials and duration, nonnegative waits and 0 < max-first <= per-trial")
 
+    if args.wire_dir:
+        args.wire_dir.mkdir(mode=0o700)
     cp = load_client()
     print(f"== live-view reliability: {args.host}:{args.stream_port}, "
           f"{args.trials} opens x {args.per_trial}s ==", flush=True)
@@ -174,7 +182,12 @@ def main() -> int:
                 set_preview(cp, ctl, "1")
                 if not args.gap:
                     time.sleep(0.5)
-            nbytes, frames, first, note = open_stream(args.host, args.stream_port, args.per_trial)
+            stream_args = (args.host, args.stream_port, args.per_trial)
+            if args.wire_dir:
+                with (args.wire_dir / f"open-{n}.bin").open("xb") as trace:
+                    nbytes, frames, first, note = open_stream(*stream_args, trace=trace)
+            else:
+                nbytes, frames, first, note = open_stream(*stream_args)
             delivered = frames > 0
             ok = delivered and (args.max_first is None or first <= args.max_first)
             outcome = "OK" if ok else "SLOW" if delivered else "NO FRAME"
