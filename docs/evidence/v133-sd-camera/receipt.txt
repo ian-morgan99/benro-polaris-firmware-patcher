@@ -1,0 +1,17 @@
+build_id=astro-v133-sd-20261218
+target=root@192.168.0.1
+display_fwver=FwVer:6.0.0.54.133;date:2026.12.18;
+device_fwver=FwVer:6.0.0.54.133;date:2026.12.18;
+zip_sha256=a537d8c245e6fa586cfec4d54725aa383beb687a0e5e815884cd8cac08bde1bc
+uptime_before=25783
+uptime_after=23
+verified_at=2026-12-18T01:51:23Z
+install_status=installed-verified
+build_id=astro-v133-sd-20261218
+kit_target=root@192.168.0.1
+kit_dirs=polaris-astro polaris-wifi
+kit_firmware_expected=6.0.0.54.133
+head_firmware_actual=6.0.0.54.133
+no_boot=0
+kit_status=installed-verified
+verified_at=2026-12-18T01:52:14Z

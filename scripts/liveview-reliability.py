@@ -55,6 +55,7 @@ def open_stream(host: str, port: int, per_trial: float, *, trace=None):
     """Open the MJPEG stream and watch it. Returns (bytes, frames, first_frame_s, note)."""
     s = None
     total = 0
+    response = bytearray()
     tail = b""
     inside_frame = False
     frames = 0
@@ -83,6 +84,8 @@ def open_stream(host: str, port: int, per_trial: float, *, trace=None):
                 trace.write(f"{received - t0:.9f} {len(d)}\n".encode())
                 trace.write(d)
             total += len(d)
+            if len(response) < 1024:
+                response.extend(d[:1024 - len(response)])
             buf = tail + d
             pos = 0
             while True:
@@ -109,6 +112,14 @@ def open_stream(host: str, port: int, per_trial: float, *, trace=None):
                 s.close()
         except OSError:
             pass
+    # Preserve a bounded error classification without logging response bodies.
+    status = response.partition(b"\r\n")[0].split()
+    if len(status) >= 2 and status[0].startswith(b"HTTP/") and status[1].isdigit():
+        if not 200 <= int(status[1]) < 300:
+            note = f"http-{int(status[1])}"
+            if status[1] == b"403" and b"frame already sent" in response.partition(b"\r\n\r\n")[2]:
+                note += ":frame-already-sent"
+            return total, 0, None, note
     return total, frames, first, note
 
 

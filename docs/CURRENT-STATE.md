@@ -1,5 +1,7 @@
 # Current repository state
 
+**18 December 2026 · v133 firmware and kit verified.** All 13 firmware digests and 727 SD files matched. K-1 II live view met the six-second budget on one of three opens. The second returned HTTP 403. Capture and physical log rotation remain pending. See the [handover and next tests](evidence/v133-sd-camera/HANDOVER.md).
+
 **17 December 2026 · v132 boot confirmed, full verification pending.**
 
 Mlog 68 records the upgrade and two K-1 II DNG/JPEG pairs. The old test

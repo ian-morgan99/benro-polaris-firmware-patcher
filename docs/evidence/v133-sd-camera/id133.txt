@@ -1,0 +1,12 @@
+component identity (registry: component-identity.json)
+  libpolaris_stage2.so       16fef84a8bbca97fe8c3bb91ee2c3dc8  shipped-astro-v132 [RELEASED]
+  pgphoto.stage2ondisk       79d4454fe2a674b32127698d0ee7aac1  shipped-astro-v117 [RELEASED]
+  libgphoto2/2.5.34/ptp2.so  8c0033bd1265a61693b89677805bacc3  shipped-astro-v132 [RELEASED]
+  libgphoto2/2.5.34/pentax.so d3f9c711c483c5731a6230deea1ecf35  shipped-astro-v132 [RELEASED]
+  libgphoto2.so.6            7fe0c8eea5da4008c6c5f9a298921378  shipped-astro-v123 [RELEASED]
+  libgphoto2_port.so.12      230b6fbc8cfe9190022c49d93febac45  installed-with-astro-v117 [OBSERVED-NOT-PUBLISHED]
+  libgphoto2_port/0.12.2/usb1.so 18848f0a09841f83fabf296cb52f7173  installed-with-astro-v117 [OBSERVED-NOT-PUBLISHED]
+  libgphoto2_port/0.12.2/usbscsi.so 5b1d68cfbdc4253bc0c879eeae728e86  installed-with-astro-v117 [OBSERVED-NOT-PUBLISHED]
+  OK    launcher env: undeclared=[]
+
+VERDICT: IDENTITY VERIFIED (exit 0)

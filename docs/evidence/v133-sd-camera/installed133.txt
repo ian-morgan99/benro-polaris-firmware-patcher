@@ -1,0 +1,5 @@
+Checking running identity on root@192.168.0.1 against /home/ian/Documents/VSCodeProjects/BenroPolarisPatcher/out/astro-v133-sd-20261218
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v133-sd-20261218
+  display_fwver=6.0.0.54.133
+  kit_build_id=astro-v133-sd-20261218

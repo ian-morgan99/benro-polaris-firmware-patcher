@@ -1,0 +1,10 @@
+open-1.bin 8934 bytes 6 reads
+b'HTTP/1.0 200 OK\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\nServer: MJPG-Streamer/0.2\r\nCache-Control: no-store, no-cache, must-revalidate, pre-check=0, post-check=0, max-age=0\r\nPragma: no-cache\r\nExpires: Mon, 3 Jan 2000 12:34:56 GMT\r\nContent-Type: multipart/x-mixed-replace;boundary=boundarydonotcross'
+b'gma: no-cache\r\nExpires: Mon, 3 Jan 2000 12:34:56 GMT\r\nContent-Type: multipart/x-mixed-replace;boundary=boundarydonotcross\r\n\r\n--boundarydonotcross\r\nContent-Type: image/jpeg\r\nContent-Length: 8502\r\nX-Timestamp: 0.000000\r\n\r\n'
+complete 7.7456 delta 7.7456 declared 8502 actual 8502 decode (720, 480) 92e5cd4909ae
+open-2.bin 280 bytes 1 reads
+b'HTTP/1.0 403 Forbidden\r\nContent-type: text/plain\r\nConnection: close\r\nServer: MJPG-Streamer/0.2\r\nCache-Control: no-store, no-cache, must-revalidate, pre-check=0, post-check=0, max-age=0\r\nPragma: no-cache\r\nExpires: Mon, 3 Jan 2000 12:34:56 GMT'
+open-3.bin 8946 bytes 5 reads
+b'HTTP/1.0 200 OK\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\nServer: MJPG-Streamer/0.2\r\nCache-Control: no-store, no-cache, must-revalidate, pre-check=0, post-check=0, max-age=0\r\nPragma: no-cache\r\nExpires: Mon, 3 Jan 2000 12:34:56 GMT\r\nContent-Type: multipart/x-mixed-replace;boundary=boundarydonotcross'
+b'gma: no-cache\r\nExpires: Mon, 3 Jan 2000 12:34:56 GMT\r\nContent-Type: multipart/x-mixed-replace;boundary=boundarydonotcross\r\n\r\n--boundarydonotcross\r\nContent-Type: image/jpeg\r\nContent-Length: 8514\r\nX-Timestamp: 0.000000\r\n\r\n'
+complete 5.3808 delta 5.3808 declared 8514 actual 8514 decode (720, 480) eccbfd3f8732

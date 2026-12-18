@@ -1,0 +1,26 @@
+M4 27 [01:50:33:017 INFO-]:SP_GetFwVer[286]:fwVerinfo[FwVer:6.0.0.54.133;date:2026.12.18;
+M4 2015 [01:50:46:209 INFO-]:GimbalUpgradeStatusProc[148]:gimbal upgrade success
+M4 2018 [01:50:46:209 INFO-]:EventMsgProc[2673]:SP_EVENT_UPGRADE_SUCCESS
+C5 1086 [01:52:11:424 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+C5 1189 [01:52:12:146 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+C5 1303 [01:53:17:913 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C5 1304 [01:53:19:559 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+C5 1305 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+C5 1306 Pentax preview stage start-PC-LV returned 0x2001.
+C5 1307 Pentax preview stage get-frame returned 0x2001 (8502 bytes, 9 attempts, 270 ms).
+C5 1308 [stage2] K-1 II preview ret=0 elapsed_ms=1494 next_interval_s=2
+C5 1309 [01:53:25:920 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C5 1310 on client close..........2
+C5 1311 [01:53:25:929 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C5 1312 Pentax preview stage get-frame returned 0x2001 (8514 bytes, 1 attempts, 1 ms).
+C5 1313 Pentax preview stage get-frame returned 0x2001 (23292 bytes, 1 attempts, 1 ms).
+C5 1314 ----handle_sign_pipe
+C5 1315 on client close..........2
+C5 1316 Pentax preview stage get-frame returned 0x2001 (23027 bytes, 1 attempts, 4 ms).
+C5 1317 ----handle_sign_pipe
+C5 1318 on client close..........1
+C5 1319 [01:53:41:576 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+M5 513 [01:53:17:905 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[9]:type:2;code:292;val:-100
+M5 515 [01:53:17:905 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M5 542 [01:53:33:935 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[9]:type:2;code:292;val:-100
+M5 543 [01:53:33:935 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]

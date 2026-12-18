@@ -1,5 +1,31 @@
 # Polaris handover · 18 December 2026 · #401
 
+## Start here after v133
+
+**DEVICE_INSTALLED. K-1 II live view failed. Capture pending.** PrivateResearch commit 1e4714701368dfe0db226383aa65e3d35060d53a was fetched independently after a truncated API download. All 21 archive checks and six firmware entries passed. Status commit 0a7a6ad3526e4c447c8643f9dbee9d03c52c4b96 adds the install receipt and changes only the README and status. Use the [v133 packet](https://github.com/ian-morgan99/PrivateResearch/tree/0a7a6ad3526e4c447c8643f9dbee9d03c52c4b96/firmware-packets/6.0.0.54.133--astro-v133-sd-20261218) for future recovery.
+
+Both ordinary unmounts succeeded with byte 65 still 01. Uptime reset 25783→23 s. M4 lines 27, 2015, 2018 show v133 and upgrade success. Both firmware and kit IDs matched. All 13 mandatory and 727 SD hashes passed including ten indexes. Port 8090 returned 200 and the synthetic field solved. The loaded USB and PTP paths use legacy directories with identical shadow bytes. The same recorder PID 430 pointed to the visible file at 4,391 and 5,767 lines. At 6,010 lines both inodes were 11. A full physical rotation remains unverified.
+
+### Reproduced on the workstation using Polaris, without Benro Connect
+
+See [matched logs](v133-lines.txt), [raw refusal](rejection.txt), [wire analysis](decode.txt), [probe](lv133.json) and [exact ARM replay](replay-client.txt). Raw inputs are private under out/v133-checks. C5 lines 1086/1189 show camera ready. App 9 had preview already enabled at both ends (M5 513–515, 542–543). The three immediate GETs used one control connection and no rearm. Times below are measured on the receiving host. Device clocks differ.
+
+| Open | HTTP | First complete JPEG | Evidence |
+|---|---|---|---|
+| 1 | 200 | 7.746 s, slow | C5 1303–08. 8,502 bytes, 9 attempts, 270 ms in get-frame, 1,494 ms in the preview call |
+| 2 | 403 | none | C5 1309–10. Response after 12 ms, frame already sent |
+| 3 | 200 | 5.381 s | C5 1311–12. 8,514 bytes, 1 attempt, 1 ms |
+
+Both lengths matched and both images decoded at 720×480. The next two fetches succeeded with pipes and closes at C5 1313–19. No 282 query was required for this failure. Only one open met the 6 s budget. Do not subtract unsynchronised log timestamps or equate a fast camera fetch with fast delivery.
+
+The installed pgphoto matches the v132 disassembly byte for byte. At 1092bc–cc getnameinfo passes the numeric host to add_client, which reuses matching entries (105094). The stream GET at 107694–cc calls check_client_status. The same record with timestamp age **1–999 ms** returns 1 at 10538c–b0, leading to HTTP 403 at 107710–18. send_stream updates the timestamp at 105a34 before writing the JPEG at 105b00. The second open followed receipt by approximately 254 ms. The third was accepted almost immediately after the refusal, consistent with the refusal path changing state. Do not assume every rapid reopen fails. This explains the lab rejection. The previous iPad event has no HTTP trace or crash stack.
+
+### Next bench session
+
+1. Confirm AP, route, receipt, kit, camera-ready state, current shutter and 282 format again. The live gate started 01:53 but the workstation session ended during offline pytest, before the live phase. No new still evidenced. Check Mlog for any 264/773 before resuming. The operator allows small series and 5–10 s live views, no lens movement. Use one canary with the correct file count. Keep both logs and verify files on SD.
+2. Repeat scripts/liveview-reliability.py with --trials 2 --per-trial 8 --settle 0 --gap 1.2 --max-first 6 and a fresh private --wire-dir. Use analyse.py on that directory. Compare with the zero-gap baseline. Check if the 403 disappears independently of first-frame delay. Keep the same control session. The updated probe identifies this specific rejection and passed 13 host tests.
+3. For the next packet instrument request, waitCameraIdle, config refresh, preview admission, successful frame and socket write times. Test maintaining the last valid JPEG for the next subscriber with bounded age and generation invalidation. Preserve the existing stream across UI changes where possible. Avoid blind retries and global timing changes. Check for the separate 282 failure below. Reproduce with Benro Connect on the iPad and obtain the matching .ips before claiming an app fix.
+
 ## Card findings
 
 Keep the original card and backups. The [in-place recovery](../polaris-sd-recovery-20261217/SUMMARY.md) already saved 43 photos, reformatted and restored the kit. Reformatting again would destroy evidence and cannot change the kernel. [Kernel replay](../polaris-sd-recurrence-20261217/) and the same replay on the Dec 18 ZIP reproduce a primary FAT update without a corresponding secondary write. The discrepancy was present immediately after format. The head is producing inconsistent FAT copies. This does not explain every earlier short chain or prove defective flash media. Never restore FAT2 over FAT1.

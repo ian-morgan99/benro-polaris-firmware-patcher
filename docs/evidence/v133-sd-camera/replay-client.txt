@@ -1,0 +1,17 @@
+fcce947ff5525629f23552fd7ff3feb3e377512dd957522fc95191689bcc1bfb Unicorn 2.1.4
+elapsed_ms -1 same_record True reject 0
+elapsed_ms -1 same_record False reject 0
+elapsed_ms 0 same_record True reject 0
+elapsed_ms 0 same_record False reject 0
+elapsed_ms 1 same_record True reject 1
+elapsed_ms 1 same_record False reject 0
+elapsed_ms 254 same_record True reject 1
+elapsed_ms 254 same_record False reject 0
+elapsed_ms 500 same_record True reject 1
+elapsed_ms 500 same_record False reject 0
+elapsed_ms 999 same_record True reject 1
+elapsed_ms 999 same_record False reject 0
+elapsed_ms 1000 same_record True reject 0
+elapsed_ms 1000 same_record False reject 0
+elapsed_ms 1001 same_record True reject 0
+elapsed_ms 1001 same_record False reject 0

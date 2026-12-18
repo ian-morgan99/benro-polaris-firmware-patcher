@@ -1,0 +1,30 @@
+FwVer:6.0.0.54.133;date:2026.12.18;
+45.15 68.88
+d3860526-9824-4e81-848a-a33c7243a1ea
+eef1e026554392d1f1216147b7e4e87514f16ef0d5d8b4ab1138ff594cc11957  -
+Filesystem           1K-blocks      Used Available Use% Mounted on
+/dev/mmcblk0p1       249848688     82736 249765952   0% /app/sd
+FAT-fs (mmcblk0p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+4c57c8619d1c75f25075001b9b8ec283c5416d8bcd6425d50a96240cb01b3d47  /app/bin/pgphoto
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6
+/proc/1133/exe
+/app/lib/libgphoto2/2.5.27.1/ptp2.so
+/app/lib/libgphoto2_port/0.12.0/usb1.so
+/app/lib/stage2/libgphoto2.so.6
+/app/lib/stage2/libgphoto2_port.so.12
+/app/lib/stage2/libpolaris_stage2.so
+  422 root       0:00 /app/astro/polaris-logwatch --match track: --match mode:
+  430 root       0:00 /app/astro/polaris-logwatch --out /app/sd/polaris-astro/camera-roll.log --keep-lines 4000
+  447 root       0:00 {wifi-watch.sh} /bin/sh /app/astro/wifi-watch.sh
+lrwx------    1 root     root            64 Dec 18 01:52 /proc/430/fd/3 -> /app/sd/polaris-astro/camera-roll.log
+Clog_000001.log
+Clog_000002.log
+Clog_000003.log
+Clog_000004.log
+Clog_000005.log
+Mlog_000001.log
+Mlog_000002.log
+Mlog_000003.log
+Mlog_000004.log
+Mlog_000005.log

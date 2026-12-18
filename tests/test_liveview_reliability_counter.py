@@ -123,3 +123,18 @@ def test_run_requires_accepted_preview_timely_delivery_and_restoration(
     assert not replies and events[-1] == "closed"
     if initial == "1":
         assert (291, "state:0;") not in events
+
+
+@pytest.mark.parametrize("status,body,expected", [
+    (b"403", b"403: Forbidden!\nframe already sent", "http-403:frame-already-sent"),
+    (b"403", b"Forbidden", "http-403"),
+    (b"503", b"\xff\xd8\xfferror\xff\xd9", "http-503"),
+])
+def test_http_rejection_is_not_a_frame_or_silent_close(monkeypatch, status, body, expected):
+    probe = runpy.run_path(str(SCRIPT))
+    chunks = [b"HTTP/1.0 ", status + b" Error\r\n\r", b"\n" + body[:-3], body[-3:], b""]
+    stream = SimpleNamespace(recv=lambda n, reads=iter(chunks): next(reads),
+                             settimeout=lambda n: None, sendall=lambda b: None, close=lambda: None)
+    monkeypatch.setattr(probe["socket"], "create_connection", lambda *a, **kw: stream)
+    assert probe["open_stream"]("localhost", 8080, 8) == (
+        sum(map(len, chunks)), 0, None, expected)
