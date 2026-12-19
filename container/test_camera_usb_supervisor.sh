@@ -793,13 +793,26 @@ for scenario in healthy3 healthy4 failed stale_generation reused_address; do
     OPENPOLARIS_USB_STARTUP_GRACE_POLLS=1 OPENPOLARIS_USB_MAX_POLLS=15 \
     sh "$SUPERVISOR" > "$TMP/arrival.out" &
     pid=$!
-    sleep 0.2
+    # Under load 200 ms can still land inside startup grace. Wait for the
+    # actual baseline before publishing the device, as in the post-grace test.
+    wait_for_log "$TMP/arrival.out" 'startup grace: window closed' || {
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        echo "FAIL: $scenario did not leave startup grace"
+        cat "$TMP/arrival.out"
+        exit 1
+    }
     make_usb 1-1.4 25fb 0189 1 "$dev"
     wait "$pid"
     case "$scenario" in
         healthy*) grep -q 'adopting active pgphoto binding' "$TMP/arrival.out"
                   test ! -e "$RESTART_LOG" ;;
-        *) test "$(wc -l < "$RESTART_LOG")" -eq 1 ;;
+        *) # Missing file = zero restarts. Shell status 2 means SKIP to the gate.
+           if [ "$(count_matches "$RESTART_LOG" '^restart$')" -ne 1 ]; then
+               echo "FAIL: expected exactly one restart for $scenario"
+               cat "$TMP/arrival.out"
+               exit 1
+           fi ;;
     esac
 done
 

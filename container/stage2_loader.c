@@ -540,6 +540,16 @@ static int read_camera_info(uintptr_t caller, int key, void **out, int update)
             refresh.last = now;
         refresh.pacing = active;
     }
+    /* K-1 II, v134 session 3: periodic key 8 ("f-number") spends
+     * 4.3-5.4 s failing on the frame producer. The same body advertises
+     * "aperture" (7) and serves it on 275. Stock compares both keys at
+     * 1d624/1d630 and updates the same field at 1e1b8. Change only this
+     * lookup, including the sweep before the first preview poll. */
+    if (key == 8) {
+        uintptr_t k1 = atomic_load(&k1ii_preview_camera);
+        if (k1 && k1 == atomic_load(&paced_camera))
+            key = 7;
+    }
     if (!refresh.pacing)
         return stock_getCameraConfigInfoAndUpdate(key, out, update);
     static const int keys[] = {0, 1, 3, 2, 8};

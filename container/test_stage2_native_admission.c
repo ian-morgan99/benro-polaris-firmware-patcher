@@ -166,6 +166,13 @@ static void test_preview_controls(const char *body, int targeted)
     setenv("STAGE2_PENTAX_KEEP_LV", "0", 1);
     assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == 0);
     assert(paced_session() == targeted);
+    /* The K-1 II exposes aperture, while the stock periodic table uses
+     * key 8 (f-number). Only its background, read-only lookup may change. */
+    int aperture_key = strstr(body, "K-1 Mark II") ? 7 : 8;
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 0) == aperture_key);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 7, NULL, 0) == 7);
+    assert(read_camera_info(0x1e460, 8, NULL, 0) == 8);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 1) == 8);
     expected_depth = targeted;
     assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN, 29, "imageformat", &reply));
     assert(!busy_word && !atomic_load(&native_gate.owner_tid));
@@ -190,13 +197,17 @@ static void test_preview_controls(const char *body, int targeted)
 
     stage2_camera_set_clock(test_clock);
     /* First pass yields to live view, then just one field at a time. */
-    int keys[] = {0, 1, 3, 2, 7};
-    for (int pass = 0; pass < 7; ++pass) {
+    int keys[] = {0, 1, 3, 2, 8};
+    for (int pass = 0; pass < 12; ++pass) {
+        /* Exercise both the default table and the vendor override. */
+        if (pass == 6)
+            keys[4] = 7;
         atomic_store(&last_preview_poll, now_ms);
         calls = 0;
         for (int i = 0; i < 5; ++i) {
             int ret = read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, keys[i], NULL, 0);
-            assert(ret == (pass && i == (pass-1)%5 ? keys[i] : -2110));
+            int expected = keys[i] == 8 ? aperture_key : keys[i];
+            assert(ret == (pass && i == (pass-1)%5 ? expected : -2110));
         }
         assert(calls == (pass != 0));
         /* Explicit reads and format probes still reach the original handler. */
@@ -209,6 +220,7 @@ static void test_preview_controls(const char *body, int targeted)
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 3, NULL, 0) == -2110);
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 0, NULL, 0) == 0);
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 3, NULL, 0) == 3);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 0) == aperture_key);
     stage2_camera_set_clock(NULL);
 
     assert(!reopen(0, STAGE2_STREAM_CHECK_RETURN) && !window_waits && calls == 1);
@@ -220,6 +232,7 @@ static void test_preview_controls(const char *body, int targeted)
     reset_in_wait = 0;
     clear_usb_binding();
     assert(!paced_session());
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 0) == 8);
     assert(reopen(1, STAGE2_STREAM_CHECK_RETURN) == 1 && !window_waits);
     printf("PASS: %s read isolation, refresh rotation and stream recheck\n", body);
 }
