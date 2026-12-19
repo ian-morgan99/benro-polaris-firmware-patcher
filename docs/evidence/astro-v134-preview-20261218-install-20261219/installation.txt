@@ -1,0 +1,105 @@
+M1.35 [01:07:17:785 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[33]:type:2;code:774;val:-100
+M1.36 [01:07:17:785 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[774],val[ret:1;]
+M1.42 [01:07:20:297 INFO-]:FormatSdcardTask[311]:umount /app/sd success
+M1.44 [01:07:38:302 INFO-]:FormatSdcardTask[322]:SP_FormatSdcard success
+M1.63 [01:07:40:356 INFO-]:FormatSdcardTask[327]:/app/fdisk_T.sh success
+M1.67 [01:07:40:663 ERROR-]:SP_GetSdInfo[2473]:read statvfs error!!!
+M1.85 [01:07:41:429 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[774],val[ret:0;]
+M2.27 [01:13:33:037 INFO-]:SP_GetFwVer[286]:fwVerinfo[FwVer:6.0.0.54.134;date:2026.12.18;
+M2.1985 [01:13:46:257 INFO-]:GimbalUpgradeStatusProc[148]:gimbal upgrade success
+M2.1988 [01:13:46:257 INFO-]:EventMsgProc[2673]:SP_EVENT_UPGRADE_SUCCESS
+M3.40 [01:14:59:309 INFO-]:SP_GetFwVer[286]:fwVerinfo[FwVer:6.0.0.54.134;date:2026.12.18;
+
+format-wire.txt
+2026-12-19T01:07:16Z RX 775@status:1;totalspace:243992;freespace:243864;usespace:128;#
+2026-12-19T01:07:16Z TX 1&774&2&-100#
+2026-12-19T01:07:16Z RX 774@ret:1;#
+2026-12-19T01:07:39Z RX 774@ret:0;#
+2026-12-19T01:07:42Z RX 775@status:0;totalspace:0;freespace:0;usespace:0;#
+
+ready-wire.txt
+2026-12-19T01:09:37Z RX 775@status:1;totalspace:243992;freespace:243992;usespace:0;#
+
+flash.log
+CANDIDATE IDENTITY: PASS (deployable) out/astro-v134-preview-20261218
+Staged tree: 89947824 bytes on device vs 89947824 bytes local
+  OK: config (1905e2d041be62b679f7dc6c64ab9d3a)
+  OK: uImage (5f6a0c1861a254371c4a956b57f26685)
+  OK: rootfs (778b27bcade9ddc6ea4a7cb45254c551)
+  OK: appfs (8631bc5a5245b0c77420a008ba44738e)
+  OK: polaris403 (4facafa7d29c1e6c2a125b8309c9b901)
+  OK: polaris413 (c0299d06a15f5c2fbecb9a6db76a29c5)
+All MD5s verified. Ready to trigger.
+Uptime before reboot: 14747s
+POLARIS_SD_UNMOUNTED
+Device back after ~75s.
+Uptime after reboot: 30s (was 14747s)
+Reboot confirmed by uptime reset.
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v134-preview-20261218
+  display_fwver=6.0.0.54.134
+    [astro] verified every manifest entry against /app/astro (40 of 40)
+    [astro] boot hook installed and verified -> /app/network_telnetd.sh
+    [astro] kept your existing /app/sd/polaris-astro/site.conf
+    [astro] found 10 index file(s) in /app/sd/astrometry
+  httpd=1 hook=1 port8090=0
+POLARIS_SD_UNMOUNTED
+  8090 answering after 30s.
+  httpd=1 hook=1 port8090=1
+Kit status: installed-verified (appended to out/astro-v134-preview-20261218/install-receipt.txt)
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v134-preview-20261218
+  display_fwver=6.0.0.54.134
+  kit_build_id=astro-v134-preview-20261218
+
+verify-after.txt
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v134-preview-20261218
+  display_fwver=6.0.0.54.134
+  kit_build_id=astro-v134-preview-20261218
+
+post-state.txt
+FwVer:6.0.0.54.134;date:2026.12.18;
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6
+pid=1089
+FAT-fs (mmcblk0p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+runtime file paths
+/app/lib/libgphoto2/2.5.27.1/ptp2.so
+/app/lib/libgphoto2_port/0.12.0/usb1.so
+/app/lib/stage2/libgphoto2.so.6
+/app/lib/stage2/libgphoto2_port.so.12
+/app/lib/stage2/libpolaris_stage2.so
+/app/lib/stage2/pgphoto.stage2ondisk
+firmware manifest files 12
+matched SD hashes 730 including the three restored settings
+HTTP 8090 200
+Synthetic solve {"solved":true,"ra_deg":83.796404,"dec_deg":-5.204324,"roll_deg":-179.8379,"image_pa_deg":180.181532,"image_pa_convention":"FITS+Y east-of-north","pixscale_arcsec":25.744862,"field_w_deg":6.8653,"field_h_deg":4.5769,"parity":"flipped","cd":[-0.00715088829,-2.26591882e-05,1.78024675e-05,-0.00715175669],"index":"/app/sd/astrometry/index-4110.fits","logodds":704.574,"nmatch":243,"nfield":243,"solve_seconds":1.557}
+candidate : astro-v134-preview-20261218
+manifest  : out/astro-v134-preview-20261218/install-manifest.json
+device    : root@192.168.0.1
+/app/FwVer: FwVer:6.0.0.54.134;date:2026.12.18;
+expected  : FwVer:6.0.0.54.134;date:2026.12.18;
+  OK       /app/FwVer (44866d037c63...)
+  OK       /app/bin/polestar_app (a5e58ffd7667...)
+  OK       /app/lib/stage2/pgphoto.stage2ondisk (e12f53bee7d1...)
+  OK       /app/lib/stage2/libpolaris_stage2.so (3e128af00005...)
+  OK       /app/lib/stage2/libgphoto2.so.6 (d46216dfc7ab...)
+  OK       /app/lib/stage2/libgphoto2_port.so.12 (7ed60624da85...)
+  OK       /app/lib/stage2/libgphoto2/2.5.34/ptp2.so (55d0d3badd8b...)
+  OK       /app/lib/stage2/libgphoto2/2.5.34/pentax.so (9a5c211b2ffa...)
+  OK       /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so (421c50cc47ce...)
+  OK       /app/lib/stage2/camera_usb_supervisor.sh (897144aa60f6...)
+  OK       /app/openpolaris-libgphoto2-provenance.txt (74317c79ba8c...)
+  OK       /app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so (c60fc14ed14c...)
+on-device build_id: astro-v134-preview-20261218
+  OK       /app/lib/libgphoto2/2.5.27.1/ptp2.so (55d0d3badd8b...) -- shadow copy identical to manifest
+
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
+a99fc4af46b9e32c83f287612d74e66b  /app/bin/pgphoto
+18848f0a09841f83fabf296cb52f7173  /app/lib/libgphoto2_port/0.12.0/usb1.so
+18848f0a09841f83fabf296cb52f7173  /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so
+505.86 871.42
+     31 /app/sd/polaris-astro/camera-roll.log
+2063 /app/sd/polaris-astro/camera-roll.log
+     31 /proc/459/fd/3

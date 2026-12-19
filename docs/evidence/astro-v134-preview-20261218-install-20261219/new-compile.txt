@@ -1,0 +1,2 @@
+/tmp/tmp.FAInkYHWPY/libpolaris_stage2.so: ELF 32-bit LSB shared object, ARM, EABI5 version 1 (SYSV), dynamically linked, BuildID[sha1]=d3734bde2ce4325df1af0fe404bcfdfbd03bbea8, not stripped
+PASS: three ARM continuations and seven ABI drift checks

@@ -1,0 +1,73 @@
+{
+  "harness": "9be451bd52ceacf3c62cc55f747320213ec0d123",
+  "profiles": {
+    "133": {
+      "closure": {
+        "checks": {
+          "expected_camera_boundary": true,
+          "ipc_queues": true,
+          "observer_completed": true,
+          "owned_8080_listener": true,
+          "packaged_process": true,
+          "sigterm_exit": true,
+          "stage2_core_and_port": true,
+          "stream_http_response": true
+        },
+        "status": "PASS",
+        "slots": [
+          "[stage2] slots filled 68/68"
+        ]
+      },
+      "legacy": {
+        "checks": {
+          "expected_camera_boundary": true,
+          "ipc_queues": true,
+          "observer_completed": true,
+          "owned_8080_listener": true,
+          "packaged_process": true,
+          "sigterm_exit": true,
+          "stage2_core_and_port": true,
+          "stream_http_response": true
+        },
+        "status": "PASS",
+        "slots": [
+          "[stage2] slots filled 68/68"
+        ]
+      }
+    },
+    "134": {
+      "closure": {
+        "checks": {
+          "expected_camera_boundary": true,
+          "ipc_queues": true,
+          "observer_completed": true,
+          "owned_8080_listener": true,
+          "packaged_process": true,
+          "sigterm_exit": true,
+          "stage2_core_and_port": true,
+          "stream_http_response": true
+        },
+        "status": "PASS",
+        "slots": [
+          "[stage2] slots filled 71/71"
+        ]
+      },
+      "legacy": {
+        "checks": {
+          "expected_camera_boundary": true,
+          "ipc_queues": true,
+          "observer_completed": true,
+          "owned_8080_listener": true,
+          "packaged_process": true,
+          "sigterm_exit": true,
+          "stage2_core_and_port": true,
+          "stream_http_response": true
+        },
+        "status": "PASS",
+        "slots": [
+          "[stage2] slots filled 71/71"
+        ]
+      }
+    }
+  }
+}

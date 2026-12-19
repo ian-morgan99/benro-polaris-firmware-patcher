@@ -1,0 +1,38 @@
+pgphoto.stage2ondisk e12f53bee7d1d9a286b9170b2a237ed429d13b61b28d287417b07519a3f264a5
+libpolaris_stage2.so 3e128af00005a3ecad8801bdb8f8db4f809dc09bf0fd4327dbb756fa3a7297e5
+getWidgetsName fallback imagequality
+getWidgetsName normal imageformat
+v134 format call RAW+JPEG busy ms 2 waited ms 2 result 3 previous bytes intact False
+v134 format call RAW+JPEG busy ms 3904 waited ms 3904 result 3 previous bytes intact False
+v134 format call JPEG busy ms 3904 waited ms 3904 result 1 previous bytes intact False
+v134 format call RAW+JPEG busy ms 6000 waited ms 5000 result 0 previous bytes intact True
+PASS 0x1076cc target 1 age 254 renew False refused 0 waits 1
+PASS 0x1076cc target 1 age 254 renew True refused 1 waits 1
+PASS 0x1076cc target 1 age 1000 renew False refused 0 waits 0
+PASS 0x1076cc target 1 age 0 renew False refused 0 waits 0
+PASS 0x1076cc target 0 age 254 renew False refused 1 waits 0
+PASS 0x10721c target 1 age 254 renew False refused 1 waits 0
+PASS 0x1072bc target 1 age 254 renew False refused 1 waits 0
+PASS periodic at ms 10000 accepted []
+PASS periodic at ms 12000 accepted [0]
+PASS periodic at ms 14000 accepted [1]
+PASS periodic at ms 16000 accepted [3]
+PASS periodic at ms 18000 accepted [2]
+PASS periodic at ms 20000 accepted [8]
+PASS explicit 0x1e45c
+PASS key 3 busy at clear, dispatch and output, released, 2260 bytes retained
+PASS explicit 0x21698
+PASS key 9 busy at clear, dispatch and output, released, 2260 bytes retained
+PASS 282 read error -110 propagated and camera released
+Stock periodic keys before vendor override [0, 1, 3, 2, 8]
+Unpaced 0 iso simulated return 0x0
+Unpaced 1 whitebalance simulated return 0x0
+Unpaced 3 shutterspeed simulated return 0x0
+Unpaced 2 exposurecompensation simulated return 0x0
+Unpaced 8 f-number simulated return 0xffffffff
+Live sweep 1 0 iso simulated return 0x0
+Live sweep 2 1 whitebalance simulated return 0x0
+Live sweep 3 3 shutterspeed simulated return 0x0
+Live sweep 4 2 exposurecompensation simulated return 0x0
+Live sweep 5 8 f-number simulated return 0xffffffff
+Explicit key 7 aperture simulated return 0

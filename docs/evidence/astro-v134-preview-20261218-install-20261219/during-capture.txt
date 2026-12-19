@@ -1,0 +1,39 @@
+M3977 [01:32:08:296 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:1;code:261;val:s:6;
+M4021 [01:32:14:877 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:1;code:258;val:iso:2;
+M4052 [01:32:19:340 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:291;val:state:1;
+M4820 [01:34:07:169 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M4837 [01:34:10:652 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[46]:type:4;code:282;val:-1
+M4838 [01:34:10:652 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[282],val[urer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M4872 [01:34:26:990 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[282],val[format:3;]
+M4874 [01:34:26:990 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M4877 [01:34:27:379 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0003.dng;size:45339341;cTime:2026-12-19 01:34:26;duration:0;]
+M4888 [01:34:27:401 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0003.jpg;size:318751;cTime:2026-12-19 01:34:27;duration:0;]
+M4905 [01:34:32:557 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:291;val:state:0;
+M4914 [01:34:37:564 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:1;code:261;val:s:21;
+M4976 [01:34:45:666 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:1;code:258;val:iso:10;
+M5014 [01:34:52:962 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:264;val:state:1;bulb:0;c:-1;
+C8470 [01:34:08:256 INFO-]:numOfCaptureImage[3018]:----numOfCaptureImage  2
+C8484 [01:34:20:439 INFO-]:captureImageEvent[1339]:----captureImageEvent:0  Path:K1II----.JPG
+C8485 [01:34:20:439 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II----.JPG]
+C8486 [01:34:26:440 INFO-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  0
+C8492 [01:34:26:969 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II----.DNG ret = 0
+C8496 [01:34:26:984 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II----.JPG ret = 0
+C8502 [01:34:26:987 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[4],code[282],val[urer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+C8512 [01:34:26:990 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info imageformat ret 0
+C8513 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=4 ret=0
+C8514 [01:34:26:990 INFO-]:getCameraImageFormat[1770]:----getImageFormat  RAW+JPEG type 3
+C8515 [01:34:26:991 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[282],val[format:3;]
+Probe with 13-second read deadline
+2026-12-19T01:34:10Z TX 1&286&2&-100#
+2026-12-19T01:34:10Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-19T01:34:10Z TX 1&292&2&-100#
+2026-12-19T01:34:10Z RX 292@state:1;#
+PREVIEW state:1;
+2026-12-19T01:34:10Z TX 1&282&4&-1#
+2026-12-19T01:34:11Z RX 778@capacity:84;charge:1;#
+2026-12-19T01:34:11Z RX 775@status:1;totalspace:243992;freespace:243810;usespace:182;#
+2026-12-19T01:34:16Z RX 778@capacity:84;charge:1;#
+2026-12-19T01:34:16Z RX 775@status:1;totalspace:243992;freespace:243810;usespace:182;#
+2026-12-19T01:34:20Z RX 264@state:4;#
+2026-12-19T01:34:21Z RX 778@capacity:84;charge:1;#
+2026-12-19T01:34:21Z RX 775@status:1;totalspace:243992;freespace:243810;usespace:182;#

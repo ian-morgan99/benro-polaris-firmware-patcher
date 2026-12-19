@@ -1,0 +1,53 @@
+Direct K-3 III USB. Source 825d999b67aeb27c33284421a630a9eaacfbf046
+5969df2ba2e0d2924091b75fd1b70eed686e1bbbf31bede475b2014e22ab0134 libgphoto2.so.6
+68bc9cbac2b23cddb5e45c32e9ab1b0f0aa074ac26abe561cc9083362f62a09a libgphoto2_port.so.12
+808df95a40866a93135af7a8e1b9356fc9f5747f4f55d86306dae5e9085de0f1 ptp2.so
+eb853076f78881b91a9725f2b9c2c50440042515648ce2d4fe681f390abcf660 usb1.so
+2026-12-19T00:49:12.373Z
+Observing Pentax camera state.
+Pentax init stage vendor enable succeeded; function flags 0x00000000.
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (78813 bytes, 1 attempts, 14 ms).
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (80743 bytes, 1 attempts, 35 ms).
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (82868 bytes, 1 attempts, 47 ms).
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (83299 bytes, 1 attempts, 81 ms).
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (78514 bytes, 1 attempts, 175 ms).
+frame=1 bytes=78813 valid_jpeg=yes
+frame=2 bytes=80743 valid_jpeg=yes
+frame=3 bytes=82868 valid_jpeg=yes
+frame=4 bytes=83299 valid_jpeg=yes
+frame=5 bytes=78514 valid_jpeg=yes
+completed_frames=5 cleanup=ok
+2026-12-19T00:49:19.393Z
+frame-001.jpg (1080, 720) 78813 e6e031a6b18af027eaf9bae895657f242000422be55d41c39d4ced54e3a32d06
+frame-002.jpg (1080, 720) 80743 006669d2b820d4f9d3303990052d2761adb21aa636ec610fda16648b9dcd5dd6
+frame-003.jpg (1080, 720) 82868 aed6a379fb278e115669993a88d79136f1a43594e7b34a57fbd2e7776c0ef045
+frame-004.jpg (1080, 720) 83299 7c175792933fe51439c2c21f0c24323cc0e08b1527f436b1006e1ca8f0117a0b
+frame-005.jpg (1080, 720) 78514 394b82baa95e718fe30efcbcec56d8b98e8ecf7cca06f66c2063d4e29b8500a4
+Initial and final configuration reads identical fa1d68a96a4ca43ebfa4997aedaede6d45cf9497fde8153ede45d24026050df9
+Label: Pentax Conditions
+Current: state=0; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=28; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=25/1; aperture=50/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=0; af-mode=1
+Label: Shutter Speed
+Current: 00:25
+Label: ISO Speed
+Current: 100
+Label: Aperture
+Current: f/5
+Label: Exposure Compensation
+Current: 0
+Label: WhiteBalance
+Current: multi-auto
+Label: Pentax Keep Live View
+Current: 0
+Label: Pentax PC Live View Mode
+Current: off
+Label: Battery Level
+Current: 100%
+Label: Image Format
+Current: RAW
+Label: Capture Target
+Current: Internal RAM

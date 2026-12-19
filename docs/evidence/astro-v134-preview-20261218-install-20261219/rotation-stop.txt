@@ -1,0 +1,41 @@
+Sat Dec 19 08:42:24 UTC 2026
+FwVer:6.0.0.54.134;date:2026.12.18;
+26848.78 47677.73
+     5168    561046 /app/sd/polaris-astro/camera-roll.log
+  459 root       0:38 /app/astro/polaris-logwatch --out /app/sd/polaris-astro/camera-roll.log --keep-lines 4000
+lrwx------    1 root     root            64 Dec 19 08:43 /proc/459/fd/4 -> /app/sd/polaris-astro/camera-roll.log
+    849 -rwxr-xr-x    1 root     root        580640 Dec 19 08:43 /app/sd/polaris-astro/camera-roll.log
+    849 -rwxr-xr-x    1 root     root        580640 Dec 19 08:43 /proc/459/fd/4
+     5343    580640 /app/sd/polaris-astro/camera-roll.log
+2026-12-19T08:43:35Z TX 1&286&2&-100#
+2026-12-19T08:43:35Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-19T08:43:35Z TX 1&292&2&-100#
+2026-12-19T08:43:35Z RX 292@state:1;#
+2026-12-19T08:43:35Z TX 1&291&2&state:0;#
+2026-12-19T08:43:36Z RX 291@state:0;ret:0;#
+2026-12-19T08:43:36Z TX 1&292&2&-100#
+2026-12-19T08:43:36Z RX 292@state:0;#
+[08:43:39:880 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+[08:43:39:884 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[142]:type:2;code:291;val:state:0;
+[08:43:39:884 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[2],code[291],val[state:0;]
+[08:43:40:185 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[291],val[state:0;ret:0;]
+[08:43:40:185 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+[08:43:40:214 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[142]:type:2;code:292;val:-100
+[08:43:40:215 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:0;]
+Sat Dec 19 08:45:45 UTC 2026
+FwVer:6.0.0.54.134;date:2026.12.18;
+[stage2] read key=f-number generation=1 wait_ms=0 call_ms=4376 ret=-1
+[stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+    849 -rwxr-xr-x    1 root     root        621951 Dec 19 08:45 /app/sd/polaris-astro/camera-roll.log
+    849 -rwxr-xr-x    1 root     root        621951 Dec 19 08:45 /proc/459/fd/4
+     5722    621951 /app/sd/polaris-astro/camera-roll.log
+[08:45:45:208 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[778],val[capacity:17;charge:1;]
+[08:43:39:230 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+[08:43:39:233 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+[08:43:39:241 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+[08:43:39:353 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:21;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,00-00,;]
+[08:43:39:461 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:0;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+[08:43:39:571 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+[08:43:39:691 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+[08:43:39:834 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+[08:31:24:406 INFO-]:GimbalUartRxMsgProcTask[378]:Voltage:10.52;capacity:17;ChargeState:1;

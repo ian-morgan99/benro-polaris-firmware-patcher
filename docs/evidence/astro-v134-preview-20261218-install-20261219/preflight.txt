@@ -1,0 +1,16 @@
+CANDIDATE IDENTITY: PASS (deployable) out/astro-v134-preview-20261218
+VERDICT: ARTIFACTS_INTERNALLY_CONSISTENT  (21 checks, 0 fail, 0 unknown)
+OK: 6 entries verified, firmwareInfo matches shipped files
+zip_sha256=a537d8c245e6fa586cfec4d54725aa383beb687a0e5e815884cd8cac08bde1bc
+a537d8c245e6fa586cfec4d54725aa383beb687a0e5e815884cd8cac08bde1bc  out/astro-v133-sd-20261218/FwPkt.zip
+3f960fe65ae9da517a4b38b8224518b2e9cc530944ae5271e4abf80f7ab3b58b  out/astro-v134-preview-20261218/FwPkt.zip
+c34383427382aedcef1be86b3e98e6de  out/astro-v133-sd-20261218/FwPkt.zip
+04e1685aeaa19306fef660f635e2c5f6  out/astro-v133-sd-20261218/FwPkt/camera/appfs.ubifs
+72bf84adc55ed3eb163aa0a3d731808d  out/astro-v134-preview-20261218/FwPkt.zip
+8631bc5a5245b0c77420a008ba44738e  out/astro-v134-preview-20261218/FwPkt/camera/appfs.ubifs
+=== Pre-release gate summary: 37 passed, 0 failed, 0 skipped ===
+GATE: GREEN (skips, if any, are prerequisite gaps — record them in the release evidence).
+PASS combined SD files 723 all byte-identical to standalone files
+PASS FITS index digests 10
+PASS kit tar files 727 all byte-identical to standalone files
+PASS kit and firmware FwVer:6.0.0.54.134;date:2026.12.18; astro-v134-preview-20261218 e8a8b238a5d61822c9ca90e7d399113c75f21bf2

@@ -1,0 +1,10 @@
+[stage2] camera admission refused: site=100540 kind=3 owner_site=0 last_owner_kind=0 generation=0 camera_present=0 budget=2500 tid=354 owner_tid=0 depth=0 held_ms=0 stolen=0 t=01:20:59
+[stage2] compatibility shims: bypassed for non-R5-II camera
+[stage2] K-1 II: skipping unsupported viewfinder widget scan
+[stage2] K-1 II: skipping unsupported viewfinder widget scan
+[stage2] compatibility shims: bypassed for non-R5-II camera
+[stage2] compatibility shims: bypassed for non-R5-II camera
+[stage2] compatibility shims: bypassed for non-R5-II camera
+[stage2] compatibility shims: bypassed for non-R5-II camera
+[stage2] compatibility shims: bypassed for non-R5-II camera
+regression-before: out/v134-install-20261219/new-native.c:172: test_preview_controls: Assertion `read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 0) == aperture_key' failed.

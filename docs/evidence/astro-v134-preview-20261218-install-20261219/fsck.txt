@@ -1,0 +1,49 @@
+Snapshot SHA256 d8986b0b8db492e532cfc70f92468b6da4ae39cfb59f7bac0be20db8cc6fc892
+FAT1 and FAT2 nonzero slots including reserved 8431 3
+Differing slots 8428
+Highest allocated cluster 16627 end byte exclusive 397328384 copied bytes 402653184
+fsck.fat 4.2 (2021-01-31)
+Checking we can access the last sector of the filesystem
+There are differences between boot sector and its backup.
+This is mostly harmless. Differences: (offset:original/backup)
+  65:01/00
+  Not automatically fixing this.
+Boot sector contents:
+System ID "mkdosfs"
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+     16384 bytes per cluster
+         6 reserved sectors
+First FAT starts at byte 3072 (sector 6)
+         2 FATs, 32 bit entries
+  62462464 bytes per FAT (= 121997 sectors)
+Root directory start at cluster 2 (arbitrary size)
+Data area starts at byte 124928000 (sector 244000)
+  15615543 data clusters (255845056512 bytes)
+16 sectors/track, 4 heads
+         0 hidden sectors
+ 499941376 sectors total
+FATs differ but appear to be intact.
+  Using first FAT.
+/system/log/Mlog_000005.log
+  File size is 5730404 bytes, cluster chain length is 5718016 bytes.
+  Truncating file to 5718016 bytes.
+/polaris-astro/camera-roll.log
+  Contains a free cluster (4883). Assuming EOF.
+/polaris-astro/camera-roll.log
+  File size is 646691 bytes, cluster chain length is 0 bytes.
+  Truncating file to 0 bytes.
+Label '' stored in boot sector is not valid.
+  Auto-removing label from boot sector.
+Checking for unused clusters.
+Reclaimed 51 unused clusters (835584 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+ Automatically removing dirty bit.
+Checking free cluster summary.
+Free cluster summary wrong (15607114 vs. really 15607165)
+  Auto-correcting.
+
+Leaving filesystem unchanged.
+partial-snapshot.img: 774 files, 8378/15615543 clusters
+
+fsck.fat -vn exit 1

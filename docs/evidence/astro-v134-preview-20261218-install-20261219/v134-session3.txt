@@ -1,0 +1,342 @@
+Clog 543282 f2a793a2600982e62f96b0ee7e9047a3e410a64bf5b561a5b9e22f21e42cbef6
+Mlog 437370 61508fcb88b783be9d5b6ffebabb5d02ed9b66f50b2a67224e45f326f9f6d9fa
+imageformat 42 ret {0: 42} wait and call [min, median, max] ms [(0, 0.0, 3812), (2, 3.0, 12), (0, 0.0, 0)]
+f-number 74 ret {-1: 74} wait and call [min, median, max] ms [(0, 0.0, 1), (4323, 4643.5, 5337), (-1, -1.0, -1)]
+refused keys {'whitebalance': 2, 'aperture': 2, 'shutterspeed': 4}
+get-frame returns {'0x2001': 84}
+sent 262 ret {'-1': 1, '0': 135}
+sent 286 state {'1': 48}
+sent 282 format {'3': 9}
+sent 292 state {'1': 26, '0': 15}
+sent 291 ret {'0': 4}
+sent 258 ret {'0': 6}
+sent 261 ret {'0': 3}
+SP_0001.jpg 303414 (1920, 1280) exposure 1.0 aperture 1.4 ISO 6400
+SP_0002.jpg 303210 (1920, 1280) exposure 1.0 aperture 1.4 ISO 6400
+Clog 3 selected lines
+C815 /main/capturesettings/aperture
+C1213 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+C1216 [01:15:22:083 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C1226 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=5337 ret=-1
+C1428 [01:15:44:303 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C1431 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4695 ret=-1
+C1432 [01:16:08:594 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C1435 [01:16:13:605 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C1436 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=5031 ret=-1
+C1437 Pentax preview stage start-PC-LV returned 0x2001.
+C1438 Pentax preview stage get-frame returned 0x2001 (29857 bytes, 11 attempts, 349 ms).
+C1439 [stage2] K-1 II preview ret=0 elapsed_ms=1570 next_interval_s=2
+C1442 Pentax preview stage get-frame returned 0x2001 (27638 bytes, 1 attempts, 2 ms).
+C1652 [01:16:21:284 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C1655 [01:16:31:248 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C1658 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4661 ret=-1
+C1659 Pentax preview stage get-frame returned 0x2001 (22260 bytes, 1 attempts, 1 ms).
+C1660 Pentax preview stage get-frame returned 0x2001 (24872 bytes, 1 attempts, 1 ms).
+C1661 Pentax preview stage get-frame returned 0x2001 (22741 bytes, 1 attempts, 1 ms).
+C1872 [01:16:49:233 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C2283 [01:19:50:384 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000000
+C2421 [01:19:54:946 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C2844 [01:21:09:280 INFO-]:camera_autoFocus_enable[797]:----camera_autoFocus_enable  1
+C2845 [01:21:09:280 INFO-]:updateCameraAutoFocus[3633]:----updateCameraAutoFocus 1
+C2846 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4634 ret=-1
+C2847 Pentax autofocus drive: af-mode=1 release_mode=0 focus_mode=1.
+C2848 Pentax autofocus drive InitiateCapture failed with response 0xa004.
+C2849 [01:21:15:599 INFO-]:updateCameraAutoFocus[3703]:----updateCameraAutoFocus enable:1  ret:-1
+C2850 [01:21:21:607 INFO-]:updateCameraAutoFocus[3633]:----updateCameraAutoFocus 0
+C2851 [01:21:21:608 INFO-]:updateCameraAutoFocus[3703]:----updateCameraAutoFocus enable:0  ret:0
+C2852 [01:21:21:608 INFO-]:camera_autoFocus_enable[797]:----camera_autoFocus_enable  0
+C4454 [01:22:43:961 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000000
+C4474 [pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+C4475 [pentax] capture=1 boundary=initiate-return ptp=0x2001
+C4476 [stage2] extra-capture count=1 primary delivered but 1 companion(s) of the same exposure were NOT requested by any consumer -- pgphoto never calls gp_camera_get_extra_capture_files (issue #362)
+C4477 [stage2] extra-capture[0] folder=/ name=K1II----.DNG
+C4478 New file is in location /K1II----.JPG on the camera
+C4479 --- new file name K1II----.JPG
+C4480 [01:22:50:331 INFO-]:captureImageEvent[1339]:----captureImageEvent:0  Path:K1II----.JPG
+C4481 [01:22:50:331 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II----.JPG]
+C4482 [01:22:56:337 INFO-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  0
+C4483 [01:22:56:437 INFO-]:capture_image[3164]:----capture end   -12474 ms
+C4484 [01:22:56:438 INFO-]:getImageToBuffer[2889]:----gp_list_count  2
+C4485 [01:22:56:438 INFO-]:getImageToBuffer[2899]:----gp_filesystem_get_file111
+C4486 [01:22:56:662 INFO-]:getImageToBuffer[2912]:----gp_filesystem_get_file /K1II----.DNG ret = 0
+C4487 [01:22:56:887 INFO-]:getImageToBuffer[2940]:----gp_file_get_data_and_size K1II----.DNG ret = 0
+C4488 [01:22:56:901 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II----.DNG ret = 0
+C4489 [01:22:56:902 INFO-]:getImageToBuffer[2899]:----gp_filesystem_get_file111
+C4490 [01:22:56:916 INFO-]:getImageToBuffer[2912]:----gp_filesystem_get_file /K1II----.JPG ret = 0
+C4491 [01:22:56:918 INFO-]:getImageToBuffer[2940]:----gp_file_get_data_and_size K1II----.JPG ret = 0
+C4492 [01:22:56:918 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II----.JPG ret = 0
+C4493 [01:22:56:918 INFO-]:capture_image[3171]:----get file to buffer   -480 ms
+C4494 [01:22:56:918 INFO-]:capture_image[3176]:----capture out
+C4495 [01:22:56:920 INFO-]:captureImage[1579]:----captureImage ret 0  p:  ./K1II----.DNG ; ./K1II----.JPG
+C4496 [01:22:56:920 INFO-]:saveCaptureImage[1300]:[01:22:56:920 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:2;/app/sd/normal/SP_0001.jpg]
+C4497 ----will saveCaptureImage  sPath:./K1II----.DNG
+C4498 [01:22:57:357 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0001.dng  ;ret 0
+C4499 [01:22:57:357 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0001.dng]
+C4500 [01:22:57:371 INFO-]:saveCaptureImage[1300]:----will saveCaptureImage  sPath:./K1II----.JPG
+C4501 [01:22:57:381 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0001.jpg  ;ret 0
+C4502 [01:22:57:381 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0001.jpg]
+C4503 [01:22:57:382 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:5; ]
+C4552 [01:25:19:122 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+C4565 [stage2] read key=imageformat generation=1 wait_ms=2706 call_ms=3 ret=0
+C4568 Pentax preview stage get-frame returned 0x2001 (26677 bytes, 1 attempts, 2 ms).
+C4759 Pentax preview stage get-frame returned 0x2001 (26042 bytes, 1 attempts, 2 ms).
+C4762 Pentax preview stage get-frame returned 0x2001 (28115 bytes, 1 attempts, 2 ms).
+C4764 Pentax preview stage get-frame returned 0x2001 (26580 bytes, 1 attempts, 2 ms).
+C4786 [stage2] read key=imageformat generation=1 wait_ms=3812 call_ms=2 ret=0
+C5076 [pentax] capture=2 boundary=initiate-enter focus=2 companions=1
+C5077 [pentax] capture=2 boundary=initiate-return ptp=0x2001
+C5078 [stage2] extra-capture count=1 primary delivered but 1 companion(s) of the same exposure were NOT requested by any consumer -- pgphoto never calls gp_camera_get_extra_capture_files (issue #362)
+C5079 [stage2] extra-capture[0] folder=/ name=K1II----.DNG
+C5080 New file is in location /K1II----.JPG on the camera
+C5081 --- new file name K1II----.JPG
+C5082 [01:26:46:468 INFO-]:captureImageEvent[1339]:----captureImageEvent:0  Path:K1II----.JPG
+C5083 [01:26:46:469 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;K1II----.JPG]
+C5084 [01:26:52:472 INFO-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  0
+C5085 [01:26:52:572 INFO-]:capture_image[3164]:----capture end   -12339 ms
+C5086 [01:26:52:572 INFO-]:getImageToBuffer[2889]:----gp_list_count  2
+C5087 [01:26:52:572 INFO-]:getImageToBuffer[2899]:----gp_filesystem_get_file111
+C5088 [01:26:52:800 INFO-]:getImageToBuffer[2912]:----gp_filesystem_get_file /K1II----.DNG ret = 0
+C5089 [01:26:53:021 INFO-]:getImageToBuffer[2940]:----gp_file_get_data_and_size K1II----.DNG ret = 0
+C5090 [01:26:53:035 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II----.DNG ret = 0
+C5091 [01:26:53:035 INFO-]:getImageToBuffer[2899]:----gp_filesystem_get_file111
+C5092 [01:26:53:049 INFO-]:getImageToBuffer[2912]:----gp_filesystem_get_file /K1II----.JPG ret = 0
+C5093 [01:26:53:051 INFO-]:getImageToBuffer[2940]:----gp_file_get_data_and_size K1II----.JPG ret = 0
+C5094 [01:26:53:051 INFO-]:getImageToBuffer[2944]:----gp_camera_file_delete K1II----.JPG ret = 0
+C5095 [01:26:53:051 INFO-]:capture_image[3171]:----get file to buffer   -479 ms
+C5096 [01:26:53:051 INFO-]:capture_image[3176]:----capture out
+C5097 [01:26:53:052 INFO-]:captureImage[1579]:[01:26:53:052 INFO-]:saveCaptureImage[1300]:----will saveCaptureImage  sPath:./K1II----.DNG
+C5098 ----captureImage ret 0  p:  ./K1II----.DNG ; ./K1II----.JPG
+C5099 [01:26:53:052 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:2;/app/sd/normal/SP_0002.jpg]
+C5100 [01:26:53:455 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0002.dng  ;ret 0
+C5101 [01:26:53:455 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0002.dng]
+C5102 [01:26:53:469 INFO-]:saveCaptureImage[1300]:----will saveCaptureImage  sPath:./K1II----.JPG
+C5103 [01:26:53:479 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0002.jpg  ;ret 0
+C5104 [01:26:53:479 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:3;/app/sd/normal/SP_0002.jpg]
+C5105 [01:26:53:480 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:5; ]
+C5122 [stage2] read key=imageformat generation=1 wait_ms=405 call_ms=3 ret=0
+C5312 [01:27:19:650 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C5314 [01:27:19:650 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;…
+C5320 [01:27:20:107 INFO-]:print_widget[1783]:Current: 6400
+C5334 [01:27:20:107 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C5336 [01:27:20:108 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:6;…
+C5339 [01:27:20:533 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info iso=5 ret 0
+C5340 [01:27:20:533 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 0  value: 5 ret 0
+C5347 [01:27:20:649 INFO-]:print_widget[1783]:Current: 3200
+C5361 [01:27:20:650 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C5363 [01:27:20:650 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:5;…
+C5369 [01:27:20:759 INFO-]:print_widget[1783]:Current: 3200
+C5383 [01:27:20:759 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C5385 [01:27:20:759 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:5;…
+C5388 [01:27:21:074 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info iso=6 ret 0
+C5389 [01:27:21:074 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 0  value: 6 ret 0
+C5396 [01:27:21:191 INFO-]:print_widget[1783]:Current: 6400
+C5410 [01:27:21:191 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C5412 [01:27:21:191 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:6;…
+C5418 [01:27:21:301 INFO-]:print_widget[1783]:Current: 0
+C5451 [01:27:21:302 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C5453 [01:27:21:302 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:15;…
+C5456 [01:27:21:745 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info exposurecompensation=14 ret 0
+C5457 [01:27:21:745 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 2  value: 14 ret 0
+C5464 [01:27:21:861 INFO-]:print_widget[1783]:Current: 0.3
+C5497 [01:27:21:862 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C5499 [01:27:21:863 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:14;…
+C5505 [01:27:22:134 INFO-]:print_widget[1783]:Current: 0.3
+C5538 [01:27:22:135 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C5540 [01:27:22:135 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:14;…
+C5543 [01:27:22:607 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info exposurecompensation=15 ret 0
+C5544 [01:27:22:607 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 2  value: 15 ret 0
+C5551 [01:27:22:724 INFO-]:print_widget[1783]:Current: 0
+C5584 [01:27:22:725 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C5586 [01:27:22:725 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:15;…
+C5592 [01:27:22:835 INFO-]:print_widget[1783]:Current: auto
+C5612 [01:27:22:836 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C5614 [01:27:22:836 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;…
+C5617 [01:27:23:363 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 1  value: 1 ret 0
+C5621 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=628 stolen=0 t=01:27:24
+C5622 [stage2] read refused key=whitebalance generation=1
+C5623 [01:27:24:408 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C5625 [01:27:24:408 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;…
+C5628 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=2690 stolen=0 t=01:27:26
+C5629 [stage2] read refused key=whitebalance generation=1
+C5630 [01:27:26:470 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 1  ret 0
+C5632 [01:27:26:470 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;…
+C5635 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4661 ret=-1
+C5639 [01:27:28:441 INFO-]:print_widget[1783]:Current: multi-auto
+C5659 [01:27:28:441 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C5660 [stage2] read key=whitebalance generation=1 wait_ms=962 call_ms=1 ret=0
+C5662 [01:27:28:442 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:1;…
+C5668 [01:27:28:452 INFO-]:print_widget[1783]:Current: multi-auto
+C5688 [01:27:28:453 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C5690 [01:27:28:453 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:1;…
+C5693 [01:27:28:880 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info whitebalance=0 ret 0
+C5694 [01:27:28:880 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 1  value: 0 ret 0
+C5701 [01:27:28:992 INFO-]:print_widget[1783]:Current: auto
+C5721 [01:27:28:993 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C5723 [01:27:28:993 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;…
+C5729 [01:27:28:999 INFO-]:print_widget[1783]:Current: f/1.4
+C5753 [01:27:28:999 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C5755 [01:27:29:000 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;…
+C5758 [01:27:29:521 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 7  value: 1 ret 0
+C5763 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=625 stolen=0 t=01:27:30
+C5764 [stage2] read refused key=aperture generation=1
+C5765 [01:27:30:570 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C5767 [01:27:30:571 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;…
+C5770 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=2677 stolen=0 t=01:27:32
+C5771 [stage2] read refused key=aperture generation=1
+C5772 [01:27:32:622 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C5774 [01:27:32:623 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;…
+C5777 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4635 ret=-1
+C5778 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+C5782 [01:27:34:689 INFO-]:print_widget[1783]:Current: f/1.6
+C5806 [01:27:34:690 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C5807 [stage2] read key=aperture generation=1 wait_ms=952 call_ms=104 ret=0
+C5809 [01:27:34:690 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:1;…
+C5815 [01:27:34:805 INFO-]:print_widget[1783]:Current: f/1.6
+C5839 [01:27:34:805 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C5841 [01:27:34:806 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:1;…
+C5844 [01:27:35:123 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info aperture=0 ret 0
+C5845 [01:27:35:123 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 7  value: 0 ret 0
+C5853 [01:27:35:240 INFO-]:print_widget[1783]:Current: f/1.4
+C5877 [01:27:35:241 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C5879 [01:27:35:242 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;…
+C5885 [01:27:35:351 INFO-]:print_widget[1783]:Current: 00:01
+C5943 [01:27:35:353 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C5944 [01:27:35:353 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000000
+C5946 [01:27:35:353 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:15;…
+C5949 [01:27:35:883 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 3  value: 16 ret 0
+C5950 [01:27:35:884 INFO-]:updateCaptureInfo[622]:----shutter speed  0.800000
+C5954 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=633 stolen=0 t=01:27:36
+C5955 [stage2] read refused key=shutterspeed generation=1
+C5956 [01:27:36:932 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C5958 [01:27:36:933 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:15;…
+C5961 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=2693 stolen=0 t=01:27:38
+C5962 [stage2] read refused key=shutterspeed generation=1
+C5963 [01:27:38:991 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C5965 [01:27:38:991 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:15;…
+C5968 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=4747 stolen=0 t=01:27:41
+C5969 [stage2] read refused key=shutterspeed generation=1
+C5970 [01:27:41:045 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C5972 [01:27:41:046 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:15;…
+C5973 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4846 ret=-1
+C5976 [01:27:42:164 INFO-]:updateCaptureInfo[622]:----shutter speed  0.800000
+C5978 [01:27:42:165 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:16;…
+C5981 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1108 owner_tid=1432 depth=2 held_ms=629 stolen=0 t=01:27:43
+C5982 [stage2] read refused key=shutterspeed generation=1
+C5983 [01:27:43:209 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C5985 [01:27:43:209 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:16;…
+C5988 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4649 ret=-1
+C5989 [01:27:47:644 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info shutterspeed=15 ret 0
+C5990 [01:27:47:644 INFO-]:setCameraConfigWithCommand[754]:----setCameraConfig configType 3  value: 15 ret 0
+C5991 [01:27:47:644 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000000
+C5998 [01:27:47:758 INFO-]:print_widget[1783]:Current: 00:01
+C6056 [01:27:47:760 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C6057 [01:27:47:760 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000000
+C6059 [01:27:47:760 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:15;…
+C6065 [01:27:47:810 INFO-]:print_widget[1783]:Current: RAW+JPEG
+C6070 [01:27:47:810 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info imageformat ret 0
+C6071 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+C6079 [01:27:47:919 INFO-]:print_widget[1783]:Current: 00:01
+C6137 [01:27:47:921 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info shutterspeed ret 0
+C6138 [01:27:47:921 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000000
+C6140 [01:27:47:922 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:0;V:15;…
+C6146 [01:27:47:925 INFO-]:print_widget[1783]:Current: 6400
+C6160 [01:27:47:926 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info iso ret 0
+C6162 [01:27:47:926 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:6;…
+C6168 [01:27:47:930 INFO-]:print_widget[1783]:Current: 0
+C6201 [01:27:47:931 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info exposurecompensation ret 0
+C6203 [01:27:47:931 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:15;…
+C6209 [01:27:47:936 INFO-]:print_widget[1783]:Current: auto
+C6229 [01:27:47:936 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info whitebalance ret 0
+C6231 [01:27:47:937 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;…
+C6237 [01:27:48:045 INFO-]:print_widget[1783]:Current: f/1.4
+C6261 [01:27:48:046 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C6263 [01:27:48:046 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;…
+C6264 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4854 ret=-1
+C6265 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4526 ret=-1
+Mlog 3 selected lines
+M359 [01:15:22:083 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M461 [01:15:43:597 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M601 [01:16:18:693 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M703 [01:16:41:337 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M801 [01:16:58:645 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M1194 [01:19:50:384 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[261],val[s:15;ret:0;]
+M1228 [01:19:55:238 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+M1297 [01:20:26:768 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:2;ret:0;]
+M1375 [01:20:42:279 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:6;ret:0;]
+M1460 [01:20:57:975 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:7;ret:0;]
+M1506 [01:21:05:699 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:6;ret:0;]
+M1535 [01:21:09:279 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:1;code:262;val:mod:0;f:0;
+M1551 [01:21:21:608 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[262],val[mod:0;f:0;ret:-1;]
+M2249 [01:22:43:853 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M2251 [01:22:43:854 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0001.jpg]
+M2252 [01:22:43:855 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+M2261 [01:22:50:331 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:4;K1II----.JPG]
+M2262 [01:22:50:332 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:4;]
+M2269 [01:22:56:920 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:2;/app/sd/normal/SP_0001.jpg]
+M2272 [01:22:57:357 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0001.dng]
+M2274 [01:22:57:358 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0001.dng;size:51730664;cTime:2026-12-19 01:22:56;duration:0;]
+M2277 [01:22:57:381 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0001.jpg]
+M2279 [01:22:57:381 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0001.jpg;size:303414;cTime:2026-12-19 01:22:57;duration:0;]
+M2282 [01:22:57:382 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:5; ]
+M2283 [01:22:57:382 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:0;]
+M2327 [01:23:19:209 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:291;val:state:0;
+M2330 [01:23:19:510 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+M2549 [01:25:19:104 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+M2564 [01:25:22:038 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M2625 [01:25:29:422 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+M2683 [01:25:53:034 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M2839 [01:26:39:746 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[32]:type:4;code:264;val:state:1;bulb:0;c:-1;
+M2841 [01:26:39:747 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0002.jpg]
+M2842 [01:26:39:747 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+M2850 [01:26:46:469 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:4;K1II----.JPG]
+M2851 [01:26:46:469 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:4;]
+M2858 [01:26:53:053 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:2;/app/sd/normal/SP_0002.jpg]
+M2859 [01:26:53:455 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0002.dng]
+M2861 [01:26:53:456 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0002.dng;size:51078890;cTime:2026-12-19 01:26:53;duration:0;]
+M2864 [01:26:53:479 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:3;/app/sd/normal/SP_0002.jpg]
+M2866 [01:26:53:479 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0002.jpg;size:303210;cTime:2026-12-19 01:26:53;duration:0;]
+M2869 [01:26:53:481 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:5; ]
+M2870 [01:26:53:481 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:0;]
+M2937 [01:27:19:514 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M3008 [01:27:20:533 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:5;ret:0;]
+M3015 [01:27:20:650 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:5;…
+M3024 [01:27:20:759 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:5;…
+M3033 [01:27:21:075 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[258],val[iso:6;ret:0;]
+M3040 [01:27:21:191 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:6;…
+M3049 [01:27:21:302 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;…
+M3058 [01:27:21:746 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[260],val[ev:14;ret:0;]
+M3066 [01:27:21:862 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:14;…
+M3075 [01:27:22:135 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:14;…
+M3084 [01:27:22:608 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[260],val[ev:15;ret:0;]
+M3092 [01:27:22:725 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;…
+M3101 [01:27:22:837 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;…
+M3105 [01:27:23:364 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[259],val[wb:1;ret:0;]
+M3110 [01:27:24:408 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;…
+M3121 [01:27:26:470 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;…
+M3127 [01:27:28:442 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:1;…
+M3131 [01:27:28:453 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:1;…
+M3135 [01:27:28:881 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[259],val[wb:0;ret:0;]
+M3144 [01:27:28:993 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;…
+M3148 [01:27:29:000 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;…
+M3158 [01:27:29:522 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[276],val[f:1;ret:0;]
+M3173 [01:27:30:571 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;…
+M3183 [01:27:32:623 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;…
+M3193 [01:27:34:690 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:1;…
+M3203 [01:27:34:806 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:1;…
+M3213 [01:27:35:123 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[276],val[f:0;ret:0;]
+M3221 [01:27:35:241 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;…
+M3231 [01:27:35:353 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;…
+M3248 [01:27:35:884 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[261],val[s:16;ret:0;]
+M3257 [01:27:36:932 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;…
+M3268 [01:27:38:991 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;…
+M3286 [01:27:41:046 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;…
+M3297 [01:27:42:164 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:16;…
+M3308 [01:27:43:209 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:16;…
+M3325 [01:27:47:644 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[261],val[s:15;ret:0;]
+M3334 [01:27:47:760 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;…
+M3356 [01:27:47:811 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M3360 [01:27:47:921 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:15;…
+M3371 [01:27:47:926 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:6;…
+M3380 [01:27:47:931 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;…
+M3389 [01:27:47:937 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;…
+M3393 [01:27:48:046 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;…

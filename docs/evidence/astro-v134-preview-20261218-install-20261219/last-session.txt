@@ -1,0 +1,26 @@
+8bbc0ae2e90a84d3ea715ef2b70c555ce5b485ab969a71faa8d465da66c0711c C.txt
+d1dd01f8d8e32f9f87cb5576e949ecc42548d5c0b48acef38758739ceaf1bfb5 M.txt
+447bbb1b5210ba3332ca85cc72a6860086060f2bd08bb570bdc654cc3d7edce9 dmesg.txt
+Counting Clog from C4 through C14752
+f-number returns {'-1': 5051} max wait_ms 1 call_ms min/median/max/sum 4315 4544 5337 22868424
+aperture returns {'0': 1} max wait_ms 952 call_ms min/median/max/sum 104 104 104 104
+imageformat returns {'0': 577} max wait_ms 3812 call_ms min/median/max/sum 2 3 15 1966
+Camera frame results {'0x2001': 193}
+Mlog through M45693
+Capture requests 5
+File events 10
+Format replies {'3': 11}
+No more free tdata_psh_info 936
+Out of tdata_disc_grp 935
+M45399 [08:42:08:568 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:291;val:state:1;
+M45402 [08:42:08:869 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+M45637 [08:43:14:060 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:264;val:state:1;bulb:0;c:-1;
+M45667 [08:43:30:260 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0005.dng;size:43440139
+M45672 [08:43:30:282 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[773],val[type:1;path:/app/sd/normal/SP_0005.jpg;size:337631
+C14691 [08:43:14:061 INFO-]:recv_ipc_msg[129]:------ recv_ipc_msg success; msg_id [131076] type[4],code[264],val[state:1;focus:-1000;leve:1;b:0;path:/app/sd/normal/SP_0005.jpg;c:-1]
+C14725 [08:43:23:399 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:4;<camera-file>]
+C14726 [08:43:29:405 INFO-]:capture_image[3096]:----ARG_CAPTURE_IMAGE  0
+C14742 [08:43:30:259 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0005.dng  ;ret 0
+C14745 [08:43:30:281 INFO-]:savePhotoToAblum[1276]:----savePhotoToAblum  /app/sd/normal/SP_0005.jpg  ;ret 0
+C14748 Pentax preview stage get-frame returned 0x2001 (29849 bytes, 1 attempts, 5 ms).
+C14752 Pentax preview stage get-frame returned 0x2001 (29745 bytes, 1 attempts, 2 ms).

@@ -1,6 +1,8 @@
 # Polaris handover · 18 December 2026 · #401
 
-**Next session · [v134 package, ARM comparison and exact test plan](../astro-v134-preview-20261218/SUMMARY.md).** v133 remains the last verified installation and recovery baseline. Preserve the evidence below. The v134 plan supersedes the earlier proposed experiments.
+**Current handover · [19 December v134 installation, test evidence and code map](../astro-v134-preview-20261218-install-20261219/SUMMARY.md).** Use the new receipt for recovery. The v133 instructions below are historical.
+
+**18 December plan · [v134 package, ARM comparison and exact test plan](../astro-v134-preview-20261218/SUMMARY.md).** At that time v133 was the last verified installation and recovery baseline. Preserve the evidence below. The v134 plan supersedes the earlier proposed experiments.
 
 ## Start here after v133
 

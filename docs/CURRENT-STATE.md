@@ -1,5 +1,7 @@
 # Current repository state
 
+**19 December 2026 · v134 installed and verified.** [K-1 II and K-3 III handover](evidence/astro-v134-preview-20261218-install-20261219/SUMMARY.md). All 13 firmware checks and 727 SD hashes matched. Paired capture passed. The K-1 II returned stale setting values during slow background aperture reads and missed a five-second first frame. After restart all 5,051 logged f-number calls failed. The follow-up loader change a1c0712 passed host and ARM tests only. The recorder followed log rotation. The FAT mirror, iPad, autofocus and physical regression matrix remain open.
+
 **18 December 2026 · v134 verified in PrivateResearch, hardware pending.** [Pentax evidence and bench plan](evidence/astro-v134-preview-20261218/SUMMARY.md). Workstation ARM replay covers rapid live-view reopens, image-format contention and reply isolation. The last verified device remains on v133. Benro Connect on iPad, both Pentax bodies and Canon regression remain open.
 
 **18 December 2026 · v133 firmware and kit verified.** All 13 firmware digests and 727 SD files matched. K-1 II live view met the six-second budget on one of three opens. The second returned HTTP 403. Capture and physical log rotation remain pending. See the [handover and next tests](evidence/v133-sd-camera/HANDOVER.md).

@@ -1,0 +1,15 @@
+2026-12-19T01:26:39Z EXPOSURE_MODE no parsable exposure-mode-raw in the reply (rc=1, cause=usb-busy: pgphoto holds the camera, so gphoto2 could not claim interface 0 (-53); no PTP request was sent); falling back to list-shape heuristic (#206)
+2026-12-19T01:26:39Z TX 1&292&2&-100#
+2026-12-19T01:26:39Z RX 292@state:0;#
+2026-12-19T01:26:39Z TX 1&264&4&state:1;bulb:0;c:-1;#
+2026-12-19T01:26:39Z RX 264@state:1#
+2026-12-19T01:26:39Z CAPTURE state=1 lifecycle=[1]
+2026-12-19T01:26:46Z RX 264@state:4;#
+2026-12-19T01:26:46Z CAPTURE state=4 lifecycle=[1, 4]
+2026-12-19T01:26:53Z RX 773@type:1;path:/app/sd/normal/SP_0002.dng;size:51078890;cTime:2026-12-19 01:26:53;duration:0;#
+2026-12-19T01:26:53Z RX 773@type:1;path:/app/sd/normal/SP_0002.jpg;size:303210;cTime:2026-12-19 01:26:53;duration:0;#
+2026-12-19T01:26:53Z RX 264@state:0;#
+2026-12-19T01:26:53Z CAPTURE state=0 lifecycle=[1, 4, 0]
+2026-12-19T01:26:53Z PASS lifecycle=[1, 4, 0] files=['/app/sd/normal/SP_0002.dng', '/app/sd/normal/SP_0002.jpg']
+2026-12-19T01:26:53Z DONE states=[1, 4, 0] files=['/app/sd/normal/SP_0002.dng', '/app/sd/normal/SP_0002.jpg']
+2026-12-19T01:26:53Z EXPOSURE_MODE no parsable exposure-mode-raw in the reply (rc=1, cause=usb-busy: pgphoto holds the camera, so gphoto2 could not claim interface 0 (-53); no PTP request was sent); falling back to list-shape heuristic (#206)

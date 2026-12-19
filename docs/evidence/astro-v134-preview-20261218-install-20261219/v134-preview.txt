@@ -1,0 +1,123 @@
+C3 SD on first collection
+C435 [01:15:21:232 INFO-]:print_widget[1712]:Current: state=3; astro-phase=inactive/other; exposure-mode-raw=8; exposure-mode=Manual; astro-mode=no; user-mode-raw=0; drive-mode-raw=0; ISO=100; exposure-step=1; open-av-num=14; shooting=no; processing=no; task-changing=no; Tv-changeable=yes; bulb-timer=no; bulb-seconds=5/10; aperture=14/10; exposure-comp=0/10; astrotracer3-capable=no; astro-shift=no; astro-movement-failed=no; astro-time-too-long=no; astro-limit=0; gps-state=1; af-mode=2
+C815 /main/capturesettings/aperture
+C1213 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+C1226 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=5337 ret=-1
+C1238 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=5 ret=0
+C1428 [01:15:44:303 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+C3 current file on first collection after the three stream opens
+Cnow1 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4695 ret=-1
+Cnow2 [01:16:08:594 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+Cnow3 [01:16:10:488 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+Cnow4 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+Cnow5 [01:16:13:605 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+Cnow6 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=5031 ret=-1
+Cnow7 Pentax preview stage start-PC-LV returned 0x2001.
+Cnow8 Pentax preview stage get-frame returned 0x2001 (29857 bytes, 11 attempts, 349 ms).
+Cnow9 [stage2] K-1 II preview ret=0 elapsed_ms=1570 next_interval_s=2
+Cnow10 ----handle_sign_pipe
+Cnow11 on client close..........2
+Cnow12 Pentax preview stage get-frame returned 0x2001 (27638 bytes, 1 attempts, 2 ms).
+Cnow18 [01:16:18:693 INFO-]:print_widget[1783]:Current: RAW+JPEG
+Cnow23 [01:16:18:693 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info imageformat ret 0
+Cnow24 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+Cnow214 [01:16:19:248 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 29  info aperture ret 0
+Cnow217 Pentax preview stage get-frame returned 0x2001 (25934 bytes, 1 attempts, 2 ms).
+Cnow218 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=3 ret=0
+Cnow219 Pentax preview stage get-frame returned 0x2001 (25266 bytes, 1 attempts, 2 ms).
+Cnow220 ----handle_sign_pipe
+Cnow221 on client close..........1
+Cnow222 [01:16:21:284 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+Cnow223 [01:16:26:290 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+Cnow224 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+Cnow225 [01:16:31:248 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+Cnow226 [01:16:33:091 INFO-]:updateCameraViewFinder[3564]:----updateViewFinder
+Cnow227 [stage2] K-1 II: skipping unsupported viewfinder widget scan
+Cnow228 [stage2] read key=f-number generation=1 wait_ms=0 call_ms=4661 ret=-1
+Cnow229 Pentax preview stage get-frame returned 0x2001 (22260 bytes, 1 attempts, 1 ms).
+Cnow230 Pentax preview stage get-frame returned 0x2001 (24872 bytes, 1 attempts, 1 ms).
+Cnow231 Pentax preview stage get-frame returned 0x2001 (22741 bytes, 1 attempts, 1 ms).
+Cnow232 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=6 ret=0
+lists.txt
+2026-12-19T01:15:43Z TX 1&292&2&-100#
+2026-12-19T01:15:43Z RX 292@state:1;#
+PREVIEW state:1;
+FORMAT format:3;
+LIST shutter 56 18 5/10
+LIST iso 12 0 100
+LIST ev 31 15 0
+LIST wb 18 0 auto
+LIST aperture 22 0 f/1.4
+AFTER manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+opens.log
+2026-12-19T01:16:08Z TX 1&292&2&-100#
+2026-12-19T01:16:08Z RX 292@state:1;#
+open 1/2: bytes=    335 frames=  0 first=- NO FRAME (timeout)
+open 2/2: bytes=  58026 frames=  2 first=2.96s OK (timeout)
+2026-12-19T01:16:18Z TX 1&292&2&-100#
+2026-12-19T01:16:18Z RX 292@state:1;#
+open-decodes.txt
+open-1.bin 335 bytes 1 reads
+open-2.bin 58026 bytes 22 reads
+complete 2.9645 delta 2.9645 declared 29857 actual 29857 decode (720, 480) 4b26340c1a55
+complete 3.4143 delta 0.4498 declared 27638 actual 27638 decode (720, 480) 48763128fbeb
+lists-after-opens.txt
+2026-12-19T01:16:18Z TX 1&292&2&-100#
+2026-12-19T01:16:18Z RX 292@state:1;#
+PREVIEW state:1;
+FORMAT format:3;
+LIST shutter 56 18 5/10
+LIST iso 12 0 100
+LIST ev 31 15 0
+LIST wb 18 0 auto
+LIST aperture 22 0 f/1.4
+AFTER manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+flow.log
+2026-12-19T01:16:31Z TX 1&292&2&-100#
+2026-12-19T01:16:31Z RX 292@state:1;#
+open 1/1: bytes=  70502 frames=  3 first=5.50s OK (timeout)
+2026-12-19T01:16:41Z TX 1&292&2&-100#
+2026-12-19T01:16:41Z RX 292@state:1;#
+flow-decodes.txt
+open-1.bin 70502 bytes 29 reads
+complete 5.4980 delta 5.4980 declared 22260 actual 22260 decode (720, 480) f969fa611a35
+complete 7.4970 delta 1.9990 declared 24872 actual 24872 decode (720, 480) 3da8146b002a
+complete 9.4930 delta 1.9960 declared 22741 actual 22741 decode (720, 480) 3dc3f2798734
+lists-after-flow.txt
+2026-12-19T01:16:41Z TX 1&292&2&-100#
+2026-12-19T01:16:41Z RX 292@state:1;#
+PREVIEW state:1;
+FORMAT format:3;
+LIST shutter 56 18 5/10
+LIST iso 12 0 100
+LIST ev 31 15 0
+LIST wb 18 0 auto
+LIST aperture 22 0 f/1.4
+AFTER manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+One controller with simultaneous queries
+2026-12-19T01:25:18Z TX 1&292&2&-100#
+2026-12-19T01:25:18Z RX 292@state:0;#
+2026-12-19T01:25:18Z TX 1&291&2&state:1;#
+2026-12-19T01:25:18Z RX 291@state:1;ret:0;#
+2026-12-19T01:25:19Z TX 1&292&2&-100#
+2026-12-19T01:25:19Z RX 292@state:1;#
+PREVIEW state:1;
+2026-12-19T01:25:19Z TX 1&282&4&-1#
+2026-12-19T01:25:21Z RX 282@format:3;#
+FORMAT format:3;
+LIST shutter 56 15 00-01
+LIST iso 12 6 6400
+LIST ev 31 15 0
+LIST wb 18 0 auto
+LIST aperture 22 0 f/1.4
+STREAM (108141, 4, 2.9472577290143818, 'timeout')
+2026-12-19T01:25:28Z TX 1&291&2&state:0;#
+2026-12-19T01:25:28Z RX 292@state:1;#
+2026-12-19T01:25:29Z RX 291@state:0;ret:0;#
+2026-12-19T01:25:29Z TX 1&292&2&-100#
+2026-12-19T01:25:29Z RX 292@state:0;#
+RESTORED 0 0
+complete 2.9473 delta 2.9473 declared 26677 actual 26677 decode (720, 480) e467a85005f1
+complete 4.9528 delta 2.0056 declared 26042 actual 26042 decode (720, 480) 39bd5fd3ebad
+complete 6.9623 delta 2.0094 declared 28115 actual 28115 decode (720, 480) 1e6e09d7fa89
+complete 9.0215 delta 2.0592 declared 26580 actual 26580 decode (720, 480) b1e0a968b8b3

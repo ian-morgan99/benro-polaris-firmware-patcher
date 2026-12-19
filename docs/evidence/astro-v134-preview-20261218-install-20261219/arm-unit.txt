@@ -1,0 +1,8 @@
+afd01e41cd0f60f446e359970689886c8d7023875365a96c4ba2d5fcab631fda  container/stage2_loader.c
+72443c1c3f14ea13f74e64b9742a4067bbcb7a9d8926ee533ae263a4a4f65dd8  container/test_stage2_native_admission.c
+c778251171e877fd78e347969a0d83221fb66210d371575955827c0ce6b6bbc7  check
+PASS: native gate kill-switch is default-on and state-safe when disabled
+PASS: K-1 II legacy viewfinder lookup isolated from real preview and controls
+PASS: Pentax K-1 Mark II (PTP mode) read isolation, refresh rotation and stream recheck
+PASS: Pentax K-3 Mark III (MTP mode) read isolation, refresh rotation and stream recheck
+ADMISSION_RC=0
