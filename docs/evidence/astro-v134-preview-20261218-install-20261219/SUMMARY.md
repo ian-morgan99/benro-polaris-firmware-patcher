@@ -4,6 +4,15 @@
 
 **First priority for the local agent** · Review [a1c0712](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/commit/a1c07120e874adf9231143052a376b3f60b8c301) for the next release. Every one of the 5,051 background `f-number` calls counted after restart failed. Median time was 4.544 seconds. This patch has passed logic tests only. The running v134 has the previous lookup. Five captures produced ten file notifications. The operator saw good results in Astro WebUI. Benro Connect on iPad is still unverified.
 
+## K-3 III field test · 19 December
+
+[Private prerelease](https://github.com/ian-morgan99/PrivateResearch/releases/tag/polaris-6.0.0.54.134-k3iii) · [installation guide](https://github.com/ian-morgan99/PrivateResearch/blob/27d2e94749af84767a594437dd5962d7c169832b/firmware-packets/6.0.0.54.134--astro-v134-preview-20261218/INSTALL.md) · [two USB trials](https://github.com/ian-morgan99/libgphoto2/blob/a326b967630e814d0d5997477720cd38803af0d8/docs/pentax/evidence/2026-12-19/k3iii-usb/SUMMARY.md) · [Benro Connect disconnect review](CLIENT-REVIEW.md).
+
+* No rebuild. PrivateResearch tag polaris-6.0.0.54.134-k3iii resolves to 27d2e94749af84767a594437dd5962d7c169832b. The firmware and kit match the registered v134. [Full package gate](tester-gate.txt) repeated at patcher checkout 3aa73b7 using the exact v134 payload, driver pin and required ARM emulation. All 37 passed. Nested Python had 1,344 passes and 12 skips. The later K-1 II source change remains outside this packet.
+* [Twenty release assets](tester-downloads.sha256) matched GitHub digests and the independent private Git fetch. Downloaded all twenty again from the published prerelease. The offline preparation script reproduced both installer directories, the four card roots and 727 kit files including ten FITS indexes. The extracted packet passed all six firmwareInfo entries. The complete archive audit passed 21 checks with zero unknown. The claimed release checks R1/R3/R4/R5 passed in the unpacked layout. R5 needs the unpacked bundle, R4 the standalone Astro ZIP. Keep the exact candidate directory name in both paths.
+* The SSH guide separates firmware and kit so a blank provisioned card gets indexes. The normal combined path uses --no-indexes. Pause and resume markers and error propagation were tested on a mock process. The team's earlier live installation used the combined path with indexes already provisioned. Neither new guide was executed against another tester's head. Local raw checks are under out/v134-tester. Duplicate scratch layouts were removed after comparison.
+* K-3 III USB FW 2.20 returned ten decodable images across two five-frame trials. The latest at 09:23 UTC took 4.497 s. Matching driver libraries loaded and readbacks were byte-identical within each trial. No additional still or focus drill. The K-3 III on Polaris and Benro Connect on iPad remain open.
+
 ## What to do next
 
 1. Preserve the workstation backups. New and old photos can share the name SP_0001. Keep release, session number and hash with each pair. Never use a log sequence number alone after a format.

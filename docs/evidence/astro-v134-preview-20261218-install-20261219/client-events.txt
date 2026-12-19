@@ -1,0 +1,74 @@
+v132 session 71
+M1066 [17:52:46:301 INFO-]:SP_GetProxyDeviceInfo[2921]:name[iPad] address[redacted]
+M1258 [17:52:49:475 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M1273 [17:52:56:502 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=8 peer-3] from [1] s_u32ClientNum[4]
+M1345 [17:52:57:764 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[8]:type:4;code:282;val:-1
+M1366 [17:52:58:538 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=7] s_u32ClientNum[3]
+M1368 [17:52:58:875 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[282],val[format:0;]
+M1370 [17:52:58:876 ERROR-]:SP_MsgFromCameraProc[1464]:camera format no include jpg
+M1371 [17:52:58:876 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:0;]
+M1373 17:52:59:919 code=265 index=1 choices=12
+M1389 [17:53:00:674 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M1391 17:53:00:957 code=268 index=15 choices=56
+M1400 17:53:02:004 code=275 index=21 choices=22
+M1408 17:53:02:875 code=267 index=15 choices=31
+M1415 17:53:02:878 code=266 index=0 choices=18
+M1423 [17:53:06:467 INFO-]:SocketServerTask[130]:SOCKET_ERROR(201) [id=8] s_u32ClientNum[2]
+M1626 [17:55:18:312 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+C1698 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1762 owner_tid=2375 depth=1 held_ms=776 stolen=0 t=17:52:58
+C1699 [17:52:58:875 INFO-]:getCameraImageFormat[1770]:----getImageFormat   unkown  type 0
+C1791 Pentax preview stage get-frame returned 0x2001 (27377 bytes, 1 attempts, 2 ms).
+C1792 Pentax preview stage get-frame returned 0x2001 (22215 bytes, 1 attempts, 1 ms).
+C1793 on client close..........2
+C1794 Pentax preview stage get-frame returned 0x2001 (22355 bytes, 1 attempts, 5 ms).
+C1795 ----handle_sign_pipe
+C1796 on client close..........1
+C1797 [17:53:12:998 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+
+v133 session 6
+M527 [14:37:56:321 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=9 peer-2] from [1] s_u32ClientNum[3]
+M577 [21:07:17:118 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:0;]
+M808 [21:07:32:666 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M2308 [21:11:14:412 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M2985 [21:11:33:450 INFO-]:SP_GetProxyDeviceInfo[2921]:name[iPad] address[redacted]
+M3181 [21:11:36:955 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=10 peer-3] from [1] s_u32ClientNum[4]
+M3269 [21:11:38:261 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[10]:type:4;code:282;val:-1
+M3275 [21:11:38:290 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M3302 [21:11:39:335 ERROR-]:SP_MsgFromCameraProc[1464]:camera format no include jpg
+M3303 [21:11:39:335 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:0;]
+M3305 21:11:40:370 code=265 index=0 choices=12
+M3312 21:11:41:412 code=265 index=0 choices=12
+M3326 21:11:42:391 code=268 index=18 choices=56
+M3335 21:11:42:498 code=275 index=0 choices=22
+M3343 21:11:42:502 code=267 index=15 choices=31
+M3350 21:11:42:504 code=266 index=0 choices=18
+M3352 21:11:42:612 code=268 index=18 choices=56
+M3361 21:11:42:722 code=275 index=0 choices=22
+M3369 21:11:42:726 code=267 index=15 choices=31
+M3376 21:11:42:729 code=266 index=0 choices=18
+M3380 [21:11:44:483 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M3381 [21:11:44:525 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[9]:type:1;code:265;val:-1
+M3386 [21:11:44:525 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[10]:type:1;code:265;val:-1
+M3402 21:11:45:561 code=265 index=0 choices=12
+M3409 21:11:46:599 code=268 index=18 choices=56
+M3425 21:11:47:638 code=275 index=0 choices=22
+M3433 21:11:48:203 code=267 index=15 choices=31
+M3440 21:11:48:205 code=266 index=0 choices=18
+M3442 21:11:48:212 code=265 index=0 choices=12
+M3449 21:11:48:216 code=268 index=18 choices=56
+M3458 21:11:48:326 code=275 index=0 choices=22
+M3466 21:11:48:330 code=267 index=15 choices=31
+M3473 21:11:48:333 code=266 index=0 choices=18
+M3474 [21:11:49:012 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=10] s_u32ClientNum[3]
+M3490 [21:11:53:312 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[282],val[format:3;]
+M3493 [21:11:56:456 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=11 peer-3] from [1] s_u32ClientNum[4]
+M4568 [21:18:34:301 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=9] s_u32ClientNum[3]
+C5707 [stage2] camera admission refused: site=100540 kind=2 owner_site=100540 last_owner_kind=2 generation=1 camera_present=1 budget=500 tid=1222 owner_tid=1408 depth=1 held_ms=1407 stolen=0 t=21:11:39
+C5708 [21:11:39:335 INFO-]:getCameraImageFormat[1770]:----getImageFormat   unkown  type 0
+C5959 Pentax preview stage get-frame returned 0x2001 (31196 bytes, 1 attempts, 5 ms).
+C6068 [21:11:45:560 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 0  ret 0
+C6074 [21:11:46:599 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 3  ret 0
+C6080 [21:11:47:637 INFO-]:getCameraConfig[724]:----getCameraConfig from local configType 7  ret 0
+C6154 Pentax preview stage get-frame returned 0x2001 (31106 bytes, 1 attempts, 2 ms).
+C6155 on client close..........4
+C6156 on client close..........3
