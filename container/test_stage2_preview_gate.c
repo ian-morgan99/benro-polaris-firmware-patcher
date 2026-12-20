@@ -156,6 +156,8 @@ static void reset_fixture(const char *model)
     g_pentax_preview_last_terminal      = 0;
     g_pentax_preview_last_fetch         = 0;
     g_k1ii_preview_prompt               = 0;
+    preview_reset_rate();
+    atomic_store(&preview_pressure, 0);
     g_pentax_session_was_open           = 0;
     g_pentax_preview_settle_until       = 0;
     g_pentax_preview_cooldown_logged_until = 0;
@@ -406,6 +408,36 @@ static void test_k1ii_cadence_follows_measured_call(void)
     CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "conservative interval suppresses immediate retry");
 }
 
+static void test_adaptive_preview(void)
+{
+    const char *models[] = {MODEL_K1II, MODEL_K3III};
+    for (int m = 0; m < 2; m++) {
+        reset_fixture(models[m]);
+        unsetenv("STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS");
+        for (int i = 1; i <= 8; ++i) {
+            g_pentax_preview_last_fetch = stage2_monotonic_ms() - 3000;
+            if (i == 1) g_pentax_preview_last_fetch = 0;
+            CHECK_EQ(grab(), GP_OK, "fast preview succeeds");
+            CHECK_EQ(preview_level, i < 6 ? i / 2 : 3, "bounded ramp");
+        }
+        CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "250 ms minimum");
+        g_pentax_preview_last_fetch = stage2_monotonic_ms() - 300;
+        CHECK_EQ(grab(), GP_OK, "fastest interval admitted");
+        atomic_store(&preview_pressure, 1);
+        g_pentax_preview_last_fetch = stage2_monotonic_ms() - 300;
+        CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "pressure restores 2 s gate");
+        CHECK_EQ(preview_level, 0, "no fast resume after pressure");
+        preview_sample(0, 124);
+        preview_sample(0, 124);
+        CHECK_EQ(preview_level, 1, "two prompt calls");
+        preview_sample(0, 125);
+        CHECK_EQ(preview_level, 0, "slow fetch resets ramp");
+        preview_sample(0, 1);
+        preview_sample(-110, 1);
+        CHECK_EQ(preview_quick, 0, "failed fetch breaks streak");
+    }
+}
+
 int main(void)
 {
     printf("[test_stage2_preview_gate] Issue #147 preview gate determinism\n");
@@ -420,6 +452,7 @@ int main(void)
     test_min_interval_gate_suppresses_burst();
     test_non_pentax_and_disabled_gate_pass_through();
     test_k1ii_cadence_follows_measured_call();
+    test_adaptive_preview();
 
     if (g_failures) {
         fprintf(stderr, "[test_stage2_preview_gate] %d/%d CHECKS FAILED\n",

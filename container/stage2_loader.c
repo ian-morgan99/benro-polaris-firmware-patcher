@@ -444,6 +444,9 @@ static int native_set_camera_config(int key, char *value)
 }
 #endif
 
+/* Network workers and queued controls can only request a slower cadence.
+ * Only the camera owner changes the actual interval. */
+static atomic_uint preview_pressure;
 #ifdef STAGE2_PREVIEW_REFRESH_RETURN
 /* These entry stubs replay only the three verified ARM stack instructions
  * displaced by stage2_patch.py. All vendor work still runs in pgphoto. */
@@ -453,6 +456,7 @@ extern int stock_check_client_status(void *);
 
 static _Atomic uintptr_t paced_camera;
 static atomic_uint last_preview_poll;
+static atomic_uint iso_retry_generation;
 static atomic_uint stream_recheck;
 /* dealCameraConfig at fd5d0, fd85c, fd878 and fd8dc. This is a private
  * copy of pgphoto's reply, never the driver's widget or the shared buffer. */
@@ -590,27 +594,68 @@ static int compare_shutter(const char *current, const char *old)
     return strcmp(current, old);
 }
 
+/* Return PCs of the four verified send_stream calls in CALL_REDIRECTS.
+ * Each worker starts with the HTTP response, even on fd reuse. Count
+ * completed multipart writes, never infer what the client decoded. */
+struct stream_stats {
+    unsigned opened, last, frames, short_writes, slow, payload;
+};
+static _Thread_local struct stream_stats stream;
+
+static void stream_progress(uintptr_t pc, int fd, size_t size, unsigned start,
+                            unsigned end, int partial)
+{
+    if (pc == 0x105858)
+        stream = (struct stream_stats){.opened = start};
+    if (partial)
+        ++stream.short_writes;
+    unsigned elapsed = end - start;
+    if (elapsed >= 250) {
+        atomic_store(&preview_pressure, 1);
+        ++stream.slow;
+    }
+    if (pc == 0x105b04)
+        stream.payload = size;
+    if (pc == 0x105b6c && stream.payload) {
+        unsigned gap = end - (stream.frames ? stream.last : stream.opened);
+        ++stream.frames;
+        if (stream.frames == 1 || stream.frames % 30 == 0)
+            fprintf(stderr, "[stage2] stream fd=%d frames=%u bytes=%u gap_ms=%u age_ms=%u short=%u slow=%u\n",
+                    fd, stream.frames, stream.payload, gap, end - stream.opened,
+                    stream.short_writes, stream.slow);
+        stream.last = end;
+        stream.payload = 0;
+    }
+}
+
 /* Each client owns its buffer. Stock send_stream tests only for <0
  * after each write, so a short payload otherwise eats the next boundary.
  * No waiting for EAGAIN, no retries on a closed peer, no SIGPIPE. */
 static ssize_t stream_write(int fd, const void *data, size_t size)
 {
+    uintptr_t pc = (uintptr_t)__builtin_return_address(0);
+    unsigned start = stage2_camera_now_ms();
     size_t done = 0;
     unsigned interrupted = 0;
+    int partial = 0;
     while (done < size) {
         ssize_t n = send(fd, (const char *)data + done, size - done, MSG_NOSIGNAL);
         if (n < 0 && errno == EINTR && interrupted++ < 4)
             continue;
         if (n <= 0) {
             int error = n < 0 ? errno : EPIPE;
-            fprintf(stderr, "[stage2] stream fd=%d sent=%zu/%zu errno=%d\n", fd, done, size, error);
+            atomic_store(&preview_pressure, 1);
+            fprintf(stderr, "[stage2] stream fd=%d sent=%zu/%zu errno=%d site=%lx frames=%u write_ms=%u\n",
+                    fd, done, size, error, (unsigned long)pc, pc == 0x105858 ? 0 : stream.frames,
+                    stage2_camera_now_ms() - start);
             errno = error;
             return -1;
         }
         done += n;
-        if (done == (size_t)n && done < size)
-            fprintf(stderr, "[stage2] short stream write fd=%d sent=%zu/%zu\n", fd, done, size);
+        if (done < size)
+            partial = 1;
     }
+    stream_progress(pc, fd, size, start, stage2_camera_now_ms(), partial);
     return (ssize_t)done;
 }
 
@@ -702,9 +747,12 @@ static int handle_camera_command(uintptr_t caller, int command, char *name, void
     int format = read && name && !strcmp(name, "imageformat");
     unsigned start = stage2_camera_now_ms();
     if (native_claim_from(STAGE2_CONFIG_WAIT_RETURN, config_wait_polls(read, name)) < 0) {
+        atomic_store(&preview_pressure, 1);
+        if (read && name && !strcmp(name, "iso"))
+            atomic_store(&iso_retry_generation, generation);
         if (read)
-            fprintf(stderr, "[stage2] read refused key=%s generation=%u\n",
-                    name ? name : "?", generation);
+            fprintf(stderr, "[stage2] read refused key=%s generation=%u fresh=0 wait_ms=%u\n",
+                    name ? name : "?", generation, stage2_camera_now_ms() - start);
         return -2110; /* Same as the stock handler's failed wait. */
     }
     unsigned admitted = stage2_camera_now_ms();
@@ -727,8 +775,15 @@ static int handle_camera_command(uintptr_t caller, int command, char *name, void
             }
         }
     }
+    if (read && name && !strcmp(name, "iso") && !ret && out && *out) {
+        unsigned pending = generation;
+        if (atomic_compare_exchange_strong(&iso_retry_generation, &pending, 0))
+            fprintf(stderr, "[stage2] read recovered key=iso generation=%u fresh=1\n", generation);
+    }
     native_set_camera_status(0);
     unsigned elapsed = stage2_camera_now_ms() - admitted;
+    if (admitted - start >= 500 || elapsed >= 500)
+        atomic_store(&preview_pressure, 1);
     if (read && (format || elapsed >= 500 || admitted - start >= 500 ||
                  (name && !strcmp(name, "shutterspeed") && ret)))
         fprintf(stderr, "[stage2] read key=%s generation=%u wait_ms=%u call_ms=%u ret=%d\n",
@@ -748,7 +803,7 @@ static int native_camera_command(int command, char *name, void **out)
  * Never suppress an explicit list read, a write, or the separate format poll. */
 struct refresh_cursor {
     unsigned generation, next, last;
-    int pacing;
+    int pacing, priority_used;
 };
 static _Thread_local struct refresh_cursor refresh;
 
@@ -782,12 +837,18 @@ static int read_camera_info(uintptr_t caller, int key, void **out, int update)
     if (!refresh.pacing)
         return stock_getCameraConfigInfoAndUpdate(key, out, update);
     static const int keys[] = {0, 1, 3, 2, 8};
-    if (now - refresh.last < 2000 || keys[refresh.next] != (key == 7 ? 8 : key) ||
+    /* Spend the next available slot on a refused ISO read, at most
+     * every other slot. Resume rotation even if ISO keeps failing. */
+    int priority = key == 0 && refresh.next && !refresh.priority_used &&
+        generation && atomic_load(&iso_retry_generation) == generation;
+    if (now - refresh.last < 2000 || (!priority && keys[refresh.next] != (key == 7 ? 8 : key)) ||
         atomic_load(&native_gate.waiting_controls) || atomic_load(&native_gate.owner_tid))
         return -2110;
     int ret = stock_getCameraConfigInfoAndUpdate(key, out, update);
     refresh.last = stage2_camera_now_ms();
-    refresh.next = (refresh.next + 1) % (sizeof(keys) / sizeof(keys[0]));
+    refresh.priority_used = priority;
+    if (!priority)
+        refresh.next = (refresh.next + 1) % (sizeof(keys) / sizeof(keys[0]));
     return ret;
 }
 
@@ -1167,6 +1228,24 @@ static long long g_pentax_preview_last_fetch = 0;
  * interval. The slower K-1 II retry cadence still applies after a failure or
  * slow fetch. The v114 camera log measured two 31 KB frames at 4 ms each. */
 static int g_k1ii_preview_prompt;
+static unsigned preview_level, preview_quick;
+
+static void preview_reset_rate(void)
+{
+    preview_level = preview_quick = 0;
+}
+
+/* Reserve at least half the fastest interval for controls and delivery.
+ * Require two consecutive quick calls at each step, including after idle. */
+static void preview_sample(int ret, long long elapsed)
+{
+    if (ret || elapsed < 0 || elapsed >= 125) {
+        preview_reset_rate();
+    } else if (preview_level < 3 && ++preview_quick == 2) {
+        ++preview_level;
+        preview_quick = 0;
+    }
+}
 
 /* Issue #121: bounded per-session preview-settle window. When the camera is
  * already powered ON at app launch, the PTP session is in "SessionAlreadyOpened"
@@ -1318,54 +1397,46 @@ static int stage2_shim_gp_camera_capture_preview(void *camera, void *file,
         g_pentax_preview_settle_until = 0;
     }
 
-    /* On-demand gate: at most one real frame fetch per N seconds.  Calls inside
-     * the window return GP_ERROR_CAMERA_BUSY (non-terminal; the app renders it
-     * as "camera busy"/pending and retries later) instead of generating PTP
-     * traffic, so preview panes are captured only when specifically needed --
-     * not on every internal tick/poll.  STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS=0
-     * disables the gate (legacy behavior).
-     *
-     * End-to-end frame intervals include this gate and network delivery.
-     * Use the duration of the actual camera call to select the K-1 II cadence.
-     * A slow or unsuccessful call restores the conservative interval. */
+    /* Explicit intervals, including zero, retain their original meaning. */
 #ifdef STAGE2_PREVIEW_REFRESH_RETURN
     if ((uintptr_t)camera == atomic_load(&paced_camera))
         atomic_store(&last_preview_poll, stage2_camera_now_ms());
 #endif
-    int automatic_k1ii = 0;
     long long fetch_started = stage2_monotonic_ms();
-    {
-        const char *mins = getenv("STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS");
-        int min_interval_s;
-        if (mins && atoi(mins) >= 0)
-            min_interval_s = atoi(mins);
-        else if (stage2_preview_model(camera) == 1) {
-            automatic_k1ii = 1;
-            min_interval_s = g_k1ii_preview_prompt
-                ? STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT
-                : STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_K1II_SECS;
-        } else
-            min_interval_s = STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT;
-        if ((min_interval_s > 0) && g_pentax_preview_last_fetch &&
-            (fetch_started - g_pentax_preview_last_fetch < 1000LL * min_interval_s)) {
-            return STAGE2_GP_ERROR_CAMERA_BUSY;
-        }
-        g_pentax_preview_last_fetch = fetch_started;
+    const char *mins = getenv("STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS");
+    int fixed = mins && atoi(mins) >= 0;
+    int model = fixed ? 0 : stage2_preview_model(camera);
+    long long normal = 1000LL * STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT;
+    long long conservative = 1000LL * STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_K1II_SECS;
+    long long interval = fixed ? 1000LL * atoi(mins) : normal;
+    if (model) {
+        if (atomic_exchange(&preview_pressure, 0) ||
+            fetch_started - g_pentax_preview_last_fetch > 10000)
+            preview_reset_rate();
+        interval = model == 1 && !g_k1ii_preview_prompt ? conservative : normal >> preview_level;
     }
+    if (interval && g_pentax_preview_last_fetch &&
+        fetch_started - g_pentax_preview_last_fetch < interval)
+        return STAGE2_GP_ERROR_CAMERA_BUSY;
+    g_pentax_preview_last_fetch = fetch_started;
 
     int ret = g_real_gp_camera_capture_preview(camera, file, context);
-    if (automatic_k1ii) {
+    if (model) {
         long long completed = stage2_monotonic_ms();
-        int prompt = ret == 0 && fetch_started > 0 &&
-            completed >= fetch_started &&
-            completed - fetch_started < 1000LL * STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT;
-        if (prompt != g_k1ii_preview_prompt)
-            fprintf(stderr, "[stage2] K-1 II preview ret=%d elapsed_ms=%lld next_interval_s=%d\n",
-                    ret, completed - fetch_started, prompt ? STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS_DEFAULT :
-                    STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_K1II_SECS);
-        g_k1ii_preview_prompt = prompt;
-        if (!prompt && completed > fetch_started)
-            g_pentax_preview_last_fetch = completed;
+        long long elapsed = fetch_started > 0 ? completed - fetch_started : -1;
+        preview_sample(ret, elapsed);
+        long long next = normal >> preview_level;
+        if (model == 1) {
+            g_k1ii_preview_prompt = !ret && elapsed >= 0 && elapsed < normal;
+            if (!g_k1ii_preview_prompt) {
+                next = conservative;
+                if (completed > fetch_started)
+                    g_pentax_preview_last_fetch = completed;
+            }
+        }
+        if (next != interval)
+            fprintf(stderr, "[stage2] preview model=%d ret=%d elapsed_ms=%lld next_interval_ms=%lld\n",
+                    model, ret, elapsed, next);
     }
     if (ret != 0) {
         /* Issue #127: classify the result BEFORE applying policy.  Collapsing
@@ -1682,6 +1753,8 @@ static int stage2_shim_gp_camera_init(void *camera, void *context)
     g_pentax_preview_last_terminal = 0;
     g_pentax_preview_last_fetch = 0;
     g_k1ii_preview_prompt = 0;
+    preview_reset_rate();
+    atomic_store(&preview_pressure, 0);
     g_pentax_session_was_open = 0;
     g_pentax_preview_settle_until = 0;
     g_pentax_preview_cooldown_logged_until = 0;

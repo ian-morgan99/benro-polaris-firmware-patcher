@@ -211,11 +211,23 @@ static void test_stream(void)
 {
     int faults[] = {0,EINTR,EAGAIN,EPIPE,1};
     for (unsigned i=0; i<sizeof(faults)/sizeof(faults[0]); i++) {
+        atomic_store(&preview_pressure, 0);
         fault = faults[i];
         sent = 0;
         assert(stream_write(17,"ABCDEFGH",8) == (i < 2 ? 8 : -1));
         assert(sent == (i < 2 ? 8 : 3));
+        assert(atomic_load(&preview_pressure) == (i >= 2));
     }
+    atomic_store(&preview_pressure, 0);
+    stream_progress(0x105858, 17, 100, 1, 10, 0);
+    stream_progress(0x105ae0, 17, 20, 10, 11, 0);
+    stream_progress(0x105b04, 17, 8192, 11, 261, 1);
+    assert(!stream.frames && stream.short_writes == 1 && stream.slow == 1);
+    assert(atomic_load(&preview_pressure));
+    stream_progress(0x105b6c, 17, 24, 261, 262, 0);
+    assert(stream.frames == 1 && stream.last == 262);
+    stream_progress(0x105858, 17, 100, 301, 310, 0);
+    assert(!stream.frames && !stream.short_writes && !stream.slow);
     puts("PASS: partial MJPEG sends, interruption, zero, closed and stalled peer");
 }
 
@@ -349,6 +361,23 @@ static void test_preview_controls(const char *body, int targeted)
         assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 0) == -2110);
         now_ms += 2000;
     }
+    unsigned gen = atomic_load(&native_gate.generation);
+    atomic_store(&iso_retry_generation, gen);
+    assert(refresh.next == 1);
+    atomic_store(&last_preview_poll, now_ms);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 0, NULL, 0) == 0);
+    assert(refresh.next == 1);
+    now_ms += 2000;
+    atomic_store(&last_preview_poll, now_ms);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 0, NULL, 0) == -2110);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 1, NULL, 0) == 1);
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN, 29, "iso", &reply));
+    assert(!atomic_load(&iso_retry_generation));
+    atomic_store(&iso_retry_generation, gen - 1);
+    now_ms += 2000;
+    atomic_store(&last_preview_poll, now_ms);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 0, NULL, 0) == -2110);
+    assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 3, NULL, 0) == 3);
     now_ms += 4000;
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 3, NULL, 0) == -2110);
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 0, NULL, 0) == 0);
