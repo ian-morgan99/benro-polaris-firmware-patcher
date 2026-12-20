@@ -38,7 +38,7 @@ The current convention is
 one number, two renderings.
 
 ```text
-last_display_fwver=6.0.0.54.135
+last_display_fwver=6.0.0.54.136
 ```
 
 `.108` was claimed and published 2026-11-13 by the Astro candidate flow by hand.
@@ -67,6 +67,7 @@ entry, only add one when a candidate is claimed.
 
 ```text
 consumed_display_fwver=6.0.0.54.108
+consumed_display_fwver=6.0.0.54.136
 consumed_display_fwver=6.0.0.54.135
 consumed_display_fwver=6.0.0.54.134
 consumed_display_fwver=6.0.0.54.133
@@ -194,6 +195,7 @@ version_commit_binding=6.0.0.54.132|libgphoto2=825d999b67aeb27c33284421a630a9eaa
 version_commit_binding=6.0.0.54.133|libgphoto2=825d999b67aeb27c33284421a630a9eaacfbf046|patcher=0149d83964168d62bfdb7edc94da091f6ac152e8
 version_commit_binding=6.0.0.54.134|libgphoto2=825d999b67aeb27c33284421a630a9eaacfbf046|patcher=e8a8b238a5d61822c9ca90e7d399113c75f21bf2
 version_commit_binding=6.0.0.54.135|libgphoto2=825d999b67aeb27c33284421a630a9eaacfbf046|patcher=8d640a7743d7bbd9286f3fe88a5b074622ae7dfa
+version_commit_binding=6.0.0.54.136|libgphoto2=825d999b67aeb27c33284421a630a9eaacfbf046|patcher=5b23e3079223ea86b43fbc2fb31e20c23889e80e
 ```
 
 ## Version-to-commit binding (one version, one set of commits)
