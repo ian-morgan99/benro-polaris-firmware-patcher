@@ -447,6 +447,7 @@ PY_TESTS=(
     tests/test_assert_orphan_wrote.py
     tests/test_autojoin_boot_loop_self_heal.py
     tests/test_capture_outcomes.py
+    tests/test_bulb_timeline.py
     tests/test_control_liveness.py
     tests/test_qualification_verdict.py
     tests/test_verify_installed_build.py
