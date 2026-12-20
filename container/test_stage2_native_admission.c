@@ -15,6 +15,8 @@ static int fake_config(int, char *, int);
 #define STAGE2_PREVIEW_REFRESH_RETURN 0x1d490u
 #define STAGE2_CONFIG_READ_RETURN 0x1e3f8u
 #define STAGE2_STREAM_CHECK_RETURN 0x1076d0u
+static float sentinel_duration(const char *text) { (void)text; return -99.0f; }
+#define STAGE2_STOCK_SHUTTER_SECONDS sentinel_duration
 #define STAGE2_CONFIG_BYTES 2260u
 #define STAGE2_NO_CONSTRUCTOR 1
 #include "stage2_loader.c"
@@ -277,6 +279,13 @@ static void test_preview_controls(const char *body, int targeted)
     setenv("STAGE2_PENTAX_KEEP_LV", "0", 1);
     assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == 0);
     assert(paced_session() == targeted);
+    assert(shutter_seconds("00:02") == (targeted ? 2 : -99));
+    assert(shutter_seconds("00-20") == (targeted ? 20 : -99));
+    assert(shutter_seconds("10-00") == (targeted ? 600 : -99));
+    assert(shutter_seconds("01:05") == (targeted ? 65 : -99));
+    const char *stock[] = {"", "00:", "00:1", "00:60", "01:02x", "Bulb", "1/3200", "25/10"};
+    for (unsigned i = 0; i < sizeof(stock)/sizeof(stock[0]); ++i)
+        assert(shutter_seconds(stock[i]) == -99);
     if (targeted) test_shutter();
     /* The K-1 II exposes aperture, while the stock periodic table uses
      * key 8 (f-number). Only its background, read-only lookup may change. */
@@ -285,7 +294,8 @@ static void test_preview_controls(const char *body, int targeted)
     atomic_store(&native_gate.owner_site, STAGE2_PREVIEW_WAIT_RETURN);
     assert(config_wait_polls(1, "shutterspeed") == (aperture_key == 7 ? 1000 : 500));
     assert(config_wait_polls(0, "shutterspeed") == 500);
-    assert(config_wait_polls(1, "iso") == 500);
+    assert(config_wait_polls(1, "iso") == (aperture_key == 7 ? 1000 : 500));
+    assert(config_wait_polls(0, "iso") == 500);
     assert(config_wait_polls(1, NULL) == 500);
     assert(config_wait_polls(1, "imageformat") == 2500);
     uintptr_t saved = atomic_exchange(&k1ii_preview_camera, camera_word + 1);

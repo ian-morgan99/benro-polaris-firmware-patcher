@@ -205,11 +205,13 @@ PASSTHROUGH = (
 
 # On the exact audited base only. gp_camera_get_single_config is already
 # replaced at entry (2a600), with no external entries into the displaced body.
-# Use its next 24 unreachable bytes for two ordinary 12-byte loader veneers.
+# Use its next 36 unreachable bytes for three ordinary 12-byte loader veneers.
 # A BL retains the stock return address and leaves every other caller intact.
 CALL_REDIRECTS = (
     ("stream_write", 0x2a60c, (0xe50b0078, 0xe50b107c, 0xe50b2080),
      0x15440, (0x105854, 0x105adc, 0x105b00, 0x105b68)),
+    ("shutter_seconds", 0x2a624, (0x1a00000e, 0xe59f3d4c, 0xe08f3003),
+     0x1a3c8, (0x1e0cc,)),
     ("compare_shutter", 0x2a618, (0xe50b3084, 0xe51b3078, 0xe3530000),
      0x154d0, (0x1d5e8,)),
 )
@@ -224,7 +226,7 @@ def arm_call(site, target):
 
 def checked_redirects(elf, functions, ranges):
     base, size = functions["gp_camera_get_single_config"]
-    if base != 0x2a600 or size < 36 or "gp_camera_get_single_config" not in BOUNDARY:
+    if base != 0x2a600 or size < 48 or "gp_camera_get_single_config" not in BOUNDARY:
         die("missing displaced config body")
     changes = []
     for name, veneer, original, target, sites in CALL_REDIRECTS:
@@ -257,6 +259,7 @@ def verify_native_calls(elf, functions):
 
 def emit_native_calls(f):
     f.write("#define STAGE2_PREVIEW_REFRESH_RETURN 0x1d490u\n")
+    f.write("#define STAGE2_STOCK_SHUTTER_SECONDS 0x1a3c8u\n")
     f.write("#define STAGE2_CONFIG_READ_RETURN 0x1e3f8u\n")
     f.write("#define STAGE2_STREAM_CHECK_RETURN 0x1076d0u\n")
     f.write("#define STAGE2_CONFIG_BYTES 2260u\n")

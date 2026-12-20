@@ -475,6 +475,23 @@ static int paced_session(void)
                                                __ATOMIC_ACQUIRE) && native_gate_enabled();
 }
 
+/* Only updateCaptureInfo's call to myAtol. The native ABI returns a
+ * soft-float value in r0. Keep the descriptor, menu indices and every
+ * other caller untouched, including the stock parser for ratios. */
+#ifdef STAGE2_STOCK_SHUTTER_SECONDS
+static float shutter_seconds(const char *text)
+{
+    if (paced_session() && strspn(text, "0123456789") == 2 &&
+        (text[2] == ':' || text[2] == '-') &&
+        text[3] >= '0' && text[3] <= '5' &&
+        text[4] >= '0' && text[4] <= '9' && !text[5]) {
+        unsigned minutes = (text[0] - '0') * 10 + text[1] - '0';
+        return (float)(minutes * 60 + (text[3] - '0') * 10 + (text[4] - '0'));
+    }
+    return ((float (*)(const char *))STAGE2_STOCK_SHUTTER_SECONDS)(text);
+}
+#endif
+
 struct shutter_mode {
     unsigned dial, step, seconds;
     int timer, changeable;
@@ -660,7 +677,9 @@ static int config_wait_polls(int read, const char *name)
     if (read && name) {
         if (!strcmp(name, "imageformat"))
             return 2500;
-        if (!strcmp(name, "shutterspeed") &&
+        /* v135 C5:5452-5456: ISO falls back to a local value after a
+         * one-second preview collision. Apply the same bound as Tv. */
+        if ((!strcmp(name, "shutterspeed") || !strcmp(name, "iso")) &&
             atomic_load(&native_gate.owner_site) == STAGE2_PREVIEW_WAIT_RETURN) {
             uintptr_t k1 = atomic_load(&k1ii_preview_camera);
             if (k1 && k1 == atomic_load(&paced_camera))
@@ -3195,6 +3214,9 @@ static void stage2_ondisk_init(void)
         else if (!strcmp(name, "check_client_status")) native = native_client_status;
         else if (!strcmp(name, "stream_write")) native = stream_write;
         else if (!strcmp(name, "compare_shutter")) native = compare_shutter;
+#ifdef STAGE2_STOCK_SHUTTER_SECONDS
+        else if (!strcmp(name, "shutter_seconds")) native = shutter_seconds;
+#endif
 #endif
         if (native) {
             slot_store(STAGE2_SLOTS[i].slot, native);
