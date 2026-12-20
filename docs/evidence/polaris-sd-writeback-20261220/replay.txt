@@ -1,0 +1,54 @@
+firmware/FwPkt.zip d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580
+background (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty'] normal
+sync-writeback (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty', 'flush'] normal
+close (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty', 'flush'] normal
+background (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 ['read'] normal
+sync-writeback (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 ['read'] normal
+close (10259, 15026) requested (10259, 621951) buffer (10259, 621951) rc 0 ['read', 'dirty', 'flush'] normal
+background (10259, 16384) requested (10641, 611177) buffer (10259, 16384) rc 0 ['read'] normal
+sync-writeback (10259, 16384) requested (10641, 611177) buffer (10259, 16384) rc 0 ['read'] normal
+close (10259, 16384) requested (10641, 611177) buffer (10641, 611177) rc 0 ['read', 'dirty', 'flush'] normal
+background (24595, 621951) requested (27627, 773190) buffer (24595, 621951) rc 0 ['read'] normal
+sync-writeback (24595, 621951) requested (27627, 773190) buffer (24595, 621951) rc 0 ['read'] normal
+close (24595, 621951) requested (27627, 773190) buffer (27627, 773190) rc 0 ['read', 'dirty', 'flush'] normal
+background (65536, 1024) requested (65537, 2048) buffer (65536, 1024) rc 0 ['read'] normal
+sync-writeback (65536, 1024) requested (65537, 2048) buffer (65536, 1024) rc 0 ['read'] normal
+close (65536, 1024) requested (65537, 2048) buffer (65537, 2048) rc 0 ['read', 'dirty', 'flush'] normal
+detached-close (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 [] normal
+close (10259, 16384) requested (10641, 611177) buffer (10641, 611177) rc 0 ['read', 'dirty', 'flush'] injected-EIO
+out/astro-v135-aperture-20261219/FwPkt.zip d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580
+background (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty'] normal
+sync-writeback (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty', 'flush'] normal
+close (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty', 'flush'] normal
+background (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 ['read'] normal
+sync-writeback (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 ['read'] normal
+close (10259, 15026) requested (10259, 621951) buffer (10259, 621951) rc 0 ['read', 'dirty', 'flush'] normal
+background (10259, 16384) requested (10641, 611177) buffer (10259, 16384) rc 0 ['read'] normal
+sync-writeback (10259, 16384) requested (10641, 611177) buffer (10259, 16384) rc 0 ['read'] normal
+close (10259, 16384) requested (10641, 611177) buffer (10641, 611177) rc 0 ['read', 'dirty', 'flush'] normal
+background (24595, 621951) requested (27627, 773190) buffer (24595, 621951) rc 0 ['read'] normal
+sync-writeback (24595, 621951) requested (27627, 773190) buffer (24595, 621951) rc 0 ['read'] normal
+close (24595, 621951) requested (27627, 773190) buffer (27627, 773190) rc 0 ['read', 'dirty', 'flush'] normal
+background (65536, 1024) requested (65537, 2048) buffer (65536, 1024) rc 0 ['read'] normal
+sync-writeback (65536, 1024) requested (65537, 2048) buffer (65536, 1024) rc 0 ['read'] normal
+close (65536, 1024) requested (65537, 2048) buffer (65537, 2048) rc 0 ['read', 'dirty', 'flush'] normal
+detached-close (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 [] normal
+close (10259, 16384) requested (10641, 611177) buffer (10641, 611177) rc 0 ['read', 'dirty', 'flush'] injected-EIO
+out/astro-v136-shutter-20261220/FwPkt.zip d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580
+background (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty'] normal
+sync-writeback (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty', 'flush'] normal
+close (0, 0) requested (10259, 15026) buffer (10259, 15026) rc 0 ['read', 'dirty', 'flush'] normal
+background (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 ['read'] normal
+sync-writeback (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 ['read'] normal
+close (10259, 15026) requested (10259, 621951) buffer (10259, 621951) rc 0 ['read', 'dirty', 'flush'] normal
+background (10259, 16384) requested (10641, 611177) buffer (10259, 16384) rc 0 ['read'] normal
+sync-writeback (10259, 16384) requested (10641, 611177) buffer (10259, 16384) rc 0 ['read'] normal
+close (10259, 16384) requested (10641, 611177) buffer (10641, 611177) rc 0 ['read', 'dirty', 'flush'] normal
+background (24595, 621951) requested (27627, 773190) buffer (24595, 621951) rc 0 ['read'] normal
+sync-writeback (24595, 621951) requested (27627, 773190) buffer (24595, 621951) rc 0 ['read'] normal
+close (24595, 621951) requested (27627, 773190) buffer (27627, 773190) rc 0 ['read', 'dirty', 'flush'] normal
+background (65536, 1024) requested (65537, 2048) buffer (65536, 1024) rc 0 ['read'] normal
+sync-writeback (65536, 1024) requested (65537, 2048) buffer (65536, 1024) rc 0 ['read'] normal
+close (65536, 1024) requested (65537, 2048) buffer (65537, 2048) rc 0 ['read', 'dirty', 'flush'] normal
+detached-close (10259, 15026) requested (10259, 621951) buffer (10259, 15026) rc 0 [] normal
+close (10259, 16384) requested (10641, 611177) buffer (10641, 611177) rc 0 ['read', 'dirty', 'flush'] injected-EIO
