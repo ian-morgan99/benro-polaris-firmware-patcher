@@ -110,6 +110,113 @@ static int calls, refusals, window_waits, reset_in_wait, read_error;
 static unsigned char shared[STAGE2_CONFIG_BYTES];
 static int expected_depth;
 
+/* Actual GP symbols resolved by the loader through the test executable. */
+static const char *conditions;
+static int released, writes;
+static struct shutter_reply source;
+int gp_camera_get_single_config(void *camera, const char *key, void **widget, void *context)
+{
+    assert((uintptr_t)camera == camera_word && !context && busy_word);
+    assert(!strcmp(key, "pentaxconditions"));
+    *widget = &conditions;
+    return 0;
+}
+int gp_widget_get_value(void *widget, void *value)
+{
+    assert(widget == &conditions);
+    *(const char **)value = conditions;
+    return 0;
+}
+int gp_widget_free(void *widget)
+{
+    assert(widget == &conditions);
+    released++;
+    return 0;
+}
+
+static void test_shutter(void)
+{
+    void *out = NULL;
+    const char *manual = "state=3; exposure-mode-raw=8; exposure-step=1; task-changing=no; "
+        "Tv-changeable=yes; bulb-timer=no; bulb-seconds=1/3200;";
+    const char *bulb = "state=3; exposure-mode-raw=9; exposure-step=1; task-changing=no; "
+        "Tv-changeable=no; bulb-timer=yes; bulb-seconds=20/1;";
+    source = (struct shutter_reply){0,"shutterspeed","2","1/3200","00-20,1/4,1/3200,00-00,",5,{0}};
+    expected_depth = 1;
+    g_stage2_core = dlopen(NULL, RTLD_LAZY);
+    assert(g_stage2_core);
+    writes = 0;
+    conditions = manual;
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
+    struct shutter_reply *r = out;
+    assert(!r->readonly && !strcmp(r->choices,"00-20,1/4,1/3200,") && !strcmp(r->index,"2"));
+    assert(compare_shutter(r->value, r->value));
+    assert(!compare_shutter(r->value, r->value));
+    assert(!handle_camera_command(0x100738,31,"shutterspeed=2",NULL));
+    assert(handle_camera_command(0x100738,31,"shutterspeed=3",NULL) == -6);
+    strcpy(source.choices, "00-20,1/4,1/3200,1/8000,");
+    assert(handle_camera_command(0x100738,31,"shutterspeed=2",NULL) == -6);
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
+    assert(compare_shutter(r->value, r->value)); /* same label, changed descriptor */
+    conditions = bulb;
+    assert(handle_camera_command(0x100738,31,"shutterspeed=1",NULL) == -6);
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
+    assert(r->readonly && !strcmp(r->choices,"00-20,") && !strcmp(r->index,"0"));
+    assert(compare_shutter(r->value, "00-20"));
+    assert(handle_camera_command(0x100738,31,"shutterspeed=0",NULL) == -6);
+    assert(writes == 1 && released >= 8);
+    conditions = "state=3; exposure-mode-raw=12; exposure-step=1; task-changing=no; "
+        "Tv-changeable=no; bulb-timer=no; bulb-seconds=0/0;";
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
+    assert(r->readonly && !strcmp(r->choices,"Bulb,"));
+    conditions = "state=3; exposure-mode-raw=9; exposure-step=1; task-changing=no; "
+        "Tv-changeable=yes; bulb-timer=yes; bulb-seconds=600/1;";
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
+    assert(r->readonly && !strcmp(r->choices,"10-00,"));
+    strcpy(source.choices, "00-20,05-00,10-00,");
+    assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
+    assert(!r->readonly && !strcmp(r->index,"2") && !strcmp(r->choices,source.choices));
+    assert(!handle_camera_command(0x100738,31,"shutterspeed=2",NULL));
+    conditions = "truncated";
+    assert(handle_camera_command(0x100738,31,"shutterspeed=1",NULL) == -110);
+    assert(handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out) == -110);
+    assert(writes == 2 && !busy_word);
+    dlclose(g_stage2_core);
+    g_stage2_core = NULL;
+    conditions = NULL;
+    puts("PASS: shutter mode, locked timer, sparse timer, changed list, stale writes");
+}
+
+static int sent, fault;
+ssize_t send(int fd, const void *data, size_t size, int flags)
+{
+    assert(fd == 17 && flags == MSG_NOSIGNAL);
+    assert(size == 8u - sent && !memcmp(data, "ABCDEFGH"+sent, size));
+    if (sent == 3 && fault) {
+        if (fault == 1)
+            return 0;
+        errno = fault;
+        if (fault == EINTR)
+            fault = 0;
+        return -1;
+    }
+    int n = size > 3 ? 3 : (int)size;
+    sent += n;
+    return n;
+}
+
+static void test_stream(void)
+{
+    int faults[] = {0,EINTR,EAGAIN,EPIPE,1};
+    for (unsigned i=0; i<sizeof(faults)/sizeof(faults[0]); i++) {
+        fault = faults[i];
+        sent = 0;
+        assert(stream_write(17,"ABCDEFGH",8) == (i < 2 ? 8 : -1));
+        assert(sent == (i < 2 ? 8 : 3));
+    }
+    puts("PASS: partial MJPEG sends, interruption, zero, closed and stalled peer");
+}
+
 int stock_deal_camera_control_handler(int command, char *name, void **out)
 {
     assert(command == 29 || command == 31);
@@ -121,6 +228,10 @@ int stock_deal_camera_control_handler(int command, char *name, void **out)
     assert(native_claim_from(STAGE2_CONFIG_WAIT_RETURN, 1) == 0);
     shared[132] = 42;
     shared[sizeof(shared) - 1] = 99;
+    if (conditions && command == 29)
+        memcpy(shared, &source, sizeof(source));
+    if (conditions && command == 31)
+        writes++;
     native_set_camera_status(0);
     assert((int)atomic_load(&native_gate.owner_depth) == expected_depth);
     if (out)
@@ -166,6 +277,7 @@ static void test_preview_controls(const char *body, int targeted)
     setenv("STAGE2_PENTAX_KEEP_LV", "0", 1);
     assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == 0);
     assert(paced_session() == targeted);
+    if (targeted) test_shutter();
     /* The K-1 II exposes aperture, while the stock periodic table uses
      * key 8 (f-number). Only its background, read-only lookup may change. */
     int aperture_key = strstr(body, "K-1 Mark II") ? 7 : 8;
@@ -250,6 +362,7 @@ static void test_preview_controls(const char *body, int targeted)
 
 int main(void)
 {
+    test_stream();
     assert(native_set_camera_config(3, "3") == -7);
     assert(!busy_word && !native_setting && dispatches == 1);
     camera_word = 0;

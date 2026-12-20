@@ -84,6 +84,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
 #include <sys/syscall.h>
 
 #include "stage2_policy.h"
@@ -453,8 +454,17 @@ extern int stock_check_client_status(void *);
 static _Atomic uintptr_t paced_camera;
 static atomic_uint last_preview_poll;
 static atomic_uint stream_recheck;
+/* dealCameraConfig at fd5d0, fd85c, fd878 and fd8dc. This is a private
+ * copy of pgphoto's reply, never the driver's widget or the shared buffer. */
+struct shutter_reply {
+    int readonly;
+    char name[64], index[64], value[64], choices[2048];
+    int type, reserved[3];
+};
+_Static_assert(sizeof(struct shutter_reply) == STAGE2_CONFIG_BYTES, "pgphoto config ABI");
 static _Thread_local union {
     max_align_t align;
+    struct shutter_reply shutter;
     unsigned char bytes[STAGE2_CONFIG_BYTES];
 } config_reply;
 
@@ -463,6 +473,182 @@ static int paced_session(void)
     uintptr_t camera = atomic_load(&paced_camera);
     return camera && camera == __atomic_load_n((uintptr_t *)STAGE2_NATIVE_CAMERA_WORD,
                                                __ATOMIC_ACQUIRE) && native_gate_enabled();
+}
+
+struct shutter_mode {
+    unsigned dial, step, seconds;
+    int timer, changeable;
+};
+
+static int shutter_conditions(void *camera, struct shutter_mode *mode);
+
+static int parse_shutter_mode(const char *s, struct shutter_mode *m)
+{
+    const char *dial = strstr(s, "; exposure-mode-raw=");
+    const char *step = strstr(s, "; exposure-step=");
+    const char *timer = strstr(s, "; bulb-seconds=");
+    unsigned den;
+    char end;
+    if (!dial || !step || !timer ||
+        sscanf(dial, "; exposure-mode-raw=%u%c", &m->dial, &end) != 2 || end != ';' ||
+        sscanf(step, "; exposure-step=%u%c", &m->step, &end) != 2 || end != ';' ||
+        sscanf(timer, "; bulb-seconds=%u/%u%c", &m->seconds, &den, &end) != 3 || end != ';' ||
+        !strstr(s, "; task-changing=no;"))
+        return -110;
+    m->timer = strstr(s, "; bulb-timer=yes;") != NULL;
+    m->changeable = strstr(s, "; Tv-changeable=yes;") != NULL;
+    if ((!m->timer && !strstr(s, "; bulb-timer=no;")) ||
+        (!m->changeable && !strstr(s, "; Tv-changeable=no;")) ||
+        (m->timer && (den != 1 || !m->seconds || m->seconds > 5999)))
+        return -110;
+    return 0;
+}
+
+/* Preserve camera indices. A mixed M descriptor in timed B is not a
+ * timer menu. Only accept a genuine list of positive MM-SS entries
+ * containing the active timer. No invented durations or KP-only speeds. */
+static int timer_index(const char *choices, const char *current)
+{
+    int found = -1;
+    for (int i = 0; *choices; i++, choices += 6) {
+        if (strspn(choices, "0123456789") != 2 || choices[2] != '-' ||
+            strspn(choices + 3, "0123456789") != 2 || choices[3] > '5' ||
+            choices[5] != ',' || !strncmp(choices, "00-00", 5))
+            return -1;
+        if (!strncmp(choices, current, 5))
+            found = i;
+    }
+    return found;
+}
+
+static int project_shutter(struct shutter_reply *r, const struct shutter_mode *m)
+{
+    if (r->type != 5 && r->type != 6)
+        return -6;
+    if (!memchr(r->choices, 0, sizeof(r->choices)) || !r->choices[0] ||
+        !memchr(r->value, 0, sizeof(r->value)) || !memchr(r->index, 0, sizeof(r->index)))
+        return -110;
+    /* IT2 drops zero numerators. Only remove a final sentinel: deleting
+     * any interior choice would change the meaning of command 31. */
+    size_t len = strlen(r->choices);
+    if (len > 6 && r->choices[len-7] == ',' && !strcmp(r->choices+len-6, "00-00,") &&
+        strcmp(r->value, "00-00"))
+        r->choices[len-6] = 0;
+    if (m->timer || m->dial == 9 || m->dial == 12) {
+        char current[24] = "Bulb";
+        if (m->timer)
+            snprintf(current, sizeof(current), "%02u-%02u", m->seconds / 60, m->seconds % 60);
+        int index = m->timer && m->changeable ? timer_index(r->choices, current) : -1;
+        if (index < 0) {
+            r->readonly = 1;
+            snprintf(r->choices, sizeof(r->choices), "%s,", current);
+            index = 0;
+        }
+        snprintf(r->index, sizeof(r->index), "%d", index);
+        strcpy(r->value, current);
+    } else if (!m->changeable) {
+        r->readonly = 1;
+    }
+    return 0;
+}
+
+/* The stock 1d5e8 comparison only checks the selected text and then
+ * index. A dial or shutter-type change can preserve both. Compare the
+ * complete published menu too, on the periodic producer thread only. */
+static int compare_shutter(const char *current, const char *old)
+{
+    static _Thread_local char previous[2048];
+    static _Thread_local unsigned generation;
+    static _Thread_local int readonly;
+    const struct shutter_reply *r = &config_reply.shutter;
+    if (current == r->value && paced_session()) {
+        unsigned now = atomic_load(&native_gate.generation);
+        if (generation != now || readonly != r->readonly || strcmp(previous, r->choices)) {
+            generation = now;
+            readonly = r->readonly;
+            strcpy(previous, r->choices);
+            return 1;
+        }
+    }
+    return strcmp(current, old);
+}
+
+/* Each client owns its buffer. Stock send_stream tests only for <0
+ * after each write, so a short payload otherwise eats the next boundary.
+ * No waiting for EAGAIN, no retries on a closed peer, no SIGPIPE. */
+static ssize_t stream_write(int fd, const void *data, size_t size)
+{
+    size_t done = 0;
+    unsigned interrupted = 0;
+    while (done < size) {
+        ssize_t n = send(fd, (const char *)data + done, size - done, MSG_NOSIGNAL);
+        if (n < 0 && errno == EINTR && interrupted++ < 4)
+            continue;
+        if (n <= 0) {
+            int error = n < 0 ? errno : EPIPE;
+            fprintf(stderr, "[stage2] stream fd=%d sent=%zu/%zu errno=%d\n", fd, done, size, error);
+            errno = error;
+            return -1;
+        }
+        done += n;
+        if (done == (size_t)n && done < size)
+            fprintf(stderr, "[stage2] short stream write fd=%d sent=%zu/%zu\n", fd, done, size);
+    }
+    return (ssize_t)done;
+}
+
+
+/* Only the native camera owner touches this snapshot. Reject a queued
+ * index if the dial/step or advertised choices changed since the read. */
+struct shutter_menu {
+    unsigned generation, dial, step;
+    char choices[2048];
+};
+static struct shutter_menu shutter_menu;
+
+static int shutter_command(int command, char *name, void **out, unsigned generation)
+{
+    char key[] = "shutterspeed";
+    void *raw = NULL;
+    struct shutter_mode mode;
+    struct shutter_reply reply;
+    if (command == 29)
+        *out = NULL;
+    int ret = stock_deal_camera_control_handler(29, key, &raw);
+    if (ret || !raw)
+        return ret ? ret : -110;
+    memcpy(&reply, raw, sizeof(reply));
+    if (!paced_session() || generation != atomic_load(&native_gate.generation))
+        return -110;
+    ret = shutter_conditions((void *)atomic_load(&paced_camera), &mode);
+    if (!ret)
+        ret = project_shutter(&reply, &mode);
+    if (ret || generation != atomic_load(&native_gate.generation) || !paced_session() ||
+        atomic_load(&native_gate.owner_tid) != (unsigned)syscall(SYS_gettid))
+        return ret ? ret : -110;
+    int changed = generation != shutter_menu.generation || mode.dial != shutter_menu.dial ||
+        mode.step != shutter_menu.step || strcmp(reply.choices, shutter_menu.choices);
+    if (changed || command == 31)
+        fprintf(stderr, "[stage2] shutter dial=%u step=%u tv=%d timer=%d rd=%d current=%s command=%d changed=%d\n",
+                mode.dial, mode.step, mode.changeable, mode.timer, reply.readonly, reply.value, command, changed);
+    if (command == 31) {
+        const char *index = name + sizeof(key);
+        if (changed || reply.readonly || !*index || strspn(index, "0123456789") != strlen(index))
+            return -6;
+        unsigned count = 0;
+        for (const char *c = reply.choices; *c; c++)
+            count += *c == ',';
+        if (strtoul(index, NULL, 10) >= count)
+            return -6;
+        return stock_deal_camera_control_handler(command, name, out);
+    }
+    shutter_menu.generation = generation;
+    shutter_menu.dial = mode.dial;
+    shutter_menu.step = mode.step;
+    strcpy(shutter_menu.choices, reply.choices);
+    config_reply.shutter = reply;
+    *out = config_reply.bytes;
+    return 0;
 }
 
 /* v134 C5:1306 and C7:5678: preview startup took 1472/1660 ms.
@@ -505,8 +691,13 @@ static int handle_camera_command(uintptr_t caller, int command, char *name, void
     unsigned admitted = stage2_camera_now_ms();
     int ret = -2110;
     if (generation == atomic_load(&native_gate.generation) && paced_session()) {
-        ret = stock_deal_camera_control_handler(command, name, out);
-        if (read && ret == 0 && out) {
+        int shutter = name && ((read && out && !strcmp(name, "shutterspeed")) ||
+            (command == 31 && !strncmp(name, "shutterspeed=", sizeof("shutterspeed"))));
+        if (shutter)
+            ret = shutter_command(command, name, out, generation);
+        else
+            ret = stock_deal_camera_control_handler(command, name, out);
+        if (!shutter && read && ret == 0 && out) {
             if (!*out || generation != atomic_load(&native_gate.generation) ||
                 !paced_session() || atomic_load(&native_gate.owner_tid) != (unsigned)syscall(SYS_gettid)) {
                 *out = NULL;
@@ -1776,6 +1967,33 @@ static stage2_gp_widget_free_fn     g_real_gp_widget_free    = NULL;
 static stage2_gp_widget_get_type_fn g_real_gp_widget_get_type = NULL;
 static stage2_gp_widget_count_choices_fn g_real_gp_widget_count_choices = NULL;
 
+#ifdef STAGE2_PREVIEW_REFRESH_RETURN
+/* Use the same core and camera as the just-completed command 29, while
+ * still holding its outer claim. One GetAllConditions, no second session. */
+static int shutter_conditions(void *camera, struct shutter_mode *mode)
+{
+    if (!g_stage2_core)
+        return -110;
+    stage2_gp_camera_get_single_config_fn get = dlsym(g_stage2_core, "gp_camera_get_single_config");
+    stage2_gp_widget_get_value_fn value = dlsym(g_stage2_core, "gp_widget_get_value");
+    int (*release)(void *) = dlsym(g_stage2_core, "gp_widget_free");
+    void *widget = NULL;
+    const char *text = NULL;
+    if (!get || !value || !release)
+        return -6;
+    int ret = get(camera, "pentaxconditions", &widget, NULL);
+    if (ret)
+        return ret;
+    if (!widget)
+        return -110;
+    ret = value(widget, &text);
+    if (!ret)
+        ret = text ? parse_shutter_mode(text, mode) : -110;
+    release(widget);
+    return ret;
+}
+#endif
+
 /* GP_WIDGET_TEXT == 2 (libgphoto2 2.5.34 enum: WINDOW=0, SECTION=1, TEXT=2). */
 #define STAGE2_GP_WIDGET_TEXT 2
 /* These values are part of the pinned libgphoto2 public enum.  A RADIO or MENU
@@ -2975,6 +3193,8 @@ static void stage2_ondisk_init(void)
         else if (!strcmp(name, "deal_camera_control_handler")) native = native_camera_command;
         else if (!strcmp(name, "getCameraConfigInfoAndUpdate")) native = native_camera_info;
         else if (!strcmp(name, "check_client_status")) native = native_client_status;
+        else if (!strcmp(name, "stream_write")) native = stream_write;
+        else if (!strcmp(name, "compare_shutter")) native = compare_shutter;
 #endif
         if (native) {
             slot_store(STAGE2_SLOTS[i].slot, native);

@@ -203,6 +203,44 @@ PASSTHROUGH = (
 )
 
 
+# On the exact audited base only. gp_camera_get_single_config is already
+# replaced at entry (2a600), with no external entries into the displaced body.
+# Use its next 24 unreachable bytes for two ordinary 12-byte loader veneers.
+# A BL retains the stock return address and leaves every other caller intact.
+CALL_REDIRECTS = (
+    ("stream_write", 0x2a60c, (0xe50b0078, 0xe50b107c, 0xe50b2080),
+     0x15440, (0x105854, 0x105adc, 0x105b00, 0x105b68)),
+    ("compare_shutter", 0x2a618, (0xe50b3084, 0xe51b3078, 0xe3530000),
+     0x154d0, (0x1d5e8,)),
+)
+
+
+def arm_call(site, target):
+    delta = target - site - 8
+    if delta % 4 or not -(1 << 25) <= delta < (1 << 25):
+        die("unreachable ARM target at %#x" % site)
+    return 0xeb000000 | ((delta // 4) & 0xffffff)
+
+
+def checked_redirects(elf, functions, ranges):
+    base, size = functions["gp_camera_get_single_config"]
+    if base != 0x2a600 or size < 36 or "gp_camera_get_single_config" not in BOUNDARY:
+        die("missing displaced config body")
+    changes = []
+    for name, veneer, original, target, sites in CALL_REDIRECTS:
+        off, seg = elf.va_to_off(veneer)
+        if off is None or not seg["flags"] & 1 or struct.unpack_from("<III", elf.d, off) != original:
+            die("unexpected veneer bytes for " + name)
+        for site in sites:
+            off, seg = elf.va_to_off(site)
+            if off is None or not seg["flags"] & 1 or struct.unpack_from("<I", elf.d, off)[0] != arm_call(site, target):
+                die("unexpected call at %#x" % site)
+            if any(off < start + length and off + 4 > start for start, length in ranges):
+                die("protected call site at %#x" % site)
+            changes.append((off, site, arm_call(site, veneer)))
+    return changes
+
+
 def verify_native_calls(elf, functions):
     for name, address, words in PASSTHROUGH:
         if name not in functions or functions[name][0] != address:
@@ -270,7 +308,7 @@ def main():
     native_entries = ()
     if in_sha256 == "45913ef2d2b930aa22d6bc7ab2d5d13949612e9ac845b90f4dc88fb561bd6c40":
         native_entries = ("waitCameraIdle", "setCameraStatus", "setCameraConfig") + tuple(
-            row[0] for row in PASSTHROUGH)
+            row[0] for row in PASSTHROUGH + CALL_REDIRECTS)
     else:
         print("native camera admission: retaining stock scheduling on unaudited base %s" % in_sha256)
     symbols = BOUNDARY + list(native_entries)
@@ -306,8 +344,12 @@ def main():
 
     # --- resolve every boundary entry against the base symtab + new libs. -------
     ft = elf_functable(a.nm, a.pgphoto)
+    redirects = []
     if native_entries:
         verify_native_calls(e, ft)
+        redirects = checked_redirects(e, ft, rel_ranges)
+        for name, veneer, *_ in CALL_REDIRECTS:
+            ft[name] = (veneer, TRAMP_BYTES)
     core_exp = dynsyms(a.readelf, a.core)
     port_exp = dynsyms(a.readelf, a.port)
 
@@ -375,6 +417,9 @@ def main():
                          ARM_LDR_R12_PC0, ARM_LDR_PC_R12, slot)
         rec["new12"] = e.d[foff:foff + TRAMP_BYTES].hex()
 
+    for offset, site, instruction in redirects:
+        struct.pack_into("<I", e.d, offset, instruction)
+
     # --- re-confirm protected patch bytes SURVIVED all trampoline writes. ---
     if rel_ranges:
         base_orig = open(a.pgphoto, "rb").read()
@@ -433,7 +478,9 @@ def main():
         "slot_end": "0x%08x" % slot_end,
         "slot_mechanism": "loader mmap MAP_FIXED anonymous RW page at slot_base; "
                           "NO .bss extension, NO p_memsz/sh_size change -- the "
-                          "only file edits are the per-entry trampolines",
+                          "entry trampolines and audited calls listed below",
+        "call_redirects": [{"site": hex(site), "instruction": hex(insn)}
+                           for _, site, insn in redirects],
         "segment_sizes_changed": False,
         "base_is_reliability_patched": bool(a.reliability_base),
         "reliability": rel_report,
