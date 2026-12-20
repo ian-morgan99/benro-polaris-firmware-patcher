@@ -952,3 +952,64 @@ def test_camera_off_is_named_not_reported_as_unparsable():
     assert "switched on" in cause, (
         f"must point at the operator-actionable cause: {cause}"
     )
+
+
+@pytest.mark.parametrize("mode", [9, 12])
+@pytest.mark.parametrize("options", [[], ["--timed-seconds", "1"], ["--shutter-index", "15"]])
+def test_bulb_dial_blocks_ordinary_canary_before_settings(monkeypatch, mode, options):
+    """v134 C7:306 and M7:626. A populated list could hide a 20 s body timer."""
+    mod = load_probe()
+    client = FakePolaris(["284@mode:1;", "820@needed:0;",
+                          "286@model:pentax k-1 mark ii;state:1;photoFormat:2;"])
+    client.close = lambda: None
+    monkeypatch.setattr(mod, "Polaris", lambda *a, **kw: client)
+    monkeypatch.setattr(mod, "camera_exposure_mode", lambda *a: mode)
+    monkeypatch.setattr("sys.argv", ["probe", "--shot", "--expected-files", "2", *options])
+    assert mod.main() == mod.EXIT_PRECONDITION
+    assert [args[0] for args, _ in client.sends] == [284, 820, 823, 286]
+
+
+@pytest.mark.parametrize("mode,available", [(8, True), (9, False), (12, False), (None, False)])
+def test_k1ii_identical_tv_labels_do_not_prove_mode(monkeypatch, capsys, mode, available):
+    import json
+
+    mod = load_probe()
+    client = FakePolaris(["284@mode:1;", "820@needed:0;",
+                          "286@model:pentax k-1 mark ii;state:1;photoFormat:2;",
+                          info(1, "00-20,1/4,00-01")])
+    client.close = lambda: None
+    monkeypatch.setattr(mod, "Polaris", lambda *a, **kw: client)
+    monkeypatch.setattr(mod, "camera_exposure_mode", lambda *a: mode)
+    monkeypatch.setattr("sys.argv", ["probe", "--list-shutters"])
+    assert mod.main() == 0
+    report = json.loads(capsys.readouterr().out.split("SHUTTERS_JSON ")[1].splitlines()[0])
+    assert report["options"][report["current_index"]] == "1/4"
+    assert bool(report["slots"]) == available
+    assert (report["timed_list_blocker"] is None) == available
+    assert mod.timed_list_blocker("Pentax K-3 Mark III", mode) is None
+
+
+@pytest.mark.parametrize("response", ["268@RD:1;V:0;R:00-01,1/4,;#",
+                                      "268@V:0;R:00-01,,1/4,;#",
+                                      "268@V:0;R:00-01,1/4,;ret:-6;#"])
+def test_do_not_renumber_or_use_unavailable_shutter_choices(response):
+    with pytest.raises(RuntimeError):
+        load_probe().shutter_options(FakePolaris([response]))
+
+
+def test_timed_index_matching_in_different_list_is_not_success():
+    client = FakePolaris([ack(1), info(1, "1/4,00-20")])
+    with pytest.raises(RuntimeError, match="list changed"):
+        load_probe().set_shutter(client, 1, expected_options=["00-20", "1/4"])
+    assert [args[0] for args, _ in client.sends] == [261, 268]
+
+
+@pytest.mark.parametrize("later", [8, None])
+def test_bulb_mode_must_still_match_before_selection(monkeypatch, later):
+    mod = load_probe()
+    client = FakePolaris([info()])
+    monkeypatch.setattr(mod, "camera_exposure_mode", lambda *a: later)
+    with pytest.raises(RuntimeError, match="exposure mode changed"):
+        with mod.bulb_shutter_session(client, 5, expected_mode=9):
+            pytest.fail("should not proceed with a different mode")
+    assert [args[0] for args, _ in client.sends] == [268]

@@ -186,3 +186,32 @@ def test_sustained_delivery_checks_stalls_and_peer_exit(monkeypatch, tmp_path, t
     assert row["frame_times_s"] == times
     assert row["continuous"] is ok
     assert row["max_silence_s"] == worst
+
+
+def test_saved_wire_audit_decodes_each_multipart_payload():
+    image = pytest.importorskip("PIL.Image")
+    audit = runpy.run_path(str(SCRIPT.with_name("liveview-wire-audit.py")))["audit"]
+    buf = io.BytesIO()
+    image.new("RGB", (72, 48)).save(buf, "JPEG")
+    jpg = buf.getvalue()
+    head = (b'HTTP/1.0 200 OK\r\nContent-Type: multipart/x-mixed-replace;'
+            b'boundary="abc"\r\n\r\n--abc\r\n')
+
+    def part(data):
+        return (b"Content-Type: image/jpeg\r\nContent-Length: " + str(len(data)).encode()
+                + b"\r\n\r\n" + data + b"\r\n--abc\r\n")
+
+    def saved(data):
+        return io.BytesIO(b"0.1 1\n" + data[:1] + f"0.5 {len(data)-1}\n".encode() + data[1:])
+
+    assert not audit(saved(head))["frames"]
+    result = audit(saved(head + part(jpg) * 2))
+    assert not result["partial_tail"]
+    assert [f["size"] for f in result["frames"]] == [(72, 48)] * 2
+    assert audit(saved(head + part(jpg) + part(jpg)[:-10]))["partial_tail"]
+    with pytest.raises(ValueError, match="length"):
+        audit(saved(head + part(jpg).replace(b"Length: ", b"Length: 9")))
+    with pytest.raises(OSError):
+        audit(saved(head + part(b"\xff\xd8\xffbad\xff\xd9")))
+    with pytest.raises(ValueError, match="truncated"):
+        audit(io.BytesIO(b"0.5 3\n12"))

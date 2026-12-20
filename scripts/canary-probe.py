@@ -583,6 +583,23 @@ def camera_exposure_mode(ssh_host: str | None,
     return mode
 
 
+def is_k1ii(model):
+    # Names returned by 286 and the PTP model strings.
+    return (model or "").lower().split(" (")[0].strip() in {
+        "pentax k-1 mark ii", "pentax k-1 ii", "k-1 mark ii", "k-1 ii"}
+
+
+def timed_list_blocker(model, mode):
+    """A 268 list alone cannot establish the K-1 II's active timer domain."""
+    if not is_k1ii(model):
+        return None
+    if mode is None:
+        return "K-1 II mode unknown, cannot verify the shutter list"
+    if mode in BULB_EXPOSURE_MODES:
+        return "K-1 II Bulb timer may override the reported shutter list"
+    return None
+
+
 def shutter_options(p: Polaris, timeout: float = 10.0, quiet: bool = False):
     """Read the current shutter index and option list through command 268."""
     p.send(SHUTTER_INFO_COMMAND)
@@ -590,9 +607,15 @@ def shutter_options(p: Polaris, timeout: float = 10.0, quiet: bool = False):
     raw_options = field(response, "R")
     if raw_options is None:
         raise RuntimeError(f"shutter-info response has no R option list: {response}")
-    options = [item.strip() for item in raw_options.split(",") if item.strip()]
-    if not options:
+    # Remove only the protocol terminator. Filtering an interior blank
+    # shifts every subsequent index and writes a different physical speed.
+    options = [item.strip() for item in raw_options.strip().removesuffix(",").split(",")]
+    if not any(options):
         raise RuntimeError(f"shutter-info response has an empty option list: {response}")
+    if not all(options) or field(response, "ret") not in (None, "0"):
+        raise RuntimeError(f"invalid indexed shutter list: {response}")
+    if field(response, "RD") not in (None, "0"):
+        raise RuntimeError(f"shutter list is read-only: {response}")
     current_raw = field(response, "V") or field(response, "shutter")
     current = None
     if current_raw is not None:
@@ -622,6 +645,7 @@ def prepare_bulb_shutter(
     explicit_index: int | None = None,
     timeout: float = 10.0,
     ssh_host: str | None = None,
+    expected_mode: int | None = None,
 ) -> tuple[int, int, str, float | None, bool]:
     """Return (current index, chosen index, label, seconds, started_in_bulb_slot).
 
@@ -667,6 +691,8 @@ def prepare_bulb_shutter(
         raise RuntimeError("cannot run Bulb test without a readable current shutter index")
     # Primary signal: ask the camera. Fallback: infer from the list shape (#206).
     exposure_mode = camera_exposure_mode(ssh_host)
+    if expected_mode is not None and exposure_mode != expected_mode:
+        raise RuntimeError("exposure mode changed or became unavailable before Bulb selection")
     in_bulb_slot = exposure_mode in BULB_EXPOSURE_MODES
     if exposure_mode is not None:
         print(
@@ -753,6 +779,7 @@ def set_shutter(
     poll_interval: float = SHUTTER_SETTLE_POLL_S,
     expect_bulb_slot: bool = False,
     sleep=time.sleep,
+    expected_options: list[str] | None = None,
 ) -> str:
     """Select the camera shutter through the proven 261 `s:<index>;` command.
 
@@ -771,6 +798,8 @@ def set_shutter(
     """
     if index < 0:
         raise ValueError("--bulb-shutter-index must be non-negative")
+    if expected_options is not None and index >= len(expected_options):
+        raise ValueError("shutter index outside current option list")
     p.send(SHUTTER_SET_COMMAND, payload=f"s:{index};")
     response = p.wait_code(SHUTTER_SET_COMMAND, timeout)
     ret = field(response, "ret")
@@ -783,6 +812,8 @@ def set_shutter(
         while True:
             attempt += 1
             readback, options = shutter_options(p, timeout, quiet=True)
+            if expected_options is not None and options != expected_options:
+                raise RuntimeError("shutter list changed after selection, index no longer reliable")
             shape_ok = is_bulb_slot_list(options) == expect_bulb_slot
             if readback == index and shape_ok:
                 if attempt > 1:
@@ -845,6 +876,7 @@ def bulb_shutter_session(
     explicit_index: int | None = None,
     timeout: float = 10.0,
     ssh_host: str | None = None,
+    expected_mode: int | None = None,
 ):
     """Select the long-exposure shutter for a capture and restore the prior index.
 
@@ -858,7 +890,7 @@ def bulb_shutter_session(
     the camera will really do instead of what was typed (#207).
     """
     current, bulb_index, bulb_label, bulb_actual, started_in_bulb_slot = prepare_bulb_shutter(
-        p, bulb_seconds, explicit_index, timeout, ssh_host
+        p, bulb_seconds, explicit_index, timeout, ssh_host, expected_mode
     )
     operation_error: BaseException | None = None
     # The body already reports the slot we want (dial on `B`, or a timed list
@@ -1105,6 +1137,8 @@ def main() -> int:
             # expose longer slots, and a case that silently SKIPs because a slot is
             # missing is indistinguishable from one that was never attempted (#203).
             current, options = shutter_options(p)
+            mode = camera_exposure_mode(args.ssh_host)
+            blocker = timed_list_blocker(model, mode)
             slots = []
             for index, option in enumerate(options):
                 duration = parse_shutter_seconds(option)
@@ -1113,10 +1147,13 @@ def main() -> int:
             payload = {
                 "model": model,
                 "current_index": current,
-                "exposure_mode_raw": camera_exposure_mode(args.ssh_host),
+                "exposure_mode_raw": mode,
+                "timed_list_blocker": blocker,
                 "bulb_slot_list": is_bulb_slot_list(options),
                 "options": options,
-                "slots": slots,
+                # Preserve raw options for diagnosis, only advertise usable
+                # timed candidates to run-qualification-round.sh.
+                "slots": [] if blocker else slots,
             }
             print("SHUTTERS_JSON " + json.dumps(payload, sort_keys=True), flush=True)
             result["status"] = "pass"
@@ -1148,6 +1185,27 @@ def main() -> int:
                 result["reason"] = f"exposure-mode-raw could not be read: {cause}"
                 return EXIT_PRECONDITION
 
+            # On v134 a K-1 II returned a normal 56-slot list (1/4 s)
+            # in B. The body exposed for 20 s even with bulb:0. Refuse
+            # before touching preview, settings or the shutter. An explicit
+            # Bulb trial still goes through the separate Bulb session.
+            selecting = (args.shutter_index is not None or args.timed_seconds is not None
+                         or args.bulb_shutter_index is not None)
+            blocker = timed_list_blocker(model, result["mode_before"])
+            if blocker and (selecting or (args.bulb_seconds is not None
+                                          and result["mode_before"] is None)):
+                print(f"{stamp()} PRECONDITION {blocker}", flush=True)
+                result.update(status="error", rc=EXIT_PRECONDITION,
+                              verdict="unverified-shutter-list", reason=blocker)
+                return EXIT_PRECONDITION
+            if args.bulb_seconds is None and result["mode_before"] in (9, 12):
+                reason = ("body is in Bulb mode, where the 268 shutter list "
+                          "may differ from the actual exposure. Select M for a timed shot.")
+                print(f"{stamp()} PRECONDITION {reason}", flush=True)
+                result.update(status="error", rc=EXIT_PRECONDITION,
+                              verdict="bulb-mode-conflict", reason=reason)
+                return EXIT_PRECONDITION
+
         if args.shot:
             # preview: app-path reproduction keeps live view running; the
             # default canary path forces it off (unchanged behaviour).
@@ -1173,7 +1231,8 @@ def main() -> int:
             if args.ev_index is not None:
                 set_ev(p, args.ev_index)
             if args.shutter_index is not None:
-                set_shutter(p, args.shutter_index)
+                _, options = shutter_options(p)
+                set_shutter(p, args.shutter_index, expected_options=options)
 
             # A timed case must be shot on the shutter it claims. Resolve against
             # the live list (indices differ between bodies and between B/timed
@@ -1186,12 +1245,13 @@ def main() -> int:
                     options, args.timed_seconds)
                 print(f"{stamp()} TIMED requested={args.timed_seconds:g}s "
                       f"slot='{timed_label}' index={timed_index}", flush=True)
-                set_shutter(p, timed_index, expect_bulb_slot=False)
+                set_shutter(p, timed_index, expect_bulb_slot=False, expected_options=options)
                 result["resolved_shutter_label"] = timed_label
 
             # ONE capture
             shutter_context = (bulb_shutter_session(p, args.bulb_seconds, args.bulb_shutter_index,
-                                                    ssh_host=args.ssh_host)
+                                                    ssh_host=args.ssh_host,
+                                                    expected_mode=result["mode_before"] if is_k1ii(model) else None)
                                if args.bulb_seconds is not None else nullcontext())
             with shutter_context as ctx:
                 # The session yields (index, resolved_seconds); nullcontext yields
