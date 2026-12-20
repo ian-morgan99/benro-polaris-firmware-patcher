@@ -169,6 +169,17 @@ static void test_preview_controls(const char *body, int targeted)
     /* The K-1 II exposes aperture, while the stock periodic table uses
      * key 8 (f-number). Only its background, read-only lookup may change. */
     int aperture_key = strstr(body, "K-1 Mark II") ? 7 : 8;
+    assert(config_wait_polls(1, "shutterspeed") == 500);
+    atomic_store(&native_gate.owner_site, STAGE2_PREVIEW_WAIT_RETURN);
+    assert(config_wait_polls(1, "shutterspeed") == (aperture_key == 7 ? 1000 : 500));
+    assert(config_wait_polls(0, "shutterspeed") == 500);
+    assert(config_wait_polls(1, "iso") == 500);
+    assert(config_wait_polls(1, NULL) == 500);
+    assert(config_wait_polls(1, "imageformat") == 2500);
+    uintptr_t saved = atomic_exchange(&k1ii_preview_camera, camera_word + 1);
+    assert(config_wait_polls(1, "shutterspeed") == 500);
+    atomic_store(&k1ii_preview_camera, saved);
+    atomic_store(&native_gate.owner_site, 0);
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 8, NULL, 0) == aperture_key);
     assert(read_camera_info(STAGE2_PREVIEW_REFRESH_RETURN, 7, NULL, 0) == 7);
     assert(read_camera_info(0x1e460, 8, NULL, 0) == 8);

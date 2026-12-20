@@ -465,6 +465,25 @@ static int paced_session(void)
                                                __ATOMIC_ACQUIRE) && native_gate_enabled();
 }
 
+/* v134 C5:1306 and C7:5678: preview startup took 1472/1660 ms.
+ * The explicit shutter list gave up after ~1 s and pgphoto sent an
+ * empty local list as success. Allow one 2 s interval only for that
+ * overlap. The owner snapshot is a timing hint, never an admission. */
+static int config_wait_polls(int read, const char *name)
+{
+    if (read && name) {
+        if (!strcmp(name, "imageformat"))
+            return 2500;
+        if (!strcmp(name, "shutterspeed") &&
+            atomic_load(&native_gate.owner_site) == STAGE2_PREVIEW_WAIT_RETURN) {
+            uintptr_t k1 = atomic_load(&k1ii_preview_camera);
+            if (k1 && k1 == atomic_load(&paced_camera))
+                return 1000;
+        }
+    }
+    return 500;
+}
+
 static int handle_camera_command(uintptr_t caller, int command, char *name, void **out)
 {
     if (!paced_session())
@@ -477,7 +496,7 @@ static int handle_camera_command(uintptr_t caller, int command, char *name, void
     int read = caller == STAGE2_CONFIG_READ_RETURN && command == 29;
     int format = read && name && !strcmp(name, "imageformat");
     unsigned start = stage2_camera_now_ms();
-    if (native_claim_from(STAGE2_CONFIG_WAIT_RETURN, format ? 2500 : 500) < 0) {
+    if (native_claim_from(STAGE2_CONFIG_WAIT_RETURN, config_wait_polls(read, name)) < 0) {
         if (read)
             fprintf(stderr, "[stage2] read refused key=%s generation=%u\n",
                     name ? name : "?", generation);
