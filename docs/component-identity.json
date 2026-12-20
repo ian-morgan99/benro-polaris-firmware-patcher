@@ -73,6 +73,14 @@
           "note": "Byte-identical independent workstation rebuild from stock input and pinned modules. See docs/evidence/astro-v134-preview-20261218/.",
           "source_commit": "e8a8b238a5d61822c9ca90e7d399113c75f21bf2",
           "status": "PACKAGE_VERIFIED"
+        },
+        {
+          "build": "astro-v135-aperture-20261219",
+          "label": "candidate-astro-v135",
+          "md5": "02e61f7d74614d7f044859e3eab0811d",
+          "note": "Byte-identical independent workstation rebuild from stock input and pinned modules.",
+          "source_commit": "8d640a7743d7bbd9286f3fe88a5b074622ae7dfa",
+          "status": "PACKAGE_VERIFIED"
         }
       ]
     },
@@ -359,6 +367,28 @@
       "patcher_commit": "e8a8b238a5d61822c9ca90e7d399113c75f21bf2",
       "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
       "provenance_basis": "Extracted appfs and checked against install manifest. ARM loader and patched pgphoto reproduced independently. See docs/evidence/astro-v134-preview-20261218/."
+    },
+    "6.0.0.54.135": {
+      "expected": {
+        "libpolaris_stage2.so": "02e61f7d74614d7f044859e3eab0811d",
+        "pgphoto.stage2ondisk": "ff8099f5f7ab7ed944f220d78a1077b0",
+        "libgphoto2/2.5.34/ptp2.so": "8c0033bd1265a61693b89677805bacc3",
+        "libgphoto2/2.5.34/pentax.so": "d3f9c711c483c5731a6230deea1ecf35",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "5b1d68cfbdc4253bc0c879eeae728e86"
+      },
+      "release_record": "out/astro-v135-aperture-20261219/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v135-aperture-20261219",
+      "fwver_content": "FwVer:6.0.0.54.135;date:2026.12.19;",
+      "zip_sha256": "6fffaa8488cfff2b51510b2ee3255fc7a7af74f2f87de1e51fd7081123a2e0f8",
+      "zip_size": 68433598,
+      "patcher_commit": "8d640a7743d7bbd9286f3fe88a5b074622ae7dfa",
+      "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
+      "provenance_basis": "Extracted appfs and checked against install manifest. ARM loader and patched pgphoto reproduced independently."
     }
   }
 }
