@@ -303,6 +303,12 @@ static void test_preview_controls(const char *body, int targeted)
      * key 8 (f-number). Only its background, read-only lookup may change. */
     int aperture_key = strstr(body, "K-1 Mark II") ? 7 : 8;
     assert(config_wait_polls(1, "shutterspeed") == 500);
+    atomic_store(&native_gate.owner_site, 0x101b0c);
+    assert(keep_stock_af_wait(0x102ff0) == (aperture_key == 7));
+    assert(!keep_stock_af_wait(0x101b0c));
+    assert(!keep_stock_af_wait(STAGE2_CONFIG_WAIT_RETURN));
+    atomic_store(&native_gate.owner_site, STAGE2_CONFIG_WAIT_RETURN);
+    assert(!keep_stock_af_wait(0x102ff0));
     atomic_store(&native_gate.owner_site, STAGE2_PREVIEW_WAIT_RETURN);
     assert(config_wait_polls(1, "shutterspeed") == (aperture_key == 7 ? 1000 : 500));
     assert(config_wait_polls(0, "shutterspeed") == 500);

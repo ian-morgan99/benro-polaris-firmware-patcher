@@ -265,6 +265,20 @@ static void native_poll_pause(void)
     usleep(2000);
 }
 
+/* On the audited pgphoto, updateCameraAutoFocus calls waitCameraIdle
+ * at 102fec. While capture_image_with_Bulb (101b08) owns the K-1 II,
+ * retain the stock AF budget. v135 C5:4236-4247 shows two extended
+ * waits blocking the IPC thread with a stop already queued. Never
+ * shorten a shutter, setter, or AF wait behind a normal config read. */
+static int keep_stock_af_wait(unsigned site)
+{
+    if (site != 0x102ff0 || atomic_load(&native_gate.owner_site) != 0x101b0c)
+        return 0;
+    uintptr_t k1 = atomic_load(&k1ii_preview_camera);
+    return k1 && k1 == __atomic_load_n((uintptr_t *)STAGE2_NATIVE_CAMERA_WORD,
+                                       __ATOMIC_ACQUIRE);
+}
+
 static int native_claim_from(unsigned site, int budget)
 {
     /* v131 session 67: this caller looks up "viewfinder", then enumerates the
@@ -298,7 +312,8 @@ static int native_claim_from(unsigned site, int budget)
      * This does not weaken mutual exclusion: no claim is stolen here, the waiter simply
      * keeps polling instead of returning -1. The cost of a wrong guess is a slower failure,
      * never two threads driving the camera at once. */
-    if (op == STAGE2_CAMERA_CONTROL || op == STAGE2_CAMERA_SET) {
+    if ((op == STAGE2_CAMERA_CONTROL || op == STAGE2_CAMERA_SET) &&
+        !keep_stock_af_wait(site)) {
         static atomic_int floor_polls = -1;
         if (floor_polls < 0) {
             const char *e = getenv("STAGE2_GATE_WAIT_FLOOR_POLLS");
