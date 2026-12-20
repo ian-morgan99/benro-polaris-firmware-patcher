@@ -812,6 +812,8 @@ PY_TESTS=(
     # fail-closed stock-path discovery, preflight + rollback transaction.
     # Offline-safe: text assertions on the shipped on-device scripts.
     tests/test_stage2_installer_safety.py
+    # Verify ARM call routing and fail closed on any changed instruction.
+    tests/test_stage2_stream_calls.py
     # #106: enc_movw used the modified-immediate split instead of MOVW imm4:imm12
     # (wrong for imm >= 0x800; 720/1080 coincidentally passed). Exhaustive
     # round-trip against an independent decoder oracle. Offline-safe.
