@@ -1,0 +1,9 @@
+pgphoto.stage2ondisk 30dc1cf4f7d14e605ababaee8fd3190d7c0f26307bd2a89b7a6179151ea310bc
+libpolaris_stage2.so 3b8e70d609a7b871a97371e0303e0ca091ccb2ccb5e427b7b3a506bf4d17dc09
+PASS Pentax K-1 Mark II ramp, pressure and slow call
+PASS Pentax K-3 Mark III ramp, pressure and slow call
+PASS Canon bypass
+PASS AF wait 1234 0x101b0c 1000 ms
+PASS AF wait 1234 0x100540 5000 ms
+PASS AF wait 0 0x101b0c 5000 ms
+PASS AF wait 4321 0x101b0c 5000 ms
