@@ -1,0 +1,8 @@
+build_id=astro-v137-controls-20261220
+display_fwver=FwVer:6.0.0.54.137;date:2026.12.20;
+zip_sha256=57ef8d9ac6827d2a5972b8437b31b49ba48c07e2af4ffb0a5fe14ff749c0e535
+verified_at=2026-12-21T00:16:55Z
+install_status=installed-verified
+build_id=astro-v137-controls-20261220
+kit_status=installed-verified
+verified_at=2026-12-21T00:17:58Z

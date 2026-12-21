@@ -1,0 +1,31 @@
+PASS: container deterministic harness (39 passed)
+PASS: python regression suite (1376 passed)
+PASS: libgphoto2 compile + unit tests (Ok:34 Fail:0, capture path present)
+SKIP: ARM emulation of Stage-2 (no harness src given (--harness-src or POLARIS_HARNESS_SRC)) (prerequisite unavailable)
+=== Pre-release gate summary: 36 passed, 0 failed, 1 skipped ===
+GATE: GREEN (skips, if any, are prerequisite gaps — record them in the release evidence).
+binary sha256      : 30dc1cf4f7d14e60 (matches install-manifest.json)
+entry address      : 0x15ed8
+loader result      : pass
+instructions       : 100000 of 100000 budget
+relocations        : 265 resolved / 0 unresolved
+stub calls         : 0
+Staged tree: 89947824 bytes on device vs 89947824 bytes local
+All MD5s verified. Ready to trigger.
+Uptime before reboot: 24488s
+POLARIS_SD_UNMOUNTED
+Uptime after reboot: 127s (was 24488s)
+INSTALLED BUILD IDENTITY: PASS
+  715 staged files verified byte-for-byte.
+POLARIS_SD_UNMOUNTED
+  8090 answering after 30s.
+INSTALLED BUILD IDENTITY: PASS
+PREVIEW state:1;
+FORMAT format:3;
+LIST shutter 55 0 00-30
+LIST iso 12 1 200
+LIST ev 31 15 0
+LIST wb 18 0 auto
+LIST aperture 22 0 f/1.4
+AFTER manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
