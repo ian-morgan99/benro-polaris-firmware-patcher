@@ -1,0 +1,36 @@
+mmcblk0: mmc0:d555 SK256 238 GiB 
+ mmcblk0: p1
+mmcblk0: mmc0:d555 SK256 238 GiB 
+ mmcblk0: p1
+FAT-fs (mmcblk0p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+fat_get_cluster: 75 callbacks suppressed
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain (i_pos 5359266)
+---
+/dev/mmcblk0p1 on /app/sd type vfat (rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=continue)
