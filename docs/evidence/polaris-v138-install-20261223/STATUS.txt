@@ -1,0 +1,18 @@
+=== v138 install partial-boot evidence 2026-12-23T08:10:16Z ===
+reboot triggered ~06:50Z; this probe 08:0xZ (~76 min elapsed)
+--- ports on 192.168.0.1 (AP addr) ---
+22 down
+8090 down
+80 OPEN
+443 OPEN
+--- ping ---
+rtt min/avg/max/mdev = 5.860/7.439/9.018/1.579 ms
+--- head station MAC on LAN? (48:e7:da:d4:b5:73) ---
+NOT on LAN (autojoin did not complete)
+--- keepalive last phases ---
+[12-23 08:06:14] phase=scan-empty-inconclusive; le=0 classic=0 acl_rx=0 route=local - empty scan proves nothing (rig LE advertising is unreliable; BlueZ caches devices). Cannot distinguish deaf radio from sleeping rig. Backing off.
+[12-23 08:07:14] phase=no-control; attempting wake
+[12-23 08:07:54] phase=scan-empty-inconclusive; le=0 classic=0 acl_rx=0 route=local - empty scan proves nothing (rig LE advertising is unreliable; BlueZ caches devices). Cannot distinguish deaf radio from sleeping rig. Backing off.
+[12-23 08:08:54] phase=no-control; attempting wake
+[12-23 08:09:26] phase=connect-aborted; link does not hold (check RSSI/position) - not claiming wake
+[12-23 08:09:56] phase=no-control; attempting wake
