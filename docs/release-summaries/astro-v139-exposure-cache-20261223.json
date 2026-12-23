@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v138-sd-integrity-20261223",
+    "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaaacfbf046",
+    "patcher_commit": "365302149ddde8be3c605ee927372bd179cecc96"
+  },
+  "purpose": "Expose the Stage-2 loader's cached exposure-mode dial over HTTP so a diagnostic can determine the camera's exposure mode without claiming the USB interface (#420), and carry forward the libgphoto2 Pentax driver work that landed on main since v138. #420 is the blocker recorded on #206: scripts/canary-probe.py needs the real exposure mode to gate ordinary timed shots when the dial is in B (modes 9/12), but its only prior path opened a fresh gphoto2 session over SSH against a body pgphoto already owns. On a live K-1 II that loses at USB claim before any PTP transaction starts (-53 'Could not claim the USB device'), and pgphoto refuses a duplicate instance outright, so there is no in-process alternative on the camera side either. The probe therefore fell open to the 268 list-shape heuristic, which #251 and #413 show to be unreliable in B (single 00-20 entry; wheel duration acting as pre-delay). The v137 canary on 2026-12-21 stopped before any shutter change or exposure for exactly this reason and claimed no capture pass.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "container/stage2_loader.c gains publish_exposure_cache(), called at the same point shutter_menu is updated (native camera owner only, so it is the authoritative value, not a stale copy). It writes exposure_mode_raw plus step, seconds, timer, changeable, software, readonly, generation and a wall-clock stamp to $STAGE2_USB_BINDING_DIR/exposure-mode-cache, atomically via tmp+rename so a reader never sees a half-written file. STAGE2_USB_BINDING_DIR is the run dir pgphoto.wrapper.in already exports (/var/run on the head), the same one the USB binding marker lives in. The loader is an in-process shim with no socket of its own, which is why publishing to a shared file rather than serving directly is the cheapest correct path."
+    },
+    {
+      "component": "patcher",
+      "summary": "container/astro/polaris-httpd.c gains GET /api/exposure-mode, which reads that cache file and returns it as JSON labelled source:cache with age_ms and generation. It is never presented as a live read. When no cache exists yet (loader has not run, or STAGE2_USB_BINDING_DIR unset) it returns available:false with a reason rather than inventing a value, so the caller keeps its documented fail-open fallback. --exposure-cache-file makes the endpoint testable off-device against a fixture, mirroring the existing --fwver-file pattern. Age is computed against the head wall clock and clamped to zero on a clock jump (the #402 class) rather than going negative."
+    },
+    {
+      "component": "patcher",
+      "summary": "scripts/canary-probe.py gains cached_exposure_mode(), a plain HTTP GET against the endpoint, and camera_exposure_mode() now prefers it whenever a base URL is configured, falling back to the SSH gphoto2 path only when the cache is unavailable. The default base is http://<host>:8090 (the astro httpd port), overridable via --exposure-http-base or POLARIS_HTTPD_BASE=off; the module-level default is None so direct callers and existing tests keep the unchanged SSH behaviour. This issues no USB claim and no PTP request, which is the whole point: it works while pgphoto holds interface 0."
+    },
+    {
+      "component": "libgphoto2",
+      "summary": "The driver advances from v138's 825d999b6 to main at 34e1bb90f, nine commits of Pentax work that landed after v138 was cut. Real driver code changed: camlibs/ptp2/config.c and library.c (K-1 II ISO label exercise through the built driver, null optional status in the setters, untimed Bulb presets timed locally with the wheel guarded and spliced preview frames rejected, the active timer shown when Bulb locks the shutter selector), camlibs/pentax/library.c and pslr.c (K-01 Bulb status preserved, failed SCSI completions rejected, exposure ratios verified), and libgphoto2_port/usbscsi/linux.c (control-only SCSI disk discovery without sg). This is bundled because the release builder clones libgphoto2 main; it is not a separate change authored for this candidate."
+    }
+  ],
+  "expected_effects": [
+    "scripts/canary-probe.py determines exposure mode on a live K-1 II with pgphoto holding interface 0 WITHOUT any USB claim, reading the loader's own cached dial over HTTP and reporting its age. This is the primary observable change and the reason for the candidate.",
+    "The canary B-mode guard (dial in modes 9/12) now has a signal it can actually obtain on a live body; the 268 list-shape heuristic remains only as the documented fail-open fallback.",
+    "No new camera-side PTP request is issued by the diagnostic path. GET /api/exposure-mode reads a file the loader already maintains.",
+    "The value is a timing hint only, never an admission decision, consistent with the existing rule that the owner snapshot is a timing hint only.",
+    "The Pentax driver carries the K-1 II ISO/Bulb and K-01 SCSI work from main. Behaviour changes there are exercised by the libgphoto2 host test suite, not by this kit's own tests."
+  ],
+  "known_limits": [
+    "The cache is only as fresh as the last shutter read the loader made; age_ms and generation must be consulted rather than treated as a live value. A stale cache is reported with its age, not silently trusted.",
+    "The endpoint depends on STAGE2_USB_BINDING_DIR being exported by pgphoto.wrapper.in (it is, to /var/run). If that ever changes, the loader and httpd must agree on the path or the endpoint reports available:false.",
+    "This candidate bundles a libgphoto2 driver advance that was not authored for #420. It is the current main tip; if a driver regression appears it is separable from the #420 change by pinning LIBGPHOTO_REPO to 825d999b6.",
+    "Not yet verified on hardware: the head has been in partial boot since the v138 flash (AP web up, sshd never returned) and needs a physical power cycle. The acceptance criterion 'a probe on a live K-1 II determines exposure mode without a USB claim' is proven offline (no gphoto2 subprocess launches when the cache answers) but not yet observed against a real body.",
+    "The device verification steps below are blocked until the head recovers."
+  ],
+  "verification_plan": [
+    "Host: container/test_stage2_exposure_publish.sh extracts publish_exposure_cache from production source with awk and asserts every field lands and a re-publish replaces the file atomically rather than appending. Mutation-checked by dropping a key, which fails.",
+    "Host: tests/test_exposure_mode_endpoint.py runs the real polaris-httpd against a fixture cache and asserts /api/exposure-mode returns the loader's dial labelled as a cache with its age, reports available:false (never a fabricated mode) when no cache exists, and cannot be mutated by a stray query string.",
+    "Host: tests/test_canary_exposure_cache.py proves camera_exposure_mode() prefers the cache and launches NO gphoto2 subprocess when it answers, falls back to the documented SSH path when the cache is unreachable, and keeps old behaviour when no base URL is set.",
+    "Host: full pre-release gate green (24 passed / 0 failed / 6 skipped), python suite 1402 passed, drift guard reports all suites listed.",
+    "Device (blocked on head recovery): install the kit, confirm GET /api/exposure-mode returns available:true with a plausible age_ms while pgphoto holds the camera, and run scripts/canary-probe.py --shot against the K-1 II confirming EXPOSURE_MODE is read via the loader cache line and no -53 USB-claim failure appears."
+  ]
+}
