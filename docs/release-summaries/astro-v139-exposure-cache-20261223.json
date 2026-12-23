@@ -1,7 +1,7 @@
 {
   "baseline": {
     "candidate_id": "astro-v138-sd-integrity-20261223",
-    "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaaacfbf046",
+    "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
     "patcher_commit": "365302149ddde8be3c605ee927372bd179cecc96"
   },
   "purpose": "Expose the Stage-2 loader's cached exposure-mode dial over HTTP so a diagnostic can determine the camera's exposure mode without claiming the USB interface (#420), and carry forward the libgphoto2 Pentax driver work that landed on main since v138. #420 is the blocker recorded on #206: scripts/canary-probe.py needs the real exposure mode to gate ordinary timed shots when the dial is in B (modes 9/12), but its only prior path opened a fresh gphoto2 session over SSH against a body pgphoto already owns. On a live K-1 II that loses at USB claim before any PTP transaction starts (-53 'Could not claim the USB device'), and pgphoto refuses a duplicate instance outright, so there is no in-process alternative on the camera side either. The probe therefore fell open to the 268 list-shape heuristic, which #251 and #413 show to be unreliable in B (single 00-20 entry; wheel duration acting as pre-delay). The v137 canary on 2026-12-21 stopped before any shutter change or exposure for exactly this reason and claimed no capture pass.",
