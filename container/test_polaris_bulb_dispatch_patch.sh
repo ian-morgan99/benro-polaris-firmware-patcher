@@ -105,9 +105,11 @@ check(word(0x3C) == 0xE3500000 and (word(0x40) >> 28) == 0x1 and
       "a getCameraName error (nonzero return) falls back instead of matching")
 check(word(0x44) == 0xE1A0000D and word(0x50) == 0xE150000D and
       word(0x58) == (0xE5DD0000 | len(patch.MODEL_NAME)) and
-      (word(0x54) >> 28) == 0x1 and (word(0x60) >> 28) == 0x1 and
-      branch_target(cave + 0x54, word(0x54)) == cave + 0x130 and
-      branch_target(cave + 0x60, word(0x60)) == cave + 0x130,
+      (word(0x54) >> 28) == 0x1 and (word(0x68) >> 28) == 0x1 and
+      word(0x60) == (0x05DD0000 | len(patch.K1_NAME)) and word(0x64) == 0x03500000 and
+      tramp[patch.K1_TEXT:patch.K1_TEXT+len(patch.K1_NAME)+1] == patch.K1_NAME + b"\0" and
+      branch_target(cave + 0x54, word(0x54)) == cave + 0x2CC and
+      branch_target(cave + 0x68, word(0x68)) == cave + 0x130,
       "only a whole-buffer match of the registered model label is selected")
 check(word(0x124) == 0xE28DDB02 and word(0x128) == 0xE8BD4007,
       "the timed-Bulb path restores the original (status, duration, files) arguments")

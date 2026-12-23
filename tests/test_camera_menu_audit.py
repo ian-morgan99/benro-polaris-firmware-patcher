@@ -25,3 +25,8 @@ def test_aperture_field_and_duplicate_choices():
     menu = MENU.replace("268", "275").replace("1/125,1/800", "f/2,f/2")
     result = audit([menu, WRITE.replace("261", "276").replace("s:1", "fNum:1")])
     assert result["counts"]["duplicates"] == result["counts"]["in_range"] == 1
+
+
+def test_read_probes_do_not_count_as_writes():
+    probe = "rcv msg from App[13]:type:2;code:258;val:-100"
+    assert audit([probe, probe.replace("258", "261")])["counts"] == {"probes": 2}

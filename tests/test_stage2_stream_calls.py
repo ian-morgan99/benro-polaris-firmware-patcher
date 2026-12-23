@@ -18,7 +18,7 @@ class Image:
             struct.pack_into("<III", self.d, target, *original)
         for site, word in [(0x105854, 0xebfc3ef9), (0x105adc, 0xebfc3e57),
                            (0x105b00, 0xebfc3e4e), (0x105b68, 0xebfc3e34),
-                           (0x1e0cc, 0xebfff0bd), (0x1d5e8, 0xebffdfb8)]:
+                           (0x1e0cc, 0xebfff0bd), (0x1d5e8, 0xebffdfb8), (0x1d4d4, 0xebffdffd)]:
             struct.pack_into("<I", self.d, site, word)
 
     def va_to_off(self, address):
@@ -27,14 +27,14 @@ class Image:
 
 def test_call_destinations():
     calls = patch.checked_redirects(Image(), {"gp_camera_get_single_config": (0x2a600, 48)}, [])
-    assert len(calls) == 6
+    assert len(calls) == 7
     for _, site, arm in calls:
         assert arm >> 24 == 0xeb
         offset = (arm & 0xffffff) - ((arm & 0x800000) << 1)
-        assert site + 8 + offset * 4 == {0x1d5e8: 0x2a618, 0x1e0cc: 0x2a624}.get(site, 0x2a60c)
+        assert site + 8 + offset * 4 == {0x1d4d4: 0x2a618, 0x1d5e8: 0x2a618, 0x1e0cc: 0x2a624}.get(site, 0x2a60c)
 
 
-@pytest.mark.parametrize("bad", [0x105854, 0x105adc, 0x105b00, 0x105b68, 0x1d5e8,
+@pytest.mark.parametrize("bad", [0x105854, 0x105adc, 0x105b00, 0x105b68, 0x1d5e8, 0x1d4d4,
                                  0x2a60c, 0x2a618, 0x2a624, 0x1e0cc, "protected", "size"])
 def test_reject_unaudited_call(bad):
     image = Image()

@@ -168,7 +168,8 @@ def test_other_paths_fall_back_with_original_arguments(kwargs):
 
 @pytest.mark.parametrize("model", [
     "Pentax:K-3 Mark III Monochrome (PTP Mode)",
-    "Pentax:K-1 (PTP Mode)", "Pentax:K-1 Mark II (PTP Mode)",
+    "Pentax:K-1 (PTP Mode)", "Pentax:K-1 Mark II (PTP Mode) suffix",
+    "prefix Pentax:K-1 Mark II (PTP mode)",
     "Pentax:K-3 Mark III X (MTP mode)",
     "prefix Pentax:K-3 Mark III (MTP mode)",
     "Pentax:K-3 Mark III (MTP mode) suffix", "PENTAX K-3 Mark III", "",
@@ -238,3 +239,12 @@ def test_cancel_branch_only_takes_stop_edge_when_equal(equal):
     machine.reg_write(UC_ARM_REG_CPSR, 0x13 | (0x40000000 if equal else 0))
     machine.emu_start(source, 0x1F000, count=1)
     assert machine.reg_read(UC_ARM_REG_PC) == (target if equal else source + 4)
+
+
+@pytest.mark.parametrize("mode,expected", [(8, BURST + 12), (9, BULB), (12, BULB), (20, BULB)])
+def test_registered_k1ii_wheel(mode, expected):
+    assert _run(model="pentax:k-1 mark ii (ptp mode)", mode=mode)["result"][0] == expected
+
+
+def test_k1ii_normal_capture_keeps_stock_path():
+    assert _run(model=patch.K1_NAME.decode(), mode=9, duration=0)["result"][0] == BURST + 12

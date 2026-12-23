@@ -2,7 +2,7 @@
 """Route safe Pentax Bulb requests to pgphoto's timed Bulb helper.
 
 The stock pgphoto capture dispatcher passes the wheel value as ``bTime`` to
-``capture_image_with_Burst``.  On the colour K-3 III a positive value must use
+``capture_image_with_Burst``.  On the K-1 II and colour K-3 III a positive value must use
 the Bulb lifecycle, but only when the camera's live Pentax conditions say that
 the body is in B/lens-B/Astro mode.  A positive value in ordinary Manual mode
 must remain on the normal capture path; sending it to the held-Bulb action is
@@ -92,6 +92,8 @@ MODE_KEY_TEXT = 0x2A4
 # getCameraName reads CameraPrivateCore.a.model, not the UI display name.
 # Exact label from libgphoto2 library.c's 25fb:0189 abilities entry.
 MODEL_NAME = b"Pentax:K-3 Mark III (MTP mode)"
+K1_NAME = b"Pentax:K-1 Mark II (PTP mode)"
+K1_TEXT = 0x2E0
 # The name uses this stack buffer.  Afterwards sp holds the widget pointer and
 # sp+4 holds either its type or the char * borrowed from the widget.
 NAME_BUF_BYTES = 2048
@@ -137,7 +139,7 @@ def build_trampoline(cave, burst, bulb, get_manufacturer, get_name, strcasestr,
                      widget_get_type, widget_get_value, widget_free, strstr):
     # Hand-assembled ARM. Entry registers are the stock burst arguments:
     #   r0 = status, r1 = duration (bTime), r2 = newFiles.
-    # Positive-duration, status-0 Pentax K-3 III (non-Monochrome) requests are
+    # Positive-duration, status-0 Pentax K-1 II and K-3 III (non-Monochrome) requests are
     # routed to capture_image_with_Bulb(status, duration, newFiles) only after
     # a same-session ``pentaxconditions`` read confirms raw exposure mode 9, 12
     # or 20 (B, lens-B or Astro).  The stock burst helper is used for a
@@ -211,12 +213,19 @@ def build_trampoline(cave, burst, bulb, get_manufacturer, get_name, strcasestr,
         # strcasestr must match at the start AND finish at the terminating NUL.
         # This excludes prefixes, suffixes and Monochrome without another gate.
         0x50: 0xE150000D,                                       # cmp r0, sp
-        0x54: br(0x54, cave + restore_fallback, condition=0x1),
-        0x58: 0xE5DD0000 | len(MODEL_NAME),                     # ldrb r0, [sp, #30]
-        0x5C: CMP_R0,
-        0x60: br(0x60, cave + restore_fallback, condition=0x1),
-        0x64: 0xE1A00000,                                       # nop; preserve query layout
-        0x68: 0xE1A00000,
+        0x54: br(0x54, cave + 0x2CC, condition=0x1),             # try K-1 II
+        0x58: 0xE5DD0000 | len(MODEL_NAME),
+        0x5C: br(0x5C, cave + 0x64),
+        0x60: 0x05DD0000 | len(K1_NAME),                        # ldrbeq, only on prefix match
+        0x64: 0x03500000,                                       # cmpeq r0,#0 (exact end)
+        0x68: br(0x68, cave + restore_fallback, condition=0x1),
+        # Immediately after the five publish-result instructions. Preserve
+        # the second comparison's flags through the branch to the NUL check.
+        0x2CC: MOV_R0_SP,
+        0x2D0: 0xE28F1008,                                      # adr r1, K1_TEXT
+        0x2D4: br(0x2D4, strcasestr, link=True),
+        0x2D8: 0xE150000D,                                      # cmp r0,sp
+        0x2DC: br(0x2DC, cave + 0x60),
         # Query the same-session Pentax Conditions widget.  The widget pointer
         # is at sp; a type/char-pointer slot is at sp+4.  A failed read returns
         # an error; it must not start a stock capture of unknown mode.
@@ -407,7 +416,10 @@ def build_trampoline(cave, burst, bulb, get_manufacturer, get_name, strcasestr,
         mode_key_lit: cave + MODE_KEY_TEXT,
         camera_global_lit: camera_global,
     }
+    if BULB_KEEP_PUBLISH_OFFSET + 20 > 0x2CC or K1_TEXT + len(K1_NAME) + 1 > TRAMPOLINE_SIZE:
+        raise ValueError("K-1 II match overlaps the publication path or cave end")
     blob = bytearray(TRAMPOLINE_SIZE)
+    blob[K1_TEXT:K1_TEXT + len(K1_NAME) + 1] = K1_NAME + b"\0"
     for offset, word in words.items():
         struct.pack_into("<I", blob, offset, word)
     blob[PENTAX_TEXT:PENTAX_TEXT + 7] = b"pentax\0"
@@ -758,7 +770,7 @@ def main():
         if changed:
             print("[polaris_bulb_dispatch] FATAL: timed Bulb dispatch marker missing", file=sys.stderr)
             return 1
-        print("[polaris_bulb_dispatch] verified K-3 III live-mode Bulb dispatch and cancel-to-stop")
+        print("[polaris_bulb_dispatch] verified K-1 II/K-3 III live-mode Bulb dispatch and cancel-to-stop")
         return 0
 
     if changed:
@@ -778,7 +790,7 @@ def main():
         else:
             with open(output_path, "wb") as output:
                 output.write(patched)
-        print("[polaris_bulb_dispatch] patched %s: K-3 III live-mode gate, cancel-to-stop, and timed Bulb route" % output_path)
+        print("[polaris_bulb_dispatch] patched %s: K-1 II/K-3 III live-mode gate, cancel-to-stop, and timed Bulb route" % output_path)
     else:
         print("[polaris_bulb_dispatch] already patched (unique verified dispatch)")
     return 0

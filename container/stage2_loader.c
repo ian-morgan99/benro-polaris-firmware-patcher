@@ -513,7 +513,7 @@ static float shutter_seconds(const char *text)
 
 struct shutter_mode {
     unsigned dial, step, seconds;
-    int timer, changeable;
+    int timer, changeable, software;
 };
 
 static int shutter_conditions(void *camera, struct shutter_mode *mode);
@@ -532,6 +532,9 @@ static int parse_shutter_mode(const char *s, struct shutter_mode *m)
         !strstr(s, "; task-changing=no;"))
         return -110;
     m->timer = strstr(s, "; bulb-timer=yes;") != NULL;
+    m->software = strstr(s, "; software-bulb=yes;") != NULL;
+    if (m->software && (m->timer || (m->dial != 9 && m->dial != 12)))
+        return -110;
     m->changeable = strstr(s, "; Tv-changeable=yes;") != NULL;
     if ((!m->timer && !strstr(s, "; bulb-timer=no;")) ||
         (!m->changeable && !strstr(s, "; Tv-changeable=no;")) ||
@@ -551,10 +554,37 @@ static int timer_index(const char *choices, const char *current)
             strspn(choices + 3, "0123456789") != 2 || choices[3] > '5' ||
             choices[5] != ',' || !strncmp(choices, "00-00", 5))
             return -1;
-        if (!strncmp(choices, current, 5))
+        if (!strncmp(choices, current, 5)) {
+            if (found >= 0)
+                return -1;
             found = i;
+        }
     }
     return found;
+}
+
+/* Never publish a stale index after a mode change or removal of a
+ * sentinel. Only an unambiguous exact label can repair the selection. */
+static int selected_choice(struct shutter_reply *r)
+{
+    int found = -1;
+    size_t length = strlen(r->value);
+    const char *item = r->choices;
+    for (int i = 0; *item; i++) {
+        const char *end = strchr(item, ',');
+        if (!end || end == item || ((end - item) == 5 && !strncmp(item, "00-00", 5)))
+            return -110;
+        if ((size_t)(end - item) == length && !memcmp(item, r->value, length)) {
+            if (found >= 0)
+                return -110;
+            found = i;
+        }
+        item = end + 1;
+    }
+    if (found < 0)
+        return -110;
+    snprintf(r->index, sizeof(r->index), "%d", found);
+    return 0;
 }
 
 static int project_shutter(struct shutter_reply *r, const struct shutter_mode *m)
@@ -564,12 +594,22 @@ static int project_shutter(struct shutter_reply *r, const struct shutter_mode *m
     if (!memchr(r->choices, 0, sizeof(r->choices)) || !r->choices[0] ||
         !memchr(r->value, 0, sizeof(r->value)) || !memchr(r->index, 0, sizeof(r->index)))
         return -110;
-    /* IT2 drops zero numerators. Only remove a final sentinel: deleting
-     * any interior choice would change the meaning of command 31. */
+    /* gpManager copies current before checkParamInfo converts ':' to
+     * '-' in the individual choices. Match against the wire spelling. */
+    if (strlen(r->value) == 5 && r->value[2] == ':')
+        r->value[2] = '-';
+    /* Only a final zero sentinel can be removed without shifting command 31. */
     size_t len = strlen(r->choices);
     if (len > 6 && r->choices[len-7] == ',' && !strcmp(r->choices+len-6, "00-00,") &&
         strcmp(r->value, "00-00"))
         r->choices[len-6] = 0;
+    if (m->software) {
+        /* Only the matched driver exposes these local presets. Never
+         * turn a raw M list into a duration or send its index to Tv. */
+        if (strlen(r->value) != 5 || timer_index(r->choices, r->value) < 0)
+            return -110;
+        return selected_choice(r);
+    }
     if (m->timer || m->dial == 9 || m->dial == 12) {
         char current[24] = "Bulb";
         if (m->timer)
@@ -585,7 +625,7 @@ static int project_shutter(struct shutter_reply *r, const struct shutter_mode *m
     } else if (!m->changeable) {
         r->readonly = 1;
     }
-    return 0;
+    return selected_choice(r);
 }
 
 /* The stock 1d5e8 comparison only checks the selected text and then
@@ -593,16 +633,18 @@ static int project_shutter(struct shutter_reply *r, const struct shutter_mode *m
  * complete published menu too, on the periodic producer thread only. */
 static int compare_shutter(const char *current, const char *old)
 {
-    static _Thread_local char previous[2048];
-    static _Thread_local unsigned generation;
-    static _Thread_local int readonly;
+    struct menu_snapshot { char choices[2048]; unsigned generation; int readonly; };
+    static _Thread_local struct menu_snapshot previous[2];
     const struct shutter_reply *r = &config_reply.shutter;
-    if (current == r->value && paced_session()) {
+    /* 1d4d4 is the key 0 (ISO) comparison. Keep independent state
+     * when the same producer alternates between ISO and shutter. */
+    if (current == r->value && paced_session() && memchr(r->choices, 0, sizeof(r->choices))) {
+        struct menu_snapshot *last = &previous[!memcmp(r->name, "iso", 4)];
         unsigned now = atomic_load(&native_gate.generation);
-        if (generation != now || readonly != r->readonly || strcmp(previous, r->choices)) {
-            generation = now;
-            readonly = r->readonly;
-            strcpy(previous, r->choices);
+        if (last->generation != now || last->readonly != r->readonly || strcmp(last->choices, r->choices)) {
+            last->generation = now;
+            last->readonly = r->readonly;
+            strcpy(last->choices, r->choices);
             return 1;
         }
     }
@@ -679,6 +721,7 @@ static ssize_t stream_write(int fd, const void *data, size_t size)
  * index if the dial/step or advertised choices changed since the read. */
 struct shutter_menu {
     unsigned generation, dial, step;
+    int readonly, software, timer;
     char choices[2048];
 };
 static struct shutter_menu shutter_menu;
@@ -704,7 +747,9 @@ static int shutter_command(int command, char *name, void **out, unsigned generat
         atomic_load(&native_gate.owner_tid) != (unsigned)syscall(SYS_gettid))
         return ret ? ret : -110;
     int changed = generation != shutter_menu.generation || mode.dial != shutter_menu.dial ||
-        mode.step != shutter_menu.step || strcmp(reply.choices, shutter_menu.choices);
+        mode.step != shutter_menu.step || mode.software != shutter_menu.software ||
+        mode.timer != shutter_menu.timer || reply.readonly != shutter_menu.readonly ||
+        strcmp(reply.choices, shutter_menu.choices);
     if (changed || command == 31)
         fprintf(stderr, "[stage2] shutter dial=%u step=%u tv=%d timer=%d rd=%d current=%s command=%d changed=%d\n",
                 mode.dial, mode.step, mode.changeable, mode.timer, reply.readonly, reply.value, command, changed);
@@ -722,6 +767,9 @@ static int shutter_command(int command, char *name, void **out, unsigned generat
     shutter_menu.generation = generation;
     shutter_menu.dial = mode.dial;
     shutter_menu.step = mode.step;
+    shutter_menu.readonly = reply.readonly;
+    shutter_menu.software = mode.software;
+    shutter_menu.timer = mode.timer;
     strcpy(shutter_menu.choices, reply.choices);
     config_reply.shutter = reply;
     *out = config_reply.bytes;

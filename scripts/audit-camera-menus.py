@@ -12,7 +12,7 @@ import re
 SET = {258: 265, 259: 266, 260: 267, 261: 268, 276: 275}
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 SEND = re.compile(r"SP_SendMsgToApp success;type\[\d+\],code\[(\d+)\],val\[(.*)")
-WRITE = re.compile(r"rcv msg from App\[\d+\]:type:\d+;code:(\d+);val:(.*)")
+WRITE = re.compile(r"rcv msg from App\[\d+\]:type:(?P<kind>\d+);code:(\d+);val:(.*)")
 
 
 def audit(lines):
@@ -50,11 +50,14 @@ def audit(lines):
             latest[code] = choices, match[1] == "1", number
             continue
         request = WRITE.search(line)
-        if not request or int(request[1]) not in SET:
+        if not request or int(request[2]) not in SET:
             continue
-        code = int(request[1])
+        code = int(request[2])
+        if request["kind"] == "2" and request[3] == "-100":
+            counts["probes"] += 1
+            continue
         counts["writes"] += 1
-        value = re.fullmatch(r"[a-zA-Z]+:(-?\d+);?", request[2])
+        value = re.fullmatch(r"[a-zA-Z]+:(-?\d+);?", request[3])
         if not value:
             counts["unparsed_writes"] += 1
             events.append((number, code, "unparsed write"))
