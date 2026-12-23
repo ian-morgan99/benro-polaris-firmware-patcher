@@ -309,7 +309,12 @@ def main():
     # a new call-site and lifecycle audit before these entries can move.
     in_sha256 = hashlib.sha256(raw).hexdigest()
     native_entries = ()
-    if in_sha256 == "45913ef2d2b930aa22d6bc7ab2d5d13949612e9ac845b90f4dc88fb561bd6c40":
+    # K-1 II dispatch changes only the exact-name check and literal in
+    # the existing Bulb cave. Native call sites and owner PCs are identical.
+    if in_sha256 in {
+        "45913ef2d2b930aa22d6bc7ab2d5d13949612e9ac845b90f4dc88fb561bd6c40",
+        "8972d90e90f071f3f0e1c2f1d37f31591c54482401401a34b5e5849fd0c8f99e",
+    }:
         native_entries = ("waitCameraIdle", "setCameraStatus", "setCameraConfig") + tuple(
             row[0] for row in PASSTHROUGH + CALL_REDIRECTS)
     else:
