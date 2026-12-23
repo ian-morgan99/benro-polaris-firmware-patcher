@@ -1,0 +1,52 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v137-controls-20261220",
+    "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
+    "libgphoto2_ref": "ian-morgan99/libgphoto2 main, the same pin carried by v135, v136 and v137. No driver change in this release: the fault is in our recorder's rotation discipline, not in libgphoto2.",
+    "patcher_commit": "5cfe9f8cb8b58ced27a0205adcd5993d86e47133",
+    "patcher_ref": "patcher main at the v137 build (astro-v137-controls-20261220 provenance), which is the version installed on the rig; this candidate builds from main at that registration plus the K-01/K-1 II evidence records and this release's recorder fix.",
+    "previous_candidate_pins": {
+      "astro-v137-controls-20261220": "5cfe9f8cb8b58ced27a0205adcd5993d86e47133"
+    }
+  },
+  "purpose": "Storage-integrity release. The flight recorder rotated camera-roll.log by renaming a temporary file ONTO the live log. On the stock Polaris kernel that is unsafe: fat_write_inode() inspects both halves of the existing directory entry's cluster and, if either is non-zero, skips the update and returns success. The surviving entry therefore keeps naming the previous generation's first cluster while close() of the detached file frees that chain. That is the fault observed repeatedly as 'FAT-fs (mmcblk0p1): error, fat_get_cluster: invalid cluster chain' with CAMERA~1LOG still listing a cluster both FAT copies mark free. This release clears the slot and makes each directory state durable before the previous generation is released.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "polaris-logwatch compact() no longer renames onto a live FAT entry. It unlinks the target first, fsyncs the parent directory so the empty slot is durable, and only then renames the new generation into it. The disassembly in docs/evidence/polaris-sd-writeback-20261220/SUMMARY.md shows an existing entry with non-zero cluster words is skipped while a previously empty slot is populated normally, so clearing the slot first is what actually avoids the defect. A parent-directory fsync alone does not address the skipped regular-file update; this change removes the case where that skip applies.",
+      "issues": [418, 419, 417]
+    },
+    {
+      "component": "patcher",
+      "summary": "compact() now makes the replacement directory entry durable BEFORE fclose() of the replaced generation, because closing it is what frees the old cluster chain. The sync is retried up to three times; if the removal or the replacement cannot be made durable the rotation is refused and reported instead of being reported as success, and the recorder keeps appending to the current file rather than taking the unsafe path.",
+      "issues": [418]
+    },
+    {
+      "component": "patcher",
+      "summary": "open_roll() fsyncs the parent directory after creating a roll file that did not exist, so the first generation of history is durable. A lost create entry costs one generation rather than corrupting the volume, so this is reported as a warning and is not fatal.",
+      "issues": [419]
+    },
+    {
+      "component": "tests",
+      "summary": "Added regression tests that pin the ordering itself: the target slot must be cleared before the replacement is created, the directory must be synced after the replacement and before fclose(old), and a rotation whose directory state cannot be made durable must report failure. Verified by mutation: reverting either ordering fails the suite. Behaviour on a healthy filesystem cannot expose this kernel defect, so the ordering is asserted directly.",
+      "issues": [418]
+    }
+  ],
+  "known_limits": [
+    "This removes the unsafe rename-over-live-entry pattern from our recorder. It does not patch the stock kernel, and it does not fix the separate FAT mirror omission where allocation updates reach FAT1 but not FAT2 (docs/evidence/polaris-sd-recurrence-20261217/SUMMARY.md). Any other writer on /app/sd that replaces an existing file still hits the same kernel defect, including the vendor Mlog and Wi-Fi log writers.",
+    "The card has not been independently tested for media health. The diagnosis explains the observed pattern without requiring failing flash cells, but a separate backed-up card should be exercised at full capacity before blaming or clearing the medium.",
+    "Do not stage on a volume with active FAT errors. The affected volume still carries the pre-existing corruption from before this fix; this change prevents new occurrences and cannot repair existing ones.",
+    "Never restore the primary FAT by copying FAT2; the mirror is the stale half in every observed case.",
+    "The K-1 II control surface was refusing on v137 at build time (258/259/260 ret:-2, 261 ret:-6, 268 exposing a single 00-20 entry) and no capture pass has been claimed on v137. This release contains no camera-control change, so that remains open on #206 and #420.",
+    "The K-3 III USB attach failure (#70) is untouched by this release.",
+    "Offline gate only: 23 passed, 0 failed, 6 skipped. GREEN means offline-qualified; the device install hash checks remain a separate mandatory gate."
+  ],
+  "validation_focus": [
+    "On disposable media with the same stock kernel, run the recorder across at least four rotations and compare raw directory entries and FAT1 chains before close, after orderly close and after remount. Confirm no entry ever names a cluster both FAT copies mark free.",
+    "Confirm dmesg records no new 'fat_get_cluster: invalid cluster chain' during and after four rotations on a healthy card.",
+    "Include vendor Mlog and Wi-Fi logging as controls so a reduction is attributed to the recorder and not to reduced write volume.",
+    "Preserve the prior log before any interruption test, and confirm the recorder still recovers history after an unclean stop.",
+    "Verify the astro kit installs and port 8090 serves after the flash, and that /api/version reports aligned:true for this candidate.",
+    "Re-run the K-1 II control probes and one capture only after confirming the dial position, since the B-mode guard depends on a mode signal that is not yet obtainable without claiming the USB interface."
+  ]
+}

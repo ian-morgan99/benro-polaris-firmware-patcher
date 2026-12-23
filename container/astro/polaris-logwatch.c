@@ -63,9 +63,40 @@ static int matches(const char *line) {
 static volatile sig_atomic_t stopping;
 static void stop_recording(int sig) { (void)sig; stopping = 1; }
 
+/* Flush the directory that holds `path`.
+ *
+ * WHY THIS EXISTS (#418, #419). /app/sd is vfat mounted errors=continue on a
+ * kernel whose writeback can report success while leaving an existing FAT
+ * directory entry stale. rename() only updates the cached entry; if that
+ * update is lost while the close() that releases the replaced file's clusters
+ * does become durable, the surviving entry points at a chain the FAT has
+ * already marked free -- which is exactly the fault observed as
+ * "fat_get_cluster: invalid cluster chain" with CAMERA~1LOG still listing a
+ * freed cluster. The directory must be durable before the old generation is
+ * released. Returns 0 on success. */
+static int sync_parent(const char *path) {
+    char *copy = strdup(path);
+    if (!copy) return -1;
+    char *slash = strrchr(copy, '/');
+    if (!slash)            memmove(copy, ".", 2);
+    else if (slash == copy) copy[1] = '\0';
+    else                    *slash = '\0';
+    int fd = open(copy, O_RDONLY | O_DIRECTORY);
+    free(copy);
+    if (fd < 0) return -1;
+    int rc = fsync(fd);
+    if (close(fd) != 0 && rc == 0) rc = -1;
+    return rc;
+}
+
 static FILE *open_roll(const char *path, size_t *lines) {
     FILE *f = fopen(path, "a+");
     if (!f) return NULL;
+    /* A newly created log is only visible after the directory is durable. A
+     * lost create entry costs one generation of history rather than
+     * corrupting the volume, so this is reported and not fatal. */
+    if (sync_parent(path))
+        fprintf(stderr, "polaris-logwatch: warning: cannot sync directory of %s\n", path);
     if (flock(fileno(f), LOCK_EX | LOCK_NB) || fseek(f, 0, SEEK_SET)) goto fail;
     int c;
     *lines = 0;
@@ -97,11 +128,55 @@ static int compact(FILE **out, const char *path, size_t *lines, size_t keep) {
     if (skip || ferror(old) || fflush(next) || fsync(fd)) goto done;
     /* Hold locks on both generations across replacement. Never write
      * through the unlinked descriptor after rename. */
-    if (rename(tmp, path)) goto done;
+
+    /* #418/#419: never rename ONTO a live FAT entry on this kernel.
+     * fat_write_inode() inspects the two halves of the existing entry's
+     * cluster and, if either is non-zero, skips the update and returns
+     * success (0xc02a7edc-0xc02a7ef0 -> 0xc02a7fb0). A rename over an
+     * attached target therefore leaves the surviving directory entry naming
+     * the OLD cluster while close() of the detached generation frees it --
+     * the exact "fat_get_cluster: invalid cluster chain" fault observed with
+     * CAMERA~1LOG naming a free cluster. The disassembly shows a previously
+     * EMPTY slot is populated normally, so unlink first, make that durable,
+     * then create the entry. Losing the file for one window is recoverable;
+     * an entry pointing at freed clusters is not. */
+    if (unlink(path) && errno != ENOENT) goto done;
+    int dir_ok = sync_parent(path) == 0;
+    if (!dir_ok) {
+        /* The slot is still occupied on disk. Renaming now would take the
+         * skip path, so abandon this rotation and keep appending to `old`. */
+        fprintf(stderr, "polaris-logwatch: error: cannot make removal of %s durable\n", path);
+        goto done;
+    }
+    int renamed = 0;
+    for (int attempt = 0; attempt < 3 && !renamed; attempt++) {
+        renamed = rename(tmp, path) == 0;
+        if (!renamed) usleep(50000);
+    }
+    if (!renamed) {
+        /* The slot is empty and nothing is attached at the name. Report it
+         * rather than leave a dangling temp the next run must guess about. */
+        fprintf(stderr, "polaris-logwatch: error: rename to %s failed (%s)\n", path, strerror(errno));
+        goto done;
+    }
+    /* The replacement entry must be durable BEFORE close() frees the replaced
+     * generation's clusters, otherwise a lost create update plus a durable
+     * free reproduces the same fault from the other direction. */
+    for (int attempt = 0; attempt < 3 && !dir_ok; attempt++) {
+        dir_ok = sync_parent(path) == 0;
+        if (!dir_ok) usleep(50000);
+    }
+    /* Adopt the new generation first either way: after a successful rename the
+     * old descriptor is unlinked and must never be written through again. */
     *out = next;
     *lines = keep;
     free(tmp);
-    return fclose(old);
+    int rc = fclose(old);
+    if (!dir_ok) {
+        fprintf(stderr, "polaris-logwatch: error: rotation entry for %s is not durable\n", path);
+        return -1;
+    }
+    return rc;
 done:
     if (next) fclose(next);
     unlink(tmp);
