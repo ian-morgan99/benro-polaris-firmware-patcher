@@ -416,42 +416,33 @@ grep -q "startup grace: absorbing identity change" "$GRACE_RECONNECT_LOG"
 rm -rf "$TMP/sys" "$TMP/run" "$RESTART_LOG"
 mkdir -p "$TMP/sys" "$TMP/run"
 make_usb 1-1 25fb 0183 1 3
-# Identities 4 and 5 each persist for ~24 polls (1.2 s at 0.05 s/poll), well
-# above COOLDOWN=4, so each fires a restart. Identity 6 then persists for ~10
-# polls (0.5 s), enough to reach the stable-identity threshold and trigger the
-# quarantine (budget exhausted, churn suppressed). After that the identity flaps
-# faster (0.1 s = 2 polls < COOLDOWN=4) so no quarantined identity ever stays
-# stable long enough to revalidate -- which would reset the budget and allow a
-# 3rd restart. The supervisor therefore stays quarantined for the rest of the
-# window: dlopen loop ends instead of running for the whole window.
-(
-    sleep 1.2; remove_usb 1-1; make_usb 1-1 25fb 0183 1 4   # restart #1 (~t=1.4)
-    sleep 1.2; remove_usb 1-1; make_usb 1-1 25fb 0183 1 5   # restart #2 (~t=2.6), budget exhausted
-    sleep 1.2; remove_usb 1-1; make_usb 1-1 25fb 0183 1 6   # quarantine (~t=4.2)
-    sleep 0.8   # hold identity 6 stable for ~16 polls (>> COOLDOWN=4): the quarantine triggers AND the rebind-on-revalidation fires deterministically (restart #3)
-    n=7
-    while :; do
-        sleep 0.1
-        remove_usb 1-1
-        make_usb 1-1 25fb 0183 1 "$n"
-        n=$((n + 1))
-    done
-) &
-FLAP2=$!
+# Script identity changes at the poll boundary. A separate wall-clock
+# writer can pause for four polls under load and accidentally request
+# a fourth restart, or expose a transient unplug. This case tests
+# device-number churn, with absence tested separately below.
 OPENPOLARIS_RUN_DIR=$TMP/run OPENPOLARIS_USB_SYSFS=$TMP/sys \
 OPENPOLARIS_PROC_ROOT=$TMP/proc \
 OPENPOLARIS_RESTART_GPHOTO=$TMP/restart OPENPOLARIS_USB_POLL_SECS=0.05 \
 OPENPOLARIS_USB_STARTUP_GRACE_POLLS=0 \
 OPENPOLARIS_USB_RESTART_COOLDOWN_POLLS=4 \
 OPENPOLARIS_USB_MAX_RESTARTS=2 OPENPOLARIS_USB_MAX_POLLS=200 \
-sh "$SUPERVISOR" > "$TMP/churn.out" 2>&1
-kill "$FLAP2" 2>/dev/null; wait "$FLAP2" 2>/dev/null || true
-# The restart budget (2) caps the churn restarts even though the identity kept
-# changing -- the dlopen loop ends instead of running for the whole window.
-# Issue #119 (TA follow-up): identity 6 holds for ~10 polls (>= COOLDOWN) before
-# the flap begins, so the quarantine-exit rebind fires one additional restart
-# (#3) on that stable window; the subsequent identity-7+ flap stays suppressed.
-# Total: #1, #2 (churn within budget) + #3 (rebind on revalidation).
+sh -c '
+    sleep() {
+        case "$polls" in
+            24) dev=4 ;;
+            48) dev=5 ;;
+            72) dev=6 ;;
+            *)
+                [ "$polls" -ge 88 ] || return 0
+                dev=$((7 + (polls - 88) / 2))
+                ;;
+        esac
+        printf "%s\n" "$dev" > "$SYSFS_USB/1-1/devnum"
+    }
+    . "$1"
+' sh "$SUPERVISOR" > "$TMP/churn.out" 2>&1
+# Two budgeted restarts, then one stable rebind on identity 6.
+# Subsequent identities last two polls each, below COOLDOWN=4.
 test "$(grep -c restart "$RESTART_LOG" 2>/dev/null || echo 0)" = "3"
 grep -q 'restart_budget_exhausted' "$TMP/churn.out"
 
