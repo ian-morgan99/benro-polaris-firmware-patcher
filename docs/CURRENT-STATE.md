@@ -1,5 +1,7 @@
 # Current repository state
 
+**23 December 2026 · [K-1 II software Bulb and iOS investigation](evidence/k1ii-software-bulb-20261223/SUMMARY.md).** Local driver and patcher changes only. The 64 host presets require the camera timer off. Remote Green button behaviour, exposure timing and both iOS symptoms still need physical tests. The installed version remains v137 and the SD staging hold remains in force.
+
 **21 December 2026 · [v137 installed, camera qualification open](evidence/astro-v137-controls-20261220-install-20261221/SUMMARY.md).** Both firmware and kit verified. K-1 II lists responded. K-3 III absent at USB enumeration. The recorder FAT fault recurred after format. Stop further staging on this volume.
 
 **20 December 2026 · SD diagnosis.** [Stock ARM writeback replay and four observed log rotations](evidence/polaris-sd-writeback-20261220/SUMMARY.md) explain how the camera recorder can leave a free cluster referenced after restart. v136 has the same kernel. Card health remains untested. Keep installation on hold on the affected volume.

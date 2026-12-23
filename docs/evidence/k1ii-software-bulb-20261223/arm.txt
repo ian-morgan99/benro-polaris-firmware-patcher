@@ -1,0 +1,55 @@
+pgphoto.stage2ondisk 59453d2f1551411f57169e3e7cdb3c4fed2a0d0a93f26786dd3230e379f6c936
+libpolaris_stage2.so e23218ce1daf4adfb5d5549f83f670c30b99bda311252c31c785a6f63704d7ad
+getWidgetsName fallback imagequality
+getWidgetsName normal imageformat
+v137 format call RAW+JPEG busy ms 2 waited ms 2 result 3 previous bytes intact False
+v137 format call RAW+JPEG busy ms 3904 waited ms 3904 result 3 previous bytes intact False
+v137 format call JPEG busy ms 3904 waited ms 3904 result 1 previous bytes intact False
+v137 format call RAW+JPEG busy ms 6000 waited ms 5000 result 0 previous bytes intact True
+PASS 0x1076cc target 1 age 254 renew False refused 0 waits 1
+PASS 0x1076cc target 1 age 254 renew True refused 1 waits 1
+PASS 0x1076cc target 1 age 1000 renew False refused 0 waits 0
+PASS 0x1076cc target 1 age 0 renew False refused 0 waits 0
+PASS 0x1076cc target 0 age 254 renew False refused 1 waits 0
+PASS 0x10721c target 1 age 254 renew False refused 1 waits 0
+PASS 0x1072bc target 1 age 254 renew False refused 1 waits 0
+PASS periodic at ms 10000 accepted []
+PASS periodic at ms 12000 accepted [0]
+PASS periodic at ms 14000 accepted [1]
+PASS periodic at ms 16000 accepted [3]
+PASS periodic at ms 18000 accepted [2]
+PASS periodic at ms 20000 accepted [8]
+PASS explicit 0x1e45c
+PASS key 3 busy at clear, dispatch and output, released, 2260 bytes retained
+PASS explicit 0x21698
+PASS key 9 busy at clear, dispatch and output, released, 2260 bytes retained
+PASS 282 read error -110 propagated and camera released
+PASS v135 wire list, M 1/3200 index 50, command 31 admitted
+PASS M to B stale and locked writes refused, 20 seconds read only
+inconsistent manual reply 4294967186 [29]
+PASS sparse 600 second timer and stale B to M index refused
+PASS stream short sends 3+3+3+1 at 0x105854
+PASS stream short sends 3+3+3+1 at 0x105adc
+PASS stream short sends 3+3+3+1 at 0x105b00
+PASS stream short sends 3+3+3+1 at 0x105b68
+PASS simulated owner 1234 0x102ba0 1472 wait ms 1472
+PASS simulated owner 1234 0x102ba0 1660 wait ms 1660
+PASS simulated owner 1234 0x102ba0 2400 wait ms 2000
+PASS simulated owner 1234 0x100540 1660 wait ms 1000
+PASS simulated owner 0 0x102ba0 1660 wait ms 1000
+PASS simulated owner 4321 0x102ba0 1660 wait ms 1000
+PASS ISO simulated owner 1234 0x102ba0 1472 wait ms 1472
+PASS ISO simulated owner 1234 0x102ba0 1660 wait ms 1660
+PASS ISO simulated owner 1234 0x102ba0 2400 wait ms 2000
+PASS ISO simulated owner 1234 0x100540 1660 wait ms 1000
+PASS ISO simulated owner 0 0x102ba0 1660 wait ms 1000
+PASS ISO simulated owner 4321 0x102ba0 1660 wait ms 1000
+PASS actual v135 conditions C5 4641 and descriptor M5:3107 (0, '50', '1/3200')
+PASS actual v135 conditions C5 252 and descriptor M5:3107 (1, '0', '00-20')
+PASS actual v135 conditions C5 4641 and descriptor M5:3107 (0, '50', '1/3200')
+PASS actual duration BL 00:02 2.0
+PASS actual duration BL 00-20 20.0
+PASS actual duration BL 10-00 600.0
+PASS actual duration BL 01:05 65.0
+PASS software 1,30,600 second indices, reject 64
+PASS ISO same choice 6400, notify on 7 to 12 labels, separate from shutter
