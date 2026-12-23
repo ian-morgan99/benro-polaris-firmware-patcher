@@ -113,6 +113,12 @@ static const char *g_astro = ASTRO_DIR;
  * via --fwver-file so the alignment comparison can be exercised off-device; on the
  * Polaris it is the appfs file the stock updater writes. */
 static const char *g_fwver_file = "/app/FwVer";
+/* Issue #420: the Stage-2 loader publishes its cached exposure-mode dial here so a
+ * diagnostic can read the same number the loader used without claiming the USB
+ * interface. It lives in the run dir pgphoto.wrapper.in exports (STAGE2_USB_BINDING_DIR,
+ * /var/run on the head). Overridable via --exposure-cache-file so the endpoint can be
+ * exercised off-device against a fixture file. */
+static const char *g_exposure_cache_file = "/var/run/exposure-mode-cache";
 /* Which mount to talk to. Defaults to the real one on this device; point it at
  * polaris-sim to run a conformance suite without commanding real motors --
  * ConformU fires dozens of slews and syncs and wedged polestar_app when aimed
@@ -4791,6 +4797,64 @@ static void handle(int fd) {
         respond_json(fd, out); return;
     }
 
+    /* Issue #420: the loader's cached exposure-mode dial, for a diagnostic that must
+     * NOT claim the USB interface. WHY. scripts/canary-probe.py needs the camera's
+     * real exposure mode to gate ordinary timed shots when the dial is in B (modes
+     * 9/12). Its only prior path opened a fresh gphoto2 session over SSH against a
+     * body pgphoto already owns, and on a live K-1 II that loses at USB claim before
+     * any PTP transaction starts (-53 'Could not claim the USB device'); pgphoto also
+     * refuses a second instance outright. So the probe fell open to the 268 list-shape
+     * heuristic, which #251/#413 show is unreliable in B. The loader already holds the
+     * authoritative value in process (shutter_menu.dial); it publishes it here so the
+     * probe reads the SAME number the loader used rather than re-querying the camera.
+     * This is a CACHE, not a live read: every field is labelled as such and carries its
+     * generation and age. It must never become an admission decision -- consistent with
+     * the owner snapshot being a timing hint only. When no cache exists yet (loader has
+     * not run, or STAGE2_USB_BINDING_DIR unset) we say so plainly rather than inventing
+     * a value; the caller keeps its documented fail-open fallback. */
+    if (!strcmp(path, "/api/exposure-mode")) {
+        char raw[1024];
+        char dial[32] = "", step[32] = "", secs[32] = "", timer[16] = "";
+        char changeable[16] = "", software[16] = "", readonly[16] = "";
+        char gen[32] = "", stamp[64] = "";
+        char out[768];
+        read_file(g_exposure_cache_file, raw, sizeof raw);
+        if (!raw[0]) {
+            snprintf(out, sizeof out,
+                "{\"ok\":false,\"source\":\"cache\",\"available\":false,"
+                "\"reason\":\"no cached exposure mode; loader has not published one\"}");
+            respond_json(fd, out); return;
+        }
+        kv_get(raw, "exposure_mode_raw", dial, sizeof dial);
+        kv_get(raw, "step", step, sizeof step);
+        kv_get(raw, "seconds", secs, sizeof secs);
+        kv_get(raw, "timer", timer, sizeof timer);
+        kv_get(raw, "changeable", changeable, sizeof changeable);
+        kv_get(raw, "software", software, sizeof software);
+        kv_get(raw, "readonly", readonly, sizeof readonly);
+        kv_get(raw, "generation", gen, sizeof gen);
+        kv_get(raw, "cached_at_epoch_ms", stamp, sizeof stamp);
+        /* Age is computed against the head's wall clock. A clock jump (the #402 class)
+         * can make it negative; clamp to 0 and let the caller judge freshness from the
+         * generation plus this age rather than trusting either alone. */
+        long long cached_ms = strtoll(stamp, NULL, 10);
+        struct timespec now;
+        long long now_ms = 0;
+        if (clock_gettime(CLOCK_REALTIME, &now) == 0)
+            now_ms = (long long)now.tv_sec * 1000LL + (long long)(now.tv_nsec / 1000000);
+        long long age_ms = (cached_ms > 0 && now_ms >= cached_ms) ? (now_ms - cached_ms) : 0;
+        snprintf(out, sizeof out,
+            "{\"ok\":true,\"source\":\"cache\",\"available\":true,"
+            "\"exposure_mode_raw\":%s,\"step\":%s,\"seconds\":%s,\"timer\":%s,"
+            "\"changeable\":%s,\"software\":%s,\"readonly\":%s,\"generation\":%s,"
+            "\"cached_at_epoch_ms\":%lld,\"age_ms\":%lld}",
+            dial[0] ? dial : "null", step[0] ? step : "null", secs[0] ? secs : "null",
+            timer[0] ? timer : "null", changeable[0] ? changeable : "null",
+            software[0] ? software : "null", readonly[0] ? readonly : "null",
+            gen[0] ? gen : "null", cached_ms, age_ms);
+        respond_json(fd, out); return;
+    }
+
     /* Observing site (lat/lon). The solver hint, Alpaca's site, and every
      * alt/az conversion read g_lat/g_lon; GET reports them, POST sets them at
      * runtime and persists to site.conf so a reboot keeps them. */
@@ -6500,6 +6564,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--focal") && i+1 < argc) g_focal = atof(argv[++i]);
         else if (!strcmp(argv[i], "--astro") && i+1 < argc) g_astro = argv[++i];
         else if (!strcmp(argv[i], "--fwver-file") && i+1 < argc) g_fwver_file = argv[++i];
+        else if (!strcmp(argv[i], "--exposure-cache-file") && i+1 < argc) g_exposure_cache_file = argv[++i];
         else if (!strcmp(argv[i], "--lx200-port") && i+1 < argc) lx_port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--indi-port") && i+1 < argc) indi_port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--no-discovery")) discovery = 0;

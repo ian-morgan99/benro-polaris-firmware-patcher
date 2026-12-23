@@ -726,6 +726,61 @@ struct shutter_menu {
 };
 static struct shutter_menu shutter_menu;
 
+/* Issue #420: publish the cached exposure-mode dial so a diagnostic can read the
+ * same number the loader used without claiming the USB interface. The loader is an
+ * in-process shim with no socket of its own, and pgphoto refuses a second instance,
+ * so scripts/canary-probe.py's only prior path was a fresh gphoto2 session over SSH
+ * -- which loses at USB claim on a live body (-53) before any PTP transaction starts.
+ * The value is written to STAGE2_USB_BINDING_DIR (the same run dir pgphoto.wrapper.in
+ * exports and the binding marker already lives in, /var/run on the head), atomically
+ * via tmp+rename so polaris-httpd never reads a half-written file. It is labelled a
+ * cache with its generation and wall-clock stamp; it is a timing hint only and must
+ * never become an admission decision, exactly like the owner snapshot above. */
+static void publish_exposure_cache(const struct shutter_mode *mode, unsigned generation,
+                                   int readonly)
+{
+    const char *run_dir = getenv("STAGE2_USB_BINDING_DIR");
+    if (!run_dir || !mode)
+        return;
+
+    struct timespec wall;
+    unsigned long long epoch_ms = 0;
+    if (clock_gettime(CLOCK_REALTIME, &wall) == 0)
+        epoch_ms = (unsigned long long)wall.tv_sec * 1000ULL + (unsigned long long)(wall.tv_nsec / 1000000);
+
+    char body[512];
+    int length = snprintf(body, sizeof(body),
+                          "exposure_mode_raw=%u\nstep=%u\nseconds=%u\ntimer=%d\n"
+                          "changeable=%d\nsoftware=%d\nreadonly=%d\ngeneration=%u\n"
+                          "cached_at_epoch_ms=%llu\n",
+                          mode->dial, mode->step, mode->seconds, mode->timer,
+                          mode->changeable, mode->software, readonly, generation, epoch_ms);
+    if (length <= 0 || (size_t)length >= sizeof(body))
+        return;
+
+    char tmp[512], final[512];
+    int n = snprintf(final, sizeof(final), "%s/exposure-mode-cache", run_dir);
+    if (n <= 0 || (size_t)n >= sizeof(final))
+        return;
+    n = snprintf(tmp, sizeof(tmp), "%s/exposure-mode-cache.tmp.%d", run_dir, (int)getpid());
+    if (n <= 0 || (size_t)n >= sizeof(tmp))
+        return;
+
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0)
+        return;
+    size_t off = 0;
+    while (off < (size_t)length) {
+        ssize_t w = write(fd, body + off, (size_t)length - off);
+        if (w <= 0) { close(fd); unlink(tmp); return; }
+        off += (size_t)w;
+    }
+    if (fsync(fd) != 0) { /* best effort: a lost fsync only delays the next refresh */ }
+    close(fd);
+    if (rename(tmp, final) != 0)
+        unlink(tmp);
+}
+
 static int shutter_command(int command, char *name, void **out, unsigned generation)
 {
     char key[] = "shutterspeed";
@@ -771,6 +826,10 @@ static int shutter_command(int command, char *name, void **out, unsigned generat
     shutter_menu.software = mode.software;
     shutter_menu.timer = mode.timer;
     strcpy(shutter_menu.choices, reply.choices);
+    /* #420: mirror the just-updated cache to disk for a non-USB reader. Only the
+     * native owner reaches here (owner_tid was verified above), so this is the
+     * authoritative value, not a stale copy. */
+    publish_exposure_cache(&mode, generation, reply.readonly);
     config_reply.shutter = reply;
     *out = config_reply.bytes;
     return 0;

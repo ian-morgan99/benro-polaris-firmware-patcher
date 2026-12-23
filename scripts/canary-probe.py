@@ -19,6 +19,8 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 
 
 def stamp() -> str:
@@ -474,6 +476,54 @@ EXPOSURE_MODE_QUERY_TIMEOUT_S = 10.0
 # sites and existing tests assert `int | None`.
 EXPOSURE_MODE_LAST_REASON: str | None = None
 
+# Issue #420: base URL of the head's polaris-httpd (e.g. http://192.168.0.1:8090).
+# When set, camera_exposure_mode() first reads the loader's cached exposure-mode dial
+# from /api/exposure-mode -- a plain HTTP GET that claims no USB interface and issues
+# no PTP request -- and only falls back to the gphoto2-over-SSH path (which loses at
+# USB claim on a live body, #206) when the cache is unavailable. main() sets this from
+# --exposure-http-base / POLARIS_HTTPD_BASE; it defaults to None so direct callers and
+# existing tests keep the unchanged SSH behaviour.
+EXPOSURE_MODE_HTTP_BASE: str | None = None
+EXPOSURE_MODE_CACHE_TIMEOUT_S = 5.0
+
+
+def cached_exposure_mode(http_base: str | None,
+                         timeout: float = EXPOSURE_MODE_CACHE_TIMEOUT_S):
+    """Read the loader's cached exposure-mode dial over HTTP (#420).
+
+    Returns ``(mode, age_ms)`` on a usable cache hit, or ``(None, None)`` when there is
+    no base URL, the endpoint is unreachable, or it reports no cache yet. This is the
+    non-USB path the acceptance asks for: a GET against polaris-httpd, never a gphoto2
+    session, so it works while pgphoto holds interface 0. The value is a CACHE -- the
+    caller must treat age_ms/generation as a hint, not a live read, and must not turn
+    it into an admission decision. Deliberately silent on failure: a diagnostic that
+    cannot reach the cache falls through to the documented SSH/list-shape path.
+    """
+    if not http_base:
+        return None, None
+    url = http_base.rstrip("/") + "/api/exposure-mode"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "VSCode-LMStudio-Bridge"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+    except (urllib.error.URLError, OSError, ValueError):
+        return None, None
+    if not isinstance(data, dict) or not data.get("available"):
+        return None, None
+    raw = data.get("exposure_mode_raw")
+    if raw is None:
+        return None, None
+    try:
+        mode = int(raw)
+    except (TypeError, ValueError):
+        return None, None
+    age = data.get("age_ms")
+    try:
+        age = int(age) if age is not None else None
+    except (TypeError, ValueError):
+        age = None
+    return mode, age
+
 
 def classify_exposure_mode_failure(rc: int, stderr: str) -> str:
     """Name the reason a conditions read produced no mode, from gphoto2's stderr.
@@ -550,6 +600,21 @@ def camera_exposure_mode(ssh_host: str | None,
     if os.environ.get("POLARIS_EXPOSURE_MODE_QUERY", "1") == "0":
         EXPOSURE_MODE_LAST_REASON = "disabled-by-env"
         return None
+    # #420 primary path: read the loader's cached dial over HTTP when a base URL is
+    # configured. This claims no USB interface and issues no PTP request, so it works
+    # while pgphoto holds the camera -- exactly what the SSH gphoto2 path below cannot
+    # do on a live body. Only taken when EXPOSURE_MODE_HTTP_BASE is set (main() sets it
+    # from --exposure-http-base / POLARIS_HTTPD_BASE); otherwise behaviour is unchanged.
+    if EXPOSURE_MODE_HTTP_BASE:
+        mode, age = cached_exposure_mode(EXPOSURE_MODE_HTTP_BASE)
+        if mode is not None:
+            EXPOSURE_MODE_LAST_REASON = None
+            print(f"{stamp()} EXPOSURE_MODE raw={mode} age_ms={age} "
+                  f"(loader cache via HTTP; no USB claim, #420)", flush=True)
+            return mode
+        print(f"{stamp()} EXPOSURE_MODE loader cache unavailable at "
+              f"{EXPOSURE_MODE_HTTP_BASE}; falling back to SSH gphoto2 (#420)",
+              flush=True)
     env = ("LD_LIBRARY_PATH=/app/lib/stage2:/app/lib "
            "CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34 "
            "IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2")
@@ -1012,9 +1077,21 @@ def main() -> int:
     ap.add_argument("--no-file-check", action="store_true",
                     help="report a completion timeout as FAIL without consulting the file "
                          "system (the pre-#192 behaviour)")
+    ap.add_argument("--exposure-http-base", default=None,
+                    help="base URL of the head's polaris-httpd for the #420 cached "
+                         "exposure-mode read (default http://<host>:8090; pass 'off' to "
+                         "disable and use only the SSH gphoto2 path)")
     args = ap.parse_args()
     if args.ssh_host is None and not args.no_file_check:
         args.ssh_host = f"root@{args.host}"
+    # #420: point camera_exposure_mode at the head's HTTP cache by default so the B-mode
+    # guard reads the loader's own dial without claiming USB. --exposure-http-base off (or
+    # POLARIS_HTTPD_BASE=off) opts back into the SSH-only path.
+    global EXPOSURE_MODE_HTTP_BASE
+    base = args.exposure_http_base or os.environ.get("POLARIS_HTTPD_BASE")
+    if base is None:
+        base = f"http://{args.host}:8090"
+    EXPOSURE_MODE_HTTP_BASE = None if base.lower() == "off" else base
     if not args.probe and not args.shot and not args.list_shutters:
         ap.error("choose --probe, --shot or --list-shutters")
     if args.shot and args.expected_files is None:

@@ -401,6 +401,20 @@ PY_TESTS=(
     tests/test_verify_device_install.py
     tests/test_canary_bulb.py
     tests/test_canary_two_shot.py
+    # #420: the probe must read the loader's cached exposure-mode dial over HTTP so the
+    # B-mode guard works on a live body without claiming USB (the SSH gphoto2 path loses
+    # at -53 before any PTP request). These pin the probe-side reader: it parses the JSON,
+    # camera_exposure_mode() prefers the cache and launches NO gphoto2 subprocess when it
+    # answers, an unreachable cache falls back to the documented SSH path, and the default
+    # (no base URL) keeps the old behaviour so existing callers are unaffected. Offline-safe:
+    # urlopen is faked, no device, no network, ~0.03 s.
+    tests/test_canary_exposure_cache.py
+    # #420 server half: runs the real polaris-httpd against a fixture cache file and asserts
+    # /api/exposure-mode returns the loader's dial labelled as a cache with its age, reports
+    # available:false (never a fabricated mode) when no cache exists, and cannot be mutated by
+    # a stray query string. Skips loudly if gcc/webui.h are unavailable -- an unexecuted gate
+    # test is the #292/#299 failure mode. Offline-safe: loopback only, ~1.7 s.
+    tests/test_exposure_mode_endpoint.py
     tests/test_pentax_bulb_variations.py
     tests/test_astro_multishot.py
     tests/test_display_fwver_monotonic.py
@@ -978,6 +992,29 @@ else
     else
         echo "FAIL: stage2 init-trace one-shot logic (#297) -- see /tmp/prerelease-stage2-init-trace.log"
         tail -20 /tmp/prerelease-stage2-init-trace.log || true
+        fail=$((fail + 1))
+    fi
+fi
+
+# container/test_stage2_exposure_publish.sh is the behavioural suite for the #420
+# exposure-mode cache publisher. Like the trace test it extracts the real helper from
+# container/stage2_loader.c with awk and compiles that on the host, because the loader
+# itself only builds for ARM. It proves the file the loader writes carries every field
+# the httpd endpoint and the probe both parse, and that a re-publish replaces it
+# atomically rather than appending -- the failure mode that would make the cache look
+# published while reading back stale or malformed values.
+if sh "$ROOT/container/test_stage2_exposure_publish.sh" \
+        > /tmp/prerelease-stage2-exposure-publish.log 2>&1; then
+    echo "PASS: stage2 exposure-mode cache publish (#420)"
+    pass=$((pass + 1))
+else
+    rc=$?
+    if [ "$rc" -eq 77 ]; then
+        echo "SKIP: stage2 exposure-mode cache publish (no C compiler)"
+        skip=$((skip + 1))
+    else
+        echo "FAIL: stage2 exposure-mode cache publish (#420) -- see /tmp/prerelease-stage2-exposure-publish.log"
+        tail -20 /tmp/prerelease-stage2-exposure-publish.log || true
         fail=$((fail + 1))
     fi
 fi
