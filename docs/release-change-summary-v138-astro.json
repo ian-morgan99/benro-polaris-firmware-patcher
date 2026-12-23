@@ -14,22 +14,32 @@
     {
       "component": "patcher",
       "summary": "polaris-logwatch compact() no longer renames onto a live FAT entry. It unlinks the target first, fsyncs the parent directory so the empty slot is durable, and only then renames the new generation into it. The disassembly in docs/evidence/polaris-sd-writeback-20261220/SUMMARY.md shows an existing entry with non-zero cluster words is skipped while a previously empty slot is populated normally, so clearing the slot first is what actually avoids the defect. A parent-directory fsync alone does not address the skipped regular-file update; this change removes the case where that skip applies.",
-      "issues": [418, 419, 417]
+      "issues": [
+        "418",
+        "419",
+        "417"
+      ]
     },
     {
       "component": "patcher",
       "summary": "compact() now makes the replacement directory entry durable BEFORE fclose() of the replaced generation, because closing it is what frees the old cluster chain. The sync is retried up to three times; if the removal or the replacement cannot be made durable the rotation is refused and reported instead of being reported as success, and the recorder keeps appending to the current file rather than taking the unsafe path.",
-      "issues": [418]
+      "issues": [
+        "418"
+      ]
     },
     {
       "component": "patcher",
       "summary": "open_roll() fsyncs the parent directory after creating a roll file that did not exist, so the first generation of history is durable. A lost create entry costs one generation rather than corrupting the volume, so this is reported as a warning and is not fatal.",
-      "issues": [419]
+      "issues": [
+        "419"
+      ]
     },
     {
       "component": "tests",
       "summary": "Added regression tests that pin the ordering itself: the target slot must be cleared before the replacement is created, the directory must be synced after the replacement and before fclose(old), and a rotation whose directory state cannot be made durable must report failure. Verified by mutation: reverting either ordering fails the suite. Behaviour on a healthy filesystem cannot expose this kernel defect, so the ordering is asserted directly.",
-      "issues": [418]
+      "issues": [
+        "418"
+      ]
     }
   ],
   "known_limits": [
