@@ -18,8 +18,13 @@ sshd :22 + astro :8090 down, station MAC 48:e7:da:d4:b5:73 off LAN.
 Recovery per docs/FIRMWARE-INSTALL-PROCESS.md = physical power cycle (not remote).
 
 ## Resume next session (after "head is up"), from repo root:
+  # install-astro-kit.sh takes <build-dir> POSITIONAL (not --build); flags validated:
   ./scripts/release/install-astro-kit.sh out/astro-v139-exposure-cache-20261223 --no-indexes --reboot
   ./scripts/verify-installed-build.sh out/astro-v139-exposure-cache-20261223
+  # --no-indexes: astrometry indexes already on the card (v138 shipped them).
+  # --reboot waits for :8090 after install (default max-wait 600s).
+  # A background recovery watcher (head-recovery-watch.sh) logs to recovery-watch.log
+  # when :22 and :8090 both return; it takes no action. Stop with: kill <pid>
 Then K-1 II API tests: confirm GET /api/exposure-mode returns available:true with
 plausible age_ms while pgphoto holds the camera, and canary-probe.py reads the dial
 via the loader cache with no -53 USB-claim failure.
@@ -27,3 +32,5 @@ via the loader cache with no -53 USB-claim failure.
 ## Open todos (genuinely incomplete — NOT marked done)
 - Install kit: blocked on power cycle
 - Test K-1 II via API after install
+
+## Latest probe (01:03Z): 22=down 8090=down — STILL_WEDGED_HOLD (~18h since reboot).
