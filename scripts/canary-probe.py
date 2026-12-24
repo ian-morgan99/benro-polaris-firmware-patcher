@@ -594,9 +594,6 @@ def camera_exposure_mode(ssh_host: str | None,
     entirely if a run shows any sign of disturbance.
     """
     global EXPOSURE_MODE_LAST_REASON
-    if not ssh_host:
-        EXPOSURE_MODE_LAST_REASON = "no-ssh-target"
-        return None
     if os.environ.get("POLARIS_EXPOSURE_MODE_QUERY", "1") == "0":
         EXPOSURE_MODE_LAST_REASON = "disabled-by-env"
         return None
@@ -615,6 +612,16 @@ def camera_exposure_mode(ssh_host: str | None,
         print(f"{stamp()} EXPOSURE_MODE loader cache unavailable at "
               f"{EXPOSURE_MODE_HTTP_BASE}; falling back to SSH gphoto2 (#420)",
               flush=True)
+    # The SSH guard belongs HERE, not at the top of the function. It used to be first,
+    # which meant --no-file-check (ssh_host=None) reported "no-ssh-target" and never
+    # attempted the HTTP read -- even though that read needs no SSH target at all, and
+    # is precisely the path #420 exists to provide. Only the gphoto2 fallback below
+    # actually requires an SSH target.
+    if not ssh_host:
+        EXPOSURE_MODE_LAST_REASON = (
+            "cache-unavailable-and-no-ssh-target" if EXPOSURE_MODE_HTTP_BASE
+            else "no-ssh-target")
+        return None
     env = ("LD_LIBRARY_PATH=/app/lib/stage2:/app/lib "
            "CAMLIBS=/app/lib/stage2/libgphoto2/2.5.34 "
            "IOLIBS=/app/lib/stage2/libgphoto2_port/0.12.2")
@@ -1221,6 +1228,12 @@ def main() -> int:
             return EXIT_PRECONDITION
 
         if args.probe:
+            # Report the dial in a pure health check too. --probe never called
+            # camera_exposure_mode() at all -- only --shot did -- so a run that printed
+            # PROBE-DONE proved nothing about the mode the body is in, which is exactly
+            # the datum #412 and the B-mode timed-shot guard need. Fail-open: an
+            # unreadable dial stays None and the probe still passes.
+            result["exposure_mode_raw"] = camera_exposure_mode(args.ssh_host)
             print(f"{stamp()} PROBE-DONE", flush=True)
             result["status"] = "pass"
             result["rc"] = 0

@@ -143,3 +143,52 @@ def test_default_base_is_none_keeps_old_behaviour(monkeypatch):
     """The module default is no base URL, so direct callers/tests are unchanged."""
     mod = load_probe()
     assert mod.EXPOSURE_MODE_HTTP_BASE is None
+
+
+def test_http_cache_works_with_no_ssh_target(monkeypatch):
+    """--no-file-check leaves ssh_host=None. The cache read needs no SSH target at all,
+    so it must still succeed. The ssh_host guard used to sit above the HTTP attempt,
+    which made --no-file-check report 'no-ssh-target' and never try the cache -- the
+    exact path #420 exists to provide."""
+    mod = load_probe()
+    monkeypatch.delenv("POLARIS_EXPOSURE_MODE_QUERY", raising=False)
+    _patch_urlopen(monkeypatch, mod, {
+        "ok": True, "available": True, "exposure_mode_raw": 9, "age_ms": 120,
+    })
+
+    def boom(*a, **k):
+        raise AssertionError("no SSH may be attempted when the cache answers")
+    monkeypatch.setattr(mod.subprocess, "run", boom)
+
+    mod.EXPOSURE_MODE_HTTP_BASE = "http://192.168.0.1:8090"
+    try:
+        assert mod.camera_exposure_mode(None) == 9
+        assert mod.EXPOSURE_MODE_LAST_REASON is None
+    finally:
+        mod.EXPOSURE_MODE_HTTP_BASE = None
+
+
+def test_cache_unavailable_and_no_ssh_target_names_both_causes(monkeypatch):
+    """With no cache and no SSH target the read fails open, but the reason must say
+    the cache was unreachable too -- 'no-ssh-target' alone would send a reader looking
+    for a missing --ssh-host instead of a head that is not serving /api/exposure-mode."""
+    mod = load_probe()
+    monkeypatch.delenv("POLARIS_EXPOSURE_MODE_QUERY", raising=False)
+    _patch_urlopen(monkeypatch, mod, raise_exc=urllib.error.URLError("refused"))
+
+    mod.EXPOSURE_MODE_HTTP_BASE = "http://192.168.0.1:8090"
+    try:
+        assert mod.camera_exposure_mode(None) is None
+        assert mod.EXPOSURE_MODE_LAST_REASON == "cache-unavailable-and-no-ssh-target"
+    finally:
+        mod.EXPOSURE_MODE_HTTP_BASE = None
+
+
+def test_no_base_and_no_ssh_target_keeps_reason_unchanged(monkeypatch):
+    """With no base URL configured nothing changed for existing callers: the reason
+    stays exactly 'no-ssh-target', which tests/test_canary_bulb.py asserts."""
+    mod = load_probe()
+    monkeypatch.delenv("POLARIS_EXPOSURE_MODE_QUERY", raising=False)
+    assert mod.EXPOSURE_MODE_HTTP_BASE is None
+    assert mod.camera_exposure_mode(None) is None
+    assert mod.EXPOSURE_MODE_LAST_REASON == "no-ssh-target"
