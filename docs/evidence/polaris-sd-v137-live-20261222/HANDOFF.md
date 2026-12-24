@@ -38,17 +38,62 @@ NOT sufficient and would give a misleading test result.
     even the build-asserted marker stage2_model_uses_r5_shims scores 0). Use
     ubireader_extract_files.
 
+## DIAGNOSIS OF THE WEDGE (from docs/evidence/polaris-v138-install-20261223/)
+The v138 flash log shows phases 1-4 all PASSED: identity PASS, FwPkt/ tree staged,
+firmwareInfo MD5s verified ON THE DEVICE, SD unmounted cleanly (POLARIS_SD_UNMOUNTED),
+reboot sent. Then phase [5/6] waited the full 900s and the device never returned:
+  "WARN: device not back after 900s" / "ERROR: cannot read uptime after reboot -
+   cannot prove the flash ran."
+The log ENDS there, so the chained kit install in phase [7/7] NEVER RAN.
+
+docs/FIRMWARE-INSTALL-PROCESS.md says a flash deletes /app/network_telnetd.sh (the
+boot hook that starts the web UI) and only install_astro.sh recreates it, and that
+nothing installs the astro stack at the post-flash boot. The symptoms we have been
+seeing for ~19h match that state exactly: :80 OPEN (polestar_app still serving),
+:8090 DOWN (astro UI never started), station MAC not on LAN (no autojoin), :22 down.
+
+So the partial boot may be a MISSING BOOT HOOK, not a failed NAND write. It cannot
+be confirmed either way while ssh is down, because FwVer can only be read over ssh.
+
+DO NOT blindly re-flash. After the power cycle, read FwVer first (cheap, harmless):
+  ssh -o ConnectTimeout=25 root@192.168.0.1 'cat /app/FwVer; ls -l /app/network_telnetd.sh'
+  - If it reports 6.0.0.54.138 -> the v138 flash DID land and the wedge is just the
+    kit/boot-hook step that never ran. #420 still needs a .139 flash for the write
+    half, but you now know the previous flash worked and NAND writes are viable.
+  - If it reports 6.0.0.54.137 -> the flash never applied; treat this as a failed
+    reflash and expect the same failure mode to repeat.
+
+TRAP THAT CAUSED THIS: release-fwpkt.sh waits --max-wait (default 900s) for the
+device to return BEFORE phase [7/7]. If it times out, the kit is never installed and
+the device is left in exactly this partial-boot state with no boot hook. A NAND
+reflash plus kit install plus reboot can exceed 900s. So when flashing:
+  ./scripts/release/release-fwpkt.sh out/astro-v139-exposure-cache-20261223 --max-wait 2400
+and if the log shows the device did not return, run the kit install yourself once
+ssh is back rather than assuming [7/7] completed:
+  ./scripts/release/install-astro-kit.sh out/astro-v139-exposure-cache-20261223 --no-indexes --reboot
+
 ## Resume next session (after "head is up"), from repo root:
-  # ONE command. release-fwpkt.sh is the canonical installer and already chains
-  # everything: gate -> stage FwPkt/ tree -> on-device MD5 verify -> reboot ->
-  # wait for return -> [7/7] install-astro-kit.sh --no-indexes --reboot ->
-  # [7/7] verify-installed-build.sh. Verified in the script at lines ~605-612,
+  # STEP 0 - cheap, harmless, and decides everything else. Read FwVer over ssh
+  # BEFORE flashing (see DIAGNOSIS above). It tells you whether the v138 flash
+  # actually landed and whether NAND reflashing on this unit is viable at all.
+  ssh -o ConnectTimeout=25 root@192.168.0.1 'cat /app/FwVer; ls -l /app/network_telnetd.sh'
+
+  # STEP 1 - one command for the rest. release-fwpkt.sh is the canonical installer
+  # and already chains: gate -> stage FwPkt/ tree -> on-device MD5 verify ->
+  # reboot -> wait for return -> [7/7] install-astro-kit.sh --no-indexes --reboot
+  # -> [7/7] verify-installed-build.sh. Verified in the script at lines ~605-612,
   # not inferred from its header comment.
-  ./scripts/release/release-fwpkt.sh out/astro-v139-exposure-cache-20261223
+  # --max-wait 2400 is REQUIRED, not optional: the default 900s is what caused the
+  # current wedge. The device never returned inside 900s, so phase [7/7] was skipped
+  # and the kit + boot hook were never installed.
+  ./scripts/release/release-fwpkt.sh out/astro-v139-exposure-cache-20261223 --max-wait 2400
 
   # Do NOT follow it with a manual install-astro-kit.sh / verify-installed-build.sh:
   # that re-installs the kit and re-verifies, costing an extra reboot cycle for no
   # benefit. This is the same hand-written-sequence drift that issue #58 documents.
+  # EXCEPTION: if the flash log again shows "device not back after <N>s", then [7/7]
+  # did NOT run. In that case, once ssh is back, install the kit yourself:
+  #   ./scripts/release/install-astro-kit.sh out/astro-v139-exposure-cache-20261223 --no-indexes --reboot
   # Only add --no-kit if you deliberately want to stage firmware without the kit;
   # the script then warns that :8090 stays closed until the kit is installed.
 
