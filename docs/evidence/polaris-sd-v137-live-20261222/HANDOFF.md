@@ -145,6 +145,12 @@ than concluding #420 is broken.
 - Test K-1 II via API after install: not started
 
 ## Watcher verified sound (immune to the :80 trap)
+Restart it from the tracked copy with:
+  nohup bash docs/evidence/polaris-sd-v137-live-20261222/head-recovery-watch.sh \
+    > /dev/null 2>&1 &
+bash -n on the tracked copy: SYNTAX OK. Caveat found while checking: line 4 hardcodes
+LOG as an absolute path under this checkout, so a restart works from any cwd but the
+script will write to the wrong place if the repo is ever moved or cloned elsewhere.
 Read /tmp/head-recovery-watch.sh (PID 135106) rather than assuming. It probes only
 :22 and :8090 and declares RECOVERED only when BOTH are open, so the Hitron router's
 :80 cannot produce a false recovery. Caveat: it lives in /tmp, not in the repo, so it
