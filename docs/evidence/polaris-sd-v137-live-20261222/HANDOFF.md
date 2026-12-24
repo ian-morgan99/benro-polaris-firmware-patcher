@@ -24,8 +24,12 @@
   commands below do.
 
 ## Blocked on device (needs physical power cycle)
-Head hard-wedged ~15.5h since v138 flash (reboot 06:50Z): AP web :80 only,
-sshd :22 + astro :8090 down, station MAC 48:e7:da:d4:b5:73 off LAN.
+Since the v138 flash (reboot 06:50Z) sshd :22 and astro :8090 have been unreachable,
+station MAC 48:e7:da:d4:b5:73 is not on the LAN, and no polaris_* AP appears in a
+rescan. An earlier note called this "AP web :80 only" -- that was wrong; see the
+correction under DIAGNOSIS below, :80 on 192.168.0.1 is the ISP router.
+So the head's actual state is UNKNOWN: it may be dark, flashed-but-hookless, or simply
+radio-asleep, and these cannot be told apart remotely while ssh is down.
 Recovery per docs/FIRMWARE-INSTALL-PROCESS.md = physical power cycle (not remote).
 
 ## CORRECTION (verified from the published bytes, not assumed)
@@ -59,12 +63,33 @@ The log ENDS there, so the chained kit install in phase [7/7] NEVER RAN.
 
 docs/FIRMWARE-INSTALL-PROCESS.md says a flash deletes /app/network_telnetd.sh (the
 boot hook that starts the web UI) and only install_astro.sh recreates it, and that
-nothing installs the astro stack at the post-flash boot. The symptoms we have been
-seeing for ~19h match that state exactly: :80 OPEN (polestar_app still serving),
-:8090 DOWN (astro UI never started), station MAC not on LAN (no autojoin), :22 down.
+nothing installs the astro stack at the post-flash boot. That is consistent with :22
+and :8090 both being down.
 
-So the partial boot may be a MISSING BOOT HOOK, not a failed NAND write. It cannot
-be confirmed either way while ssh is down, because FwVer can only be read over ssh.
+CORRECTION TO AN EARLIER VERSION OF THIS DIAGNOSIS: it claimed ":80 OPEN (polestar_app
+still serving)" as evidence of a partial boot. That was WRONG and is exactly the trap
+documented in docs/ISSUE-WBS-2026-11-14.md section 1.1. Verified directly:
+  - ip route get 192.168.0.1 -> via 192.168.68.1 dev enp11s0 (this host is on
+    192.168.68.89/22, so 192.168.0.1 is NOT local; it goes out through the gateway)
+  - GET http://192.168.0.1/ -> 302 to /login.html, Server: GoAhead-Webs,
+    <title>Log in to Common Router - Hitron Technologies</title>
+So :80 on that address is the ISP modem/router, not the head. Nothing in this repo
+treats :80 as head evidence -- install-astro-kit.sh gates on :8090 alone.
+
+Therefore we have NO positive evidence of the head's state at all. Two explanations
+remain equally live and cannot be distinguished remotely right now:
+  (a) flashed to .138 but left without /app/astro and its boot hook by the skipped
+      phase [7/7], and/or
+  (b) plain radio sleep -- the firmware powers Wi-Fi down 60s after the last client
+      disconnects, and wifi-keepalive deliberately will not hold a connection while
+      the mount is unaligned (ISSUE-WBS-2026-11-14 section 1).
+A nmcli rescan found no polaris_* AP in range, which is consistent with either (the
+AP is off when the head is dark OR when its radio is asleep). Note the station MAC
+check was never conclusive either: the head only appears on the LAN when it has
+autojoined our network, which requires /app/sd/polaris-wifi/autojoin to exist.
+
+What is actually known: the v138 flash was staged and verified on-device, the SD was
+unmounted cleanly, a reboot was sent, and the script never got proof of a reboot.
 
 DO NOT blindly re-flash. After the power cycle, read FwVer first (cheap, harmless):
   ssh -o ConnectTimeout=25 root@192.168.0.1 'cat /app/FwVer; ls -l /app/network_telnetd.sh'
@@ -119,9 +144,11 @@ than concluding #420 is broken.
 - Flash FwPkt + re-stage kit: blocked on physical power cycle of the head
 - Test K-1 II via API after install: not started
 
-## Latest probe (02:15Z): 22=down 8090=down 80=OPEN, MAC off LAN — STILL_WEDGED_HOLD
-(~19.5h since the v138 reboot). Recovery watcher PID 135106 is running; stop with
-`kill 135106`.
+## Latest probe (03:32Z): 22=down 8090=down, MAC not on LAN, no polaris_* AP in scan.
+:80 answers but that is the Hitron router, NOT the head -- see the correction above.
+VERDICT: UNKNOWN head state (dark, or flashed-but-hookless, or radio asleep). Needs a
+physical power cycle to make progress. Recovery watcher PID 135106 is running; stop
+with `kill 135106`.
 
 ## FIXED: the flash-timeout abort now explains what it leaves behind (51d0d82)
 Root cause of this wedge, from docs/evidence/polaris-v138-install-20261223/: phases

@@ -506,16 +506,19 @@ else
       # This abort is correct, but on its own it is dangerously incomplete. A reboot
       # has already been triggered and the flash may well have landed, in which case
       # appfs has been replaced and /app/astro plus its boot hook are gone -- and
-      # because we exit here, phase [7/7] never reinstalls them. The device then
-      # serves :80 forever with no :8090 and no wifi autojoin, which looks like a
+      # because we exit here, phase [7/7] never reinstalls them. Nothing then starts
+      # the astro stack at boot, so :8090 stays closed indefinitely, which reads as a
       # hung device rather than a half-finished install. Observed on 2026-12-23
-      # installing v138: the log ends at this line and the rig stayed in that state
-      # for ~19h until a physical power cycle. Say what was left behind and how to
-      # finish it, so the operator is not left guessing.
+      # installing v138: the log ends at this line and the rig stayed unreachable for
+      # ~19h until a physical power cycle. Say what was left behind and how to finish
+      # it, so the operator is not left guessing.
       echo "       The reboot was already sent, so the flash may have succeeded even" >&2
       echo "       though we cannot prove it. If it did, /app/astro and its boot hook" >&2
-      echo "       were deleted and this run did NOT restore them: the device will" >&2
-      echo "       serve :80 but never :8090, and wifi autojoin stays off." >&2
+      echo "       were deleted and this run did NOT restore them: nothing starts the" >&2
+      echo "       astro stack at boot, so port 8090 stays closed until the kit is" >&2
+      echo "       re-installed. Do NOT read a live :80 on $HOST as evidence the head" >&2
+      echo "       is up -- with the AP down that address can be answered by another" >&2
+      echo "       device entirely (see docs/ISSUE-WBS-2026-11-14.md section 1.1)." >&2
       echo "       Recovery once ssh returns (do not re-flash first -- read FwVer and" >&2
       echo "       check for the hook, so you know whether the flash actually landed):" >&2
       echo "         ssh -o ConnectTimeout=$SSH_CONNECT_TIMEOUT $SSH_USER@$HOST \\" >&2

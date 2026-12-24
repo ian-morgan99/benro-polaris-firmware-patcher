@@ -118,9 +118,27 @@ class NamesTheConsequence(unittest.TestCase):
         self.assertIn("network_telnetd.sh", err)
 
     def test_says_8090_will_not_come_back(self):
-        """The visible symptom is :80 up and :8090 dead; the message must say so."""
+        """The visible symptom is :8090 never coming up; the message must say so."""
         proc = run_block(extract_block(), install_kit="1", kit_dir_exists=True)
-        self.assertIn(":8090", proc.stderr)
+        self.assertIn("8090", proc.stderr)
+
+    def test_does_not_claim_the_device_serves_80(self):
+        """docs/ISSUE-WBS-2026-11-14.md section 1.1 records that with the AP down,
+        192.168.0.1:80 can be answered by an entirely different device -- a Hitron
+        router admin page, on this very host's subnet. Nothing in this repo treats :80
+        as head evidence; install-astro-kit.sh gates on :8090 alone. An earlier version
+        of this message asserted 'the device will serve :80', which is both unverified
+        and exactly the misdiagnosis that section warns about."""
+        proc = run_block(extract_block(), install_kit="1", kit_dir_exists=True)
+        self.assertNotIn("serve :80", proc.stderr)
+        self.assertNotIn("serves :80", proc.stderr)
+
+    def test_warns_against_reading_80_as_head_evidence(self):
+        """The operator must be told the collision exists, not just left to find it."""
+        proc = run_block(extract_block(), install_kit="1", kit_dir_exists=True)
+        err = proc.stderr
+        self.assertIn(":80", err)
+        self.assertIn("ISSUE-WBS-2026-11-14", err)
 
     def test_does_not_claim_the_flash_failed(self):
         """We cannot prove either outcome. Asserting failure would send the operator
