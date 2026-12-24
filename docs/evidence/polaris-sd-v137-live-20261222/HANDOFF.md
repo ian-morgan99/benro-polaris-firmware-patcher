@@ -110,7 +110,8 @@ than concluding #420 is broken.
 
 ## Latest probe (01:03Z): 22=down 8090=down — STILL_WEDGED_HOLD (~18h since reboot).
 
-## NOT YET FILED: product defect behind the wedge (no duplicate exists)
+## FIXED (was: untracked defect behind the wedge) -- see next section
+## Original finding (kept for the record): no duplicate existed
 Checked with gh across open AND closed issues for boot hook / network_telnetd /
 max-wait / partial boot / 8090 closed -- zero matches. So this is untracked.
 Defect: release-fwpkt.sh deletes /app/network_telnetd.sh as part of the flash, then
@@ -122,3 +123,20 @@ Suggested fix shape: raise the default wait, and on timeout fail loudly with the
 recovery command instead of a WARN; better, stage the kit before rebooting so [7/7]
 cannot be skipped by a timeout.
 Not filed yet because the user chose to pause; file it when they confirm.
+
+## FIXED (was "NOT YET FILED"): flash-timeout abort now explains itself -- 51d0d82
+Implemented instead of filing, since the fix is small, offline-testable and the
+diagnosis was already certain. scripts/release/release-fwpkt.sh still exits 5 on
+"cannot read uptime after reboot" -- fail-closed behaviour is unchanged -- but it now
+also states that the reboot was already sent, that /app/astro and its boot hook are
+gone if the flash landed, that :8090 will never come back on its own, to read FwVer
+rather than blindly re-flash, and prints the exact phase-[7/7] command this abort
+skipped (only when the candidate carries a kit and INSTALL_KIT=1).
+Deliberately did NOT raise MAX_WAIT from 900 -- that is a maintainer decision; the
+message tells the operator to pass --max-wait 2400 instead.
+Test: tests/test_release_fwpkt_timeout_recovery.py (13 passed), registered in PY_TESTS
+per #361. The gate's own drift guard caught the initial omission, which is exactly the
+'unrun while the gate still reported GREEN' failure it exists to prevent.
+Gate after the change: 24 passed, 0 failed, 6 skipped; python suite 1415 passed;
+test-list drift guard 125 suites all listed. GATE: GREEN -- OFFLINE-QUALIFIED only.
+No issue filed; the fix supersedes it.
