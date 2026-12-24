@@ -129,6 +129,23 @@ OUR_K3=$(strings "$PTP2" | grep -c "K-3 Mark III")
 OUR_COND=$(strings "$PTP2" | grep -c "pentaxconditions")
 echo "  our ptp2.so: 'K-3 Mark III' x$OUR_K3, 'pentaxconditions' x$OUR_COND"
 
+# Build-equivalence with what actually ships. meson defaults pentax_research_capture to
+# FALSE, but the release build turns it on -- and _get_Pentax_Bulb returns
+# GP_ERROR_NOT_SUPPORTED without it, so a default-config build publishes 93 entries and is
+# MISSING /main/actions/bulb entirely. I measured that 93-entry tree, saw bulb gone, and
+# nearly filed it as a v139 regression on the K-3 III. It was my own build configuration.
+# The shipped head driver carries pentaxbulbtimerprobe; so must any local build claiming to
+# represent it.
+RC=$(strings "$PTP2" | grep -c "pentaxbulbtimerprobe")
+if [ "$RC" -eq 0 ]; then
+  echo "  WARNING: this ptp2.so was built WITHOUT pentax_research_capture."
+  echo "           The shipped driver has it. Without it /main/actions/bulb is absent and"
+  echo "           bulb get/put return NOT_SUPPORTED, so results are NOT comparable to a"
+  echo "           released build. Rebuild with: meson setup -Dpentax_research_capture=true"
+else
+  echo "  research-capture paths present (matches shipped build configuration)"
+fi
+
 # Build identity. Without this a green run says nothing about any release.
 #
 # The SHA must come from the ARTIFACT, not from the checkout. The first version of this
