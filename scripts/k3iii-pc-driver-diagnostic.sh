@@ -111,12 +111,18 @@ if [ -z "$PREFIX" ]; then
     LIBDIR=$(cd "$CAMLIBS_DIR/../.." && pwd)
   fi
 else
-  LIBDIR=$PREFIX/lib
-  CAMLIBS_DIR=$(ls -d "$PREFIX"/lib/libgphoto2/*/ 2>/dev/null | tail -1)
-  PTP2=${CAMLIBS_DIR}ptp2.so
+  # Do not assume the layout. A meson install with a multiarch libdir lands at
+  # <prefix>/lib/x86_64-linux-gnu/libgphoto2/2.5.34/, not <prefix>/lib/libgphoto2/...,
+  # so a hardcoded lib/ path silently finds nothing and the run dies on a missing .so.
+  PTP2=$(find "$PREFIX" -name ptp2.so -size +100k 2>/dev/null | sort -r | head -1)
+  [ -n "$PTP2" ] || fail "no ptp2.so under --prefix $PREFIX"
+  CAMLIBS_DIR=$(dirname "$PTP2")
+  LIBDIR=$(find "$PREFIX" -name "libgphoto2.so.6*" -printf "%h\n" 2>/dev/null | sort -u | head -1)
+  [ -n "$LIBDIR" ] || LIBDIR=$(dirname "$CAMLIBS_DIR")
 fi
 [ -f "$PTP2" ] || fail "ptp2.so not found: $PTP2"
-IOLIBS=$(ls -d "$LIBDIR"/libgphoto2_port/*/ 2>/dev/null | tail -1)
+IOLIBS=$(find "$(dirname "$CAMLIBS_DIR")" -maxdepth 2 -type d -name "0.12.*" 2>/dev/null | head -1)
+[ -n "$IOLIBS" ] || IOLIBS=$(ls -d "$LIBDIR"/libgphoto2_port/*/ 2>/dev/null | tail -1)
 
 echo "  ptp2.so: $PTP2"
 OUR_K3=$(strings "$PTP2" | grep -c "K-3 Mark III")
