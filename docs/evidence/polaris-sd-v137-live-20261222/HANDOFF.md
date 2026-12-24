@@ -39,19 +39,19 @@ NOT sufficient and would give a misleading test result.
     ubireader_extract_files.
 
 ## Resume next session (after "head is up"), from repo root:
-  # STEP 1 - flash firmware (delivers the WRITE half; also required because the
-  # kit is stamped .139 and the device reports .138).
+  # ONE command. release-fwpkt.sh is the canonical installer and already chains
+  # everything: gate -> stage FwPkt/ tree -> on-device MD5 verify -> reboot ->
+  # wait for return -> [7/7] install-astro-kit.sh --no-indexes --reboot ->
+  # [7/7] verify-installed-build.sh. Verified in the script at lines ~605-612,
+  # not inferred from its header comment.
   ./scripts/release/release-fwpkt.sh out/astro-v139-exposure-cache-20261223
-  # STEP 2 - re-stage the astro kit (a flash replaces appfs, which deletes
-  # /app/astro and its boot hook, so the kit MUST be re-installed after it).
-  ./scripts/release/install-astro-kit.sh out/astro-v139-exposure-cache-20261223 --no-indexes --reboot
-  ./scripts/verify-installed-build.sh out/astro-v139-exposure-cache-20261223
-  # --no-indexes: astrometry indexes already on the card (v138 shipped them).
-  # --reboot waits for :8090 after install (default max-wait 600s).
-  # A background recovery watcher (head-recovery-watch.sh) logs to recovery-watch.log
-  # when :22 and :8090 both return; it takes no action. Stop with: kill <pid>
-  # STEP 3 - verify both halves landed.
-  ./scripts/verify-installed-build.sh out/astro-v139-exposure-cache-20261223
+
+  # Do NOT follow it with a manual install-astro-kit.sh / verify-installed-build.sh:
+  # that re-installs the kit and re-verifies, costing an extra reboot cycle for no
+  # benefit. This is the same hand-written-sequence drift that issue #58 documents.
+  # Only add --no-kit if you deliberately want to stage firmware without the kit;
+  # the script then warns that :8090 stays closed until the kit is installed.
+
 Then K-1 II API tests: confirm GET /api/exposure-mode returns available:true with
 plausible age_ms while pgphoto holds the camera, and canary-probe.py reads the dial
 via the loader cache with no -53 USB-claim failure.
