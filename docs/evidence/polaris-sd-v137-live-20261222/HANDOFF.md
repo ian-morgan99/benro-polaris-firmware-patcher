@@ -9,8 +9,19 @@
   (FwPkt.zip 04ac2356cb4ef0fcf64160064c89cf9875b7ac2780f18724a6fc0629218c9f07,
    astro-bundle.tar.gz 7de4c0b775249c4624f9ac608ba284f2e2778447feda68ceff3d0b451024948f).
   Recorded in docs/FWPKT-PROVENANCE-CONTRACT.md.
-- libgphoto2 main synced to origin (34e1bb90f).
-- Patcher origin/main at d8bf361; working tree clean (0 uncommitted).
+- libgphoto2 main synced to origin (34e1bb90f), clean, and identical to the
+  git_commit recorded in the kit's build-source-provenance.txt -- so the published
+  kit is reproducible from this checkout with no drift.
+- Patcher origin/main at e125c29; working tree clean (0 uncommitted). Landed since
+  the kit was published: 56a12b0 handoff, 8241c49 #420 ships in two halves,
+  078fd3f resume is one command, 4055764 wedge diagnosis, 30121ea defect note,
+  51d0d82 installer abort fix + test, e125c29 this record.
+  Changed paths are docs/, tests/ and scripts/release/release-fwpkt.sh. That last one
+  is a HOST-SIDE installer that runs on the workstation; it is not in install-manifest.json
+  and nothing from it is copied to the device, so the published kit and its digests above
+  are unaffected and still current. But note the fix is therefore NOT inside the published
+  kit -- it only takes effect when flashing from this checkout, which is what the resume
+  commands below do.
 
 ## Blocked on device (needs physical power cycle)
 Head hard-wedged ~15.5h since v138 flash (reboot 06:50Z): AP web :80 only,
@@ -105,38 +116,42 @@ actually run once (the cache is written on the first shutter-mode read), rather
 than concluding #420 is broken.
 
 ## Open todos (genuinely incomplete — NOT marked done)
-- Install kit: blocked on power cycle
-- Test K-1 II via API after install
+- Flash FwPkt + re-stage kit: blocked on physical power cycle of the head
+- Test K-1 II via API after install: not started
 
-## Latest probe (01:03Z): 22=down 8090=down — STILL_WEDGED_HOLD (~18h since reboot).
+## Latest probe (02:15Z): 22=down 8090=down 80=OPEN, MAC off LAN — STILL_WEDGED_HOLD
+(~19.5h since the v138 reboot). Recovery watcher PID 135106 is running; stop with
+`kill 135106`.
 
-## FIXED (was: untracked defect behind the wedge) -- see next section
-## Original finding (kept for the record): no duplicate existed
-Checked with gh across open AND closed issues for boot hook / network_telnetd /
-max-wait / partial boot / 8090 closed -- zero matches. So this is untracked.
-Defect: release-fwpkt.sh deletes /app/network_telnetd.sh as part of the flash, then
-waits --max-wait (default 900s) for the device to return BEFORE phase [7/7]. On
-timeout it prints a WARN and exits without installing the kit or recreating the boot
-hook, leaving the device serving :80 but with no :8090 and no autojoin -- indefinitely.
-It also never warns that it has just removed the hook. Cost: ~19h of device downtime.
-Suggested fix shape: raise the default wait, and on timeout fail loudly with the exact
-recovery command instead of a WARN; better, stage the kit before rebooting so [7/7]
-cannot be skipped by a timeout.
-Not filed yet because the user chose to pause; file it when they confirm.
+## FIXED: the flash-timeout abort now explains what it leaves behind (51d0d82)
+Root cause of this wedge, from docs/evidence/polaris-v138-install-20261223/: phases
+1-4 passed (identity PASS, FwPkt/ tree staged, firmwareInfo MD5s verified on-device,
+SD unmounted cleanly, reboot sent), then phase [5/6] waited the full 900s, the device
+never returned, and the log ends at "cannot read uptime after reboot — cannot prove
+the flash ran" with exit 5. Failing closed there is correct. What was missing is that
+it stopped talking: the reboot had already been sent, so if the flash landed then appfs
+was replaced, deleting /app/astro and the boot hook at /app/network_telnetd.sh, and
+because the script exits before phase [7/7] nothing restored them. The device then
+serves :80 forever with no :8090 and no wifi autojoin — indistinguishable from a hung
+device, and FwVer cannot be read to tell which it is until ssh returns. Cost: ~19h.
 
-## FIXED (was "NOT YET FILED"): flash-timeout abort now explains itself -- 51d0d82
-Implemented instead of filing, since the fix is small, offline-testable and the
-diagnosis was already certain. scripts/release/release-fwpkt.sh still exits 5 on
-"cannot read uptime after reboot" -- fail-closed behaviour is unchanged -- but it now
-also states that the reboot was already sent, that /app/astro and its boot hook are
-gone if the flash landed, that :8090 will never come back on its own, to read FwVer
-rather than blindly re-flash, and prints the exact phase-[7/7] command this abort
-skipped (only when the candidate carries a kit and INSTALL_KIT=1).
-Deliberately did NOT raise MAX_WAIT from 900 -- that is a maintainer decision; the
-message tells the operator to pass --max-wait 2400 instead.
+Checked gh across open AND closed issues for boot hook / network_telnetd / max-wait /
+partial boot / 8090 closed: zero matches, so this was untracked. Implemented rather
+than filed, since the fix is small and offline-testable.
+
+The abort still exits 5 — fail-closed behaviour unchanged — but now states the
+consequence, says to read FwVer rather than blindly re-flash, prints the exact phase
+[7/7] command this run skipped (only when the candidate carries a kit and INSTALL_KIT=1),
+and mentions --max-wait.
+Deliberately did NOT raise MAX_WAIT from 900: that is a maintainer decision, and it
+doubles worst-case operator wait on every flash. The message tells the operator to pass
+--max-wait 2400 instead.
 Test: tests/test_release_fwpkt_timeout_recovery.py (13 passed), registered in PY_TESTS
-per #361. The gate's own drift guard caught the initial omission, which is exactly the
-'unrun while the gate still reported GREEN' failure it exists to prevent.
+per #361. The gate's own drift guard caught the initial omission — exactly the "unrun
+while the gate still reported GREEN" failure it exists to prevent.
 Gate after the change: 24 passed, 0 failed, 6 skipped; python suite 1415 passed;
-test-list drift guard 125 suites all listed. GATE: GREEN -- OFFLINE-QUALIFIED only.
-No issue filed; the fix supersedes it.
+drift guard 125 suites all listed. GATE: GREEN — OFFLINE-QUALIFIED only.
+
+Still open as a design proposal (NOT implemented): stage the kit before rebooting so
+[7/7] cannot be skipped by a timeout at all. That is a behavioural change to the
+canonical installer and needs a maintainer decision.
