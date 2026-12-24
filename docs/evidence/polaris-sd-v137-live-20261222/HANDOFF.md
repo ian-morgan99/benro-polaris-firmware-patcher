@@ -140,6 +140,26 @@ If available:false after a correct flash + kit install, check that the loader ha
 actually run once (the cache is written on the first shutter-mode read), rather
 than concluding #420 is broken.
 
+## v139 artifacts re-verified end-to-end (all 12 manifest entries)
+Extracted FwPkt.zip and then appfs.ubifs with ~/.local/bin/ubireader_extract_files
+(probed with --help first, per the gate's resolve_ubireader rule that a wrapper can be
+on PATH yet crash at import). Hashed every install-manifest.json entry against the
+extracted bytes:
+
+  manifest entries=12 verified=12 mismatch=0 not-located=0
+
+Note on method: manifest paths are DEVICE paths (/app/FwVer, /app/lib/stage2/...), so a
+naive os.path.join(build_dir, path) finds almost nothing -- my first attempt reported
+"checked=1" and looked like a pass while silently skipping 11 entries. The mapping that
+works is /app/X -> appfs_x/<volume>/ubifs/X. A low checked count is the signal that the
+mapping is wrong, not that the kit is fine.
+Confirmed again in the shipped loader: lib/stage2/libpolaris_stage2.so carries both
+"%s/exposure-mode-cache" and "%s/exposure-mode-cache.tmp.%d", sha256
+27cbfc03d876cdab9275b1e2f1d9f83041119187173ccdfc8ab9224c5fb2f76b, matching the manifest.
+Published blobs unchanged: FwPkt.zip 04ac2356cb4ef0fcf64160064c89cf9875b7ac2780f18724a6fc0629218c9f07,
+astro-bundle.tar.gz 7de4c0b775249c4624f9ac608ba284f2e2778447feda68ceff3d0b451024948f.
+Temp extraction removed afterwards (disk is at 93%).
+
 ## libgphoto2 repo state (inspected, not assumed)
 Toplevel /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2; ONE worktree;
 working tree clean; main == origin/main == 34e1bb90f ("Exercise all 12 K-1 II ISO
