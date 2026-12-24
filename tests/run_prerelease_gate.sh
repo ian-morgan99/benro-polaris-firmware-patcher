@@ -409,6 +409,12 @@ PY_TESTS=(
     # (no base URL) keeps the old behaviour so existing callers are unaffected. Offline-safe:
     # urlopen is faked, no device, no network, ~0.03 s.
     tests/test_canary_exposure_cache.py
+    # #412 -- command 268 answers RD:1 with a single collapsed entry while the dial
+    # is physically on B, which is correct for Bulb. shutter_options() refused RD:1
+    # unconditionally, so --list-shutters exited 1 in exactly the state the issue must
+    # be observed in. Pins that the read path tolerates RD:1 and that every write path
+    # still refuses it, since RD:1 genuinely blocks a WRITE.
+    tests/test_canary_shutter_readonly.py
     # #420 server half: runs the real polaris-httpd against a fixture cache file and asserts
     # /api/exposure-mode returns the loader's dial labelled as a cache with its age, reports
     # available:false (never a fabricated mode) when no cache exists, and cannot be mutated by

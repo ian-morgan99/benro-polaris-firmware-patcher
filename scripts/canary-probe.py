@@ -665,11 +665,30 @@ def timed_list_blocker(model, mode):
     return None
 
 
-def shutter_options(p: Polaris, timeout: float = 10.0, quiet: bool = False):
-    """Read the current shutter index and option list through command 268."""
+# RD as last reported by command 268, for diagnostics that want to show it without
+# changing this function's (current, options) contract. Same convention as
+# EXPOSURE_MODE_LAST_REASON above.
+SHUTTER_OPTIONS_LAST_RD: str | None = None
+
+
+def shutter_options(
+    p: Polaris,
+    timeout: float = 10.0,
+    quiet: bool = False,
+    allow_readonly: bool = False,
+):
+    """Read the current shutter index and option list through command 268.
+
+    RD is INVERTED: RD:0 means the control is available, RD:1 means read-only.
+    With the dial on B the K-1 II legitimately answers RD:1 with a single collapsed
+    entry (#412), so RD:1 is not an error for a pure read. It still blocks a WRITE,
+    which is why the strict default is kept and only the diagnostic opts out.
+    """
+    global SHUTTER_OPTIONS_LAST_RD
     p.send(SHUTTER_INFO_COMMAND)
     response = p.wait_code(SHUTTER_INFO_COMMAND, timeout)
     raw_options = field(response, "R")
+    SHUTTER_OPTIONS_LAST_RD = field(response, "RD")
     if raw_options is None:
         raise RuntimeError(f"shutter-info response has no R option list: {response}")
     # Remove only the protocol terminator. Filtering an interior blank
@@ -679,7 +698,7 @@ def shutter_options(p: Polaris, timeout: float = 10.0, quiet: bool = False):
         raise RuntimeError(f"shutter-info response has an empty option list: {response}")
     if not all(options) or field(response, "ret") not in (None, "0"):
         raise RuntimeError(f"invalid indexed shutter list: {response}")
-    if field(response, "RD") not in (None, "0"):
+    if SHUTTER_OPTIONS_LAST_RD not in (None, "0") and not allow_readonly:
         raise RuntimeError(f"shutter list is read-only: {response}")
     current_raw = field(response, "V") or field(response, "shutter")
     current = None
@@ -1213,7 +1232,12 @@ def main() -> int:
             # a hard-coded table: the K-3 III tops out at 00-30 while other bodies
             # expose longer slots, and a case that silently SKIPs because a slot is
             # missing is indistinguishable from one that was never attempted (#203).
-            current, options = shutter_options(p)
+            # RD:1 is the CORRECT answer with the dial on B (#412): the collapsed
+            # bulb list is read-only by design. Refusing it here left the one
+            # diagnostic that correlates dial to shutter list unable to run in
+            # exactly the state it must be observed in. Allowed for this read and
+            # reported in the payload; write paths keep the strict default.
+            current, options = shutter_options(p, allow_readonly=True)
             mode = camera_exposure_mode(args.ssh_host)
             blocker = timed_list_blocker(model, mode)
             slots = []
@@ -1225,6 +1249,7 @@ def main() -> int:
                 "model": model,
                 "current_index": current,
                 "exposure_mode_raw": mode,
+                "shutter_list_readonly": SHUTTER_OPTIONS_LAST_RD,
                 "timed_list_blocker": blocker,
                 "bulb_slot_list": is_bulb_slot_list(options),
                 "options": options,
