@@ -144,6 +144,12 @@ than concluding #420 is broken.
 - Flash FwPkt + re-stage kit: blocked on physical power cycle of the head
 - Test K-1 II via API after install: not started
 
+## Watcher verified sound (immune to the :80 trap)
+Read /tmp/head-recovery-watch.sh (PID 135106) rather than assuming. It probes only
+:22 and :8090 and declares RECOVERED only when BOTH are open, so the Hitron router's
+:80 cannot produce a false recovery. Caveat: it lives in /tmp, not in the repo, so it
+is gone if the host reboots -- restart it with the same two-port logic if needed.
+
 ## Latest probe (03:32Z): 22=down 8090=down, MAC not on LAN, no polaris_* AP in scan.
 :80 answers but that is the Hitron router, NOT the head -- see the correction above.
 VERDICT: UNKNOWN head state (dark, or flashed-but-hookless, or radio asleep). Needs a
