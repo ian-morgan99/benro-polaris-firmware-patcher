@@ -246,6 +246,24 @@ conclusion still holds on the evidence that does exist — a capture arriving on
 camlib, because the process listening there loads no libgphoto2 — but "where 264 is forwarded from" is an
 open question, not a documented fact.
 
+**That open question is now closed (2026-12-24, v139 head).** The hop is `plink_send()`. `/api/link/send`
+parses `cmd` and calls `plink_send((int)cmd, pol->sub, args)` (`container/astro/polaris-httpd.c`, in the
+`/api/link/send` handler), and the plink socket is opened with `plink_open(g_mount_host, g_mount_port)`
+(:4429) where those are `127.0.0.1` and `9090` (:131-132). So **every** allowlisted opcode the webui issues —
+not just 264, but the option reads 265/266/267/268/275 and the setters 258/259/260/261/276 — is answered by
+`polestar_app`, verified live: `netstat -ltnp` reports `250/polestar_app` on `:9090`, and `/proc/250/maps`
+contains no libgphoto2 and no `libpolaris_stage2.so`, while `/proc/1131/maps` (pgphoto) contains both.
+
+**Consequence, and it changes an issue's stated fix location.** #412 ("B-mode switch does not refresh shutter
+enum list") says "Layer: pgphoto 261 publish path (must republish on mode change)". That is wrong: the 268
+enum list the webui renders comes from polestar_app over 9090, and our Stage-2 loader is injected into pgphoto
+only — there is no hook for us on the path that produces that list. Ruled out at the same time: staleness on
+our side. Three consecutive 268 sends each returned a fresh reply (`age_ms` reset to ~6 s, `count` 3→4→5→6),
+so httpd is not caching it and `paintExposure()` rebuilds the `<select>` whenever the option signature
+changes. Patching polestar_app is not free either — `scripts/build-release-candidate.sh:261-262` retires the
+previous polestar_app Bulb patch because it "zeroed bulb_ms and forced the plain-capture branch". See #412 for
+the measured state and the two remaining options.
+
 Consequence for anyone picking up the open item: **this is not fixable in the driver**, which already
 works as shown above. It needs either the head to surface pgphoto's storage state, or the astro layer to
 query storage itself and report it. Cheapest interim option worth scoping first: a pre-capture storage
