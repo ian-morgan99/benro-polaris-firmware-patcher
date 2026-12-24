@@ -503,6 +503,29 @@ else
     done
     if [ -z "$UPTIME_AFTER" ]; then
       echo "ERROR: cannot read uptime after reboot — cannot prove the flash ran." >&2
+      # This abort is correct, but on its own it is dangerously incomplete. A reboot
+      # has already been triggered and the flash may well have landed, in which case
+      # appfs has been replaced and /app/astro plus its boot hook are gone -- and
+      # because we exit here, phase [7/7] never reinstalls them. The device then
+      # serves :80 forever with no :8090 and no wifi autojoin, which looks like a
+      # hung device rather than a half-finished install. Observed on 2026-12-23
+      # installing v138: the log ends at this line and the rig stayed in that state
+      # for ~19h until a physical power cycle. Say what was left behind and how to
+      # finish it, so the operator is not left guessing.
+      echo "       The reboot was already sent, so the flash may have succeeded even" >&2
+      echo "       though we cannot prove it. If it did, /app/astro and its boot hook" >&2
+      echo "       were deleted and this run did NOT restore them: the device will" >&2
+      echo "       serve :80 but never :8090, and wifi autojoin stays off." >&2
+      echo "       Recovery once ssh returns (do not re-flash first -- read FwVer and" >&2
+      echo "       check for the hook, so you know whether the flash actually landed):" >&2
+      echo "         ssh -o ConnectTimeout=$SSH_CONNECT_TIMEOUT $SSH_USER@$HOST \\" >&2
+      echo "           'cat /app/FwVer; ls -l /app/network_telnetd.sh'" >&2
+      if [ "$INSTALL_KIT" = "1" ] && [ -d "$BUILD_DIR/astro-bundle/COPY-TO-SD-CARD-ROOT/polaris-astro" ]; then
+        echo "       Then finish the install (this is phase [7/7], skipped by this abort):" >&2
+        echo "         $ROOT/scripts/release/install-astro-kit.sh $BUILD_DIR --no-indexes --reboot" >&2
+      fi
+      echo "       A NAND reflash plus kit install plus reboot can exceed ${MAX_WAIT}s;" >&2
+      echo "       pass --max-wait 2400 on the next attempt if the device is slow to boot." >&2
       exit 5
     fi
     echo "Uptime after reboot: ${UPTIME_AFTER}s (was ${UPTIME_BEFORE}s)"

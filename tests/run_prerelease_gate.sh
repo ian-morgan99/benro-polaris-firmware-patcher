@@ -534,6 +534,17 @@ PY_TESTS=(
     # the pattern out of both scripts and evaluates it under real bash, which also
     # pins the two copies together -- they share no helper.
     tests/test_release_fwpkt_identity_pattern.py
+    # Installing v138 on 2026-12-23 hit the post-reboot "cannot read uptime" abort
+    # and exited 5. Failing closed was right; what was missing is that it stopped
+    # talking. The reboot had already been sent, so the flash may well have landed --
+    # in which case appfs was replaced, deleting /app/astro and its boot hook, and
+    # because the script exits before phase [7/7] nothing restored them. The rig then
+    # served :80 with no :8090 and no autojoin for ~19h, looking like a hung device
+    # rather than a half-finished install, and the log gave neither cause nor fix.
+    # Pinned here so the abort keeps failing closed AND keeps naming the consequence,
+    # the FwVer check to run first, and the phase-[7/7] command it skipped. Offline:
+    # extracts that block from the shipped script with awk and runs it under bash.
+    tests/test_release_fwpkt_timeout_recovery.py
     # Added by PR #299 (ta/astro-regression-suite) but never registered here, which left
     # main RED: the drift guard below fails whenever a tests/test_*.py exists that this
     # array does not name. The suite is offline-safe -- it runs astro_regression/runner.py
