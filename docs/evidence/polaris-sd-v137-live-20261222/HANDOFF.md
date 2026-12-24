@@ -140,6 +140,21 @@ If available:false after a correct flash + kit install, check that the loader ha
 actually run once (the cache is written on the first shutter-mode read), rather
 than concluding #420 is broken.
 
+## libgphoto2 repo state (inspected, not assumed)
+Toplevel /home/ian/Documents/VSCodeProjects/LibGphoto2/libgphoto2; ONE worktree;
+working tree clean; main == origin/main == 34e1bb90f ("Exercise all 12 K-1 II ISO
+labels through the built driver"), which is the exact git_commit recorded in the v139
+kit's build-source-provenance.txt -- so the published kit is reproducible from here.
+Remotes: origin = ian-morgan99/libgphoto2, upstream = gphoto/libgphoto2.
+Branch reachability checked with merge-base --is-ancestor rather than by name:
+  - origin/reconcile-359-369 (276ef7437) IS an ancestor of main, so the #359/#369
+    capability-bit naming fix is already in the driver the kit builds against.
+  - All eight origin/rescue/stash-* branches are NOT reachable from main. They are
+    pushed to origin, so nothing is lost, but they hold orphaned WIP (issue190 timed-
+    Bulb probe, K-3 III PID edits, pre-rescue rollbacks). Do not assume any of that
+    work is in the shipped driver -- it is not.
+  - main is 424 ahead / 157 behind upstream/master: a long-lived fork, expected.
+
 ## Open todos (genuinely incomplete — NOT marked done)
 - Flash FwPkt + re-stage kit: blocked on physical power cycle of the head
 - Test K-1 II via API after install: not started
