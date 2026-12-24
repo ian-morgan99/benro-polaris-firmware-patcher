@@ -109,3 +109,16 @@ than concluding #420 is broken.
 - Test K-1 II via API after install
 
 ## Latest probe (01:03Z): 22=down 8090=down — STILL_WEDGED_HOLD (~18h since reboot).
+
+## NOT YET FILED: product defect behind the wedge (no duplicate exists)
+Checked with gh across open AND closed issues for boot hook / network_telnetd /
+max-wait / partial boot / 8090 closed -- zero matches. So this is untracked.
+Defect: release-fwpkt.sh deletes /app/network_telnetd.sh as part of the flash, then
+waits --max-wait (default 900s) for the device to return BEFORE phase [7/7]. On
+timeout it prints a WARN and exits without installing the kit or recreating the boot
+hook, leaving the device serving :80 but with no :8090 and no autojoin -- indefinitely.
+It also never warns that it has just removed the hook. Cost: ~19h of device downtime.
+Suggested fix shape: raise the default wait, and on timeout fail loudly with the exact
+recovery command instead of a WARN; better, stage the kit before rebooting so [7/7]
+cannot be skipped by a timeout.
+Not filed yet because the user chose to pause; file it when they confirm.
