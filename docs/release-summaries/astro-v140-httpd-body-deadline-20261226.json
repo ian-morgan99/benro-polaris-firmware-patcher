@@ -1,0 +1,37 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v139-exposure-cache-20261223",
+    "libgphoto2_commit": "34e1bb90f953e1fcc7ee07192103efa8c12c165d",
+    "patcher_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d"
+  },
+  "purpose": "Close two availability defects in polaris-httpd that let a single HTTP client make the entire web UI unresponsive, by bounding request-body reads in wall-clock time rather than only in bytes.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "container/astro/polaris-httpd.c: the body drain in handle() looped while (long)body_have < clen && have < sizeof req - 1. That bound is in BYTES while SO_RCVTIMEO is per read(), so a client that claims a large Content-Length and then dribbles one byte per read receives a fresh 15 s timeout on every iteration -- up to about 8191 iterations, because the buffer is req[8192]. Reproduced on the live v139 head with an unrelated GET /api/version as the victim (baseline about 10 ms): a silent client claiming Content-Length 999999999 cost 14202 ms, and a client dribbling one byte every 2 s against a 999999 claim made /api/version time out outright at 25030 ms. Both the header loop and the body loop now check an absolute deadline (BODY_DRAIN_DEADLINE_MS, 3 s) on each iteration in addition to the per-read timeout. Both bounds are required and neither is sufficient alone: a blocking read() returns nothing for an absolute deadline to be checked against, so a deadline-only fix would not shed a client that sends nothing at all. The 15 s relaxation was justified in-comment by multipart JPEG uploads of several megabytes over a phone link, but that path never used it -- handle_test_upload() sets its own timeout and reads the remainder itself, and this loop only ever fills req[8192]. The relaxation protected nothing while costing the whole single-threaded server, so it is now 3 s, matching the header phase which already reasons about the same trade-off.",
+      "issues": ["#423", "#348"]
+    },
+    {
+      "component": "patcher",
+      "summary": "container/astro/polaris-httpd.c: handle_test_upload() reads its body in a loop bounded by content_length, which may be TEST_MAX_UPLOAD (32 MB), under a single 30 s SO_RCVTIMEO and had no absolute deadline at all. Measured against a host build of this same source: dribbling one byte per 200 ms against a 33554432 claim made GET /api/version time out at about 8008 ms on every attempt for the whole window, and with the old timeout restored via POLARIS_UPLOAD_READ_MS=30000 a stalled upload cost 25025 ms. The per-read case is the one that matters day to day -- a phone app backgrounding or the radio dropping mid-upload leaves the head's entire web UI unresponsive for half a minute -- so it is now 3 s (UPLOAD_READ_TIMEOUT_MS). TCP delivers steadily during a live transfer, so a 3 s gap means the peer has stopped rather than the link being merely slow. An absolute total deadline was added as well (UPLOAD_TOTAL_DEADLINE_MS, 5 minutes); it is deliberately generous so a legitimate 32 MB upload over a slow hotspot still completes. Both are env-overridable (POLARIS_UPLOAD_READ_MS, POLARIS_UPLOAD_TOTAL_MS) in the existing snap_limits() idiom so the field can be tuned without a reflash.",
+      "issues": ["#423", "#348"]
+    },
+    {
+      "component": "tests",
+      "summary": "tests/test_httpd_body_drain_deadline.py (new, 6 cases) builds polaris-httpd with host gcc and runs it, so it needs no device and skips with a stated reason if gcc or the webui embed step is unavailable. It fails before these fixes and passes after. It pins the thing the drain loop exists to prevent -- a body arriving in a second TCP segment must still receive a clean HTTP response rather than a socket closed with unread bytes in flight, which is the RST bug the loop was written to fix -- and pins that a complete small JPEG still uploads and lands byte-for-byte on disk, so the new deadline cannot silently truncate real bodies. Verified non-vacuous by restoring the old timeouts through the new env knobs and observing the tests fail at 25025 ms against their 9000 ms bound. Registered in tests/run_prerelease_gate.sh.",
+      "issues": ["#423"]
+    }
+  ],
+  "known_limits": [
+    "A steady dribbler is still not fully handled. The 5-minute upload total converts an effectively unbounded hold (about 33.5 million re-armed timeouts) into a bounded one, but a client sending one byte every 200 ms still occupies the single thread until it expires. Making that genuinely safe means not reading request bodies on the accept thread at all -- fork or hand off once the head is parsed, as the snapshot path already does for live-view grabs. That is a structural change to a single-threaded server and is recorded in #423 rather than attempted here.",
+    "SO_SNDTIMEO remains 15 s. Probed by requesting the 56 KB index page and never reading it: an unrelated /api/version was answered in 11 ms, so this is not currently reachable because the page fits the socket buffer. It would become reachable if a response ever exceeds the buffer.",
+    "Request-body pre-read deadline tightened from 15 s to 3 s. Any client that legitimately needs longer than 3 s between segments of a non-upload body will now be cut off. No such endpoint is known: every acting endpoint other than the upload fits in req[8192].",
+    "Offline-qualified only. No device gate ran for this candidate; the httpd bounds are exercised by host-built execution tests, not on a head."
+  ],
+  "validation_focus": [
+    "Confirm /api/version and the web UI stay responsive while a large upload is in flight from a phone, which is the ordinary case this fixes.",
+    "Confirm a real multi-megabyte JPEG still uploads successfully over a phone hotspot, since the per-read timeout dropped from 30 s to 3 s.",
+    "Confirm live view and /api/snapshot are unaffected: these commits touch only request parsing and the upload body read, not the snapshot or grab paths.",
+    "Watch for any client that now sees a truncated or refused non-upload POST body within 3 s, which would indicate an endpoint that legitimately needed the old 15 s window."
+  ]
+}
