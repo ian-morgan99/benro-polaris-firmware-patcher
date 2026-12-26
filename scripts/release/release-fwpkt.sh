@@ -18,6 +18,14 @@
 #   --skip-trigger     stage + verify only, do not reboot
 #   --skip-verify      skip the post-reboot verification (fire-and-forget)
 #   --max-wait SECS    max seconds to wait for device to return (default 900)
+#   --post-timeout-grace SECS  after --max-wait expires, keep probing this long
+#                      before giving up (default 600; 0 disables). A NAND reflash
+#                      plus kit install plus reboot legitimately exceeds 900s on
+#                      slow units, and abandoning the wait there skips phase [7/7]
+#                      -- which is what leaves /app/astro and its boot hook deleted
+#                      (see #421). Only runs on the timeout path, so a device that
+#                      returns normally is unaffected. Worst-case operator wait on a
+#                      genuinely dead device becomes max-wait + this value.
 #   --ssh-timeout SECS per-probe SSH ConnectTimeout (default 25). The AP flaps:
 #                      probes have returned in 3.2 s and hung past 30 s on the
 #                      same device minutes apart, so a tight budget produces
@@ -60,6 +68,9 @@ SSH_USER="root"
 SKIP_TRIGGER=0
 SKIP_VERIFY=0
 MAX_WAIT=900
+# Must be initialised here: the script runs under `set -u`, so an unset value would
+# abort with "unbound variable" at the validation loop rather than applying a default.
+POST_TIMEOUT_GRACE=600
 ALLOW_BUSY=0
 ALLOW_SAME_VERSION=0
 INSTALL_KIT=1
@@ -82,6 +93,7 @@ while [ $# -gt 0 ]; do
     --skip-trigger) SKIP_TRIGGER=1; shift;;
     --skip-verify) SKIP_VERIFY=1; shift;;
     --max-wait) MAX_WAIT="$2"; shift 2;;
+    --post-timeout-grace) POST_TIMEOUT_GRACE="$2"; shift 2;;
     --ssh-timeout) SSH_CONNECT_TIMEOUT="$2"; shift 2;;
     --preflight-attempts) PREFLIGHT_ATTEMPTS="$2"; shift 2;;
     --allow-busy) ALLOW_BUSY=1; shift;;
@@ -93,6 +105,13 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$BUILD_DIR" ] || { echo "usage: $0 <build-dir> [options]" >&2; exit 2; }
+# Both are used in arithmetic contexts below, so a non-numeric value would abort the
+# run mid-flash rather than at startup. Reject it before anything is staged.
+for _n in MAX_WAIT POST_TIMEOUT_GRACE; do
+  case "${!_n}" in
+    ''|*[!0-9]*) echo "ERROR: --$(echo "$_n" | tr 'A-Z' 'a-z' | tr '_' '-') needs a non-negative integer, got '${!_n}'" >&2; exit 2;;
+  esac
+done
 BUILD_DIR="$(cd "$BUILD_DIR" && pwd)"
 SSH="${SSH_USER}@${HOST}"
 FWPKT_DIR="$BUILD_DIR/FwPkt"
@@ -484,7 +503,35 @@ else
     [ $(( elapsed % 60 )) -eq 0 ] && echo "  ...still waiting (${elapsed}s)"
   done
   if [ $elapsed -ge $MAX_WAIT ]; then
-    echo "WARN: device not back after ${MAX_WAIT}s. Best-effort verify follows."
+    echo "WARN: device not back after ${MAX_WAIT}s."
+    # Giving up here is usually the wrong call. The reboot was already sent, so the
+    # flash may well have landed; abandoning now skips phase [7/7], which is what
+    # leaves /app/astro and /app/network_telnetd.sh deleted with nothing to restore
+    # them. Observed 2026-12-23 installing v138: the run ended at this WARN and the
+    # rig stayed unreachable ~19h until a physical power cycle (#421). The PREFLIGHT_
+    # ATTEMPTS retries below total only ~60-210s and are tuned for a transient AP
+    # flap, not a device still booting from a NAND reflash, so they do not cover it.
+    # Probe for a further bounded window first. This runs ONLY when the primary wait
+    # timed out, so a device that returns normally is unaffected.
+    if [ "$POST_TIMEOUT_GRACE" -gt 0 ]; then
+      echo "  Grace window: probing for a further ${POST_TIMEOUT_GRACE}s before failing."
+      grace=0
+      while [ $grace -lt "$POST_TIMEOUT_GRACE" ]; do
+        sleep 15
+        grace=$(( grace + 15 ))
+        if timeout "$((SSH_CONNECT_TIMEOUT + 5))" ssh -o BatchMode=yes \
+             -o ConnectTimeout="$SSH_CONNECT_TIMEOUT" "$SSH" 'true' 2>/dev/null; then
+          echo "Device back after ~$((MAX_WAIT + grace))s total (inside the grace window)."
+          break
+        fi
+        [ $(( grace % 60 )) -eq 0 ] && echo "  ...grace still waiting (${grace}s of ${POST_TIMEOUT_GRACE}s)"
+      done
+      if [ $grace -ge "$POST_TIMEOUT_GRACE" ]; then
+        echo "WARN: device still not back after ${MAX_WAIT}s + ${POST_TIMEOUT_GRACE}s grace. Best-effort verify follows."
+      fi
+    else
+      echo "  Grace window disabled (--post-timeout-grace 0); best-effort verify follows."
+    fi
   fi
   # Prove the reboot actually happened: a fresh boot resets /proc/uptime, whereas
   # an AP-link flap leaves it climbing. Fail closed rather than confirm against a

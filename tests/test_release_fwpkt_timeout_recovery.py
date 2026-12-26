@@ -209,5 +209,156 @@ class BlockIsWellFormed(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
+# ---------------------------------------------------------------------------
+# The post-timeout grace window (#421 open decision 3).
+#
+# The primary --max-wait loop used to end with a bare WARN and fall straight into
+# the uptime proof, whose PREFLIGHT_ATTEMPTS retries total only ~60-210s. That budget
+# is tuned for a transient AP flap, not for a device still booting from a NAND reflash,
+# so a slow-but-alive unit was abandoned mid-install and skipped phase [7/7]. The fix
+# adds a bounded second probing window on the timeout path only.
+#
+# ssh and sleep are stubbed on PATH so these run offline in milliseconds while still
+# exercising the shipped loop verbatim, including its break-on-recovery behaviour.
+# ---------------------------------------------------------------------------
+
+# Depth is counted, not assumed. Two traps, both hit while writing this:
+#   * `done` must decrement as well as `fi`. The grace block contains a while...done
+#     loop; an extractor that only balances fi never returns to zero and runs past the
+#     closing fi into the following UPTIME_BEFORE block, which surfaced as
+#     "UPTIME_BEFORE: unbound variable" instead of testing anything.
+#   * The keywords must be anchored to the start of the line. Unanchored, the word "for"
+#     inside echo "  Grace window: probing for a further ${...}s" counted as a `for`
+#     loop and inflated the depth by one.
+# Comment lines are skipped so prose cannot perturb the count either.
+AWK_GRACE = r"""
+/^ *if \[ \$elapsed -ge \$MAX_WAIT \]; then$/ { grab = 1; depth = 0 }
+grab {
+  print
+  if ($0 !~ /^[[:space:]]*#/) {
+    if ($0 ~ /^[[:space:]]*(if|for|while|case)[[:space:]]/)   depth++
+    if ($0 ~ /^[[:space:]]*(done|fi)([[:space:]]|$)/)         depth--
+  }
+  if (depth == 0) exit
+}
+"""
+
+
+def extract_grace_block() -> str:
+    """Pull the shipped post-timeout grace block out of release-fwpkt.sh verbatim."""
+    src = RELEASE.read_text()
+    proc = subprocess.run(["awk", AWK_GRACE], input=src, capture_output=True, text=True)
+    assert proc.returncode == 0, f"awk failed: {proc.stderr}"
+    block = proc.stdout
+    if "POST_TIMEOUT_GRACE" not in block:
+        raise AssertionError(
+            "could not extract the post-timeout grace block from release-fwpkt.sh; "
+            "the guard or its wording changed and this test must be updated to match"
+        )
+    if "while [ $grace -lt" not in block:
+        raise AssertionError(
+            "extracted grace block has no probing loop; extraction stopped early, so "
+            "the assertions below would run against a truncated fragment"
+        )
+    return block
+
+
+def run_grace_block(*, ssh_rc: str, grace: str) -> subprocess.CompletedProcess:
+    """Run the shipped grace block with ssh/sleep stubbed and elapsed already spent."""
+    with tempfile.TemporaryDirectory() as td:
+        bindir = Path(td) / "bin"
+        bindir.mkdir()
+        (bindir / "ssh").write_text(
+            "#!/bin/sh\nexit " + ssh_rc + "\n"
+        )
+        # sleep is stubbed so a 600 s window costs nothing; the loop arithmetic is
+        # what is under test, not wall-clock waiting.
+        (bindir / "sleep").write_text("#!/bin/sh\nexit 0\n")
+        for f in ("ssh", "sleep"):
+            (bindir / f).chmod(0o755)
+        script = f"""
+set -euo pipefail
+export PATH={str(bindir)!r}:"$PATH"
+SSH=root@192.168.0.1
+SSH_CONNECT_TIMEOUT=25
+MAX_WAIT=900
+POST_TIMEOUT_GRACE={grace}
+elapsed=900
+{extract_grace_block()}
+echo REACHED_AFTER_GRACE_BLOCK
+"""
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+
+
+class GraceWindowAfterTimeout(unittest.TestCase):
+    def test_recovers_inside_the_window(self):
+        """A device that returns during grace must be reported as recovered, not lost."""
+        proc = run_grace_block(ssh_rc="0", grace="600")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        out = proc.stdout
+        self.assertIn("inside the grace window", out)
+        # The reported total must include the primary wait, not just the grace seconds:
+        # MAX_WAIT 900 + one stubbed 15 s iteration.
+        self.assertIn("~915s total", out)
+
+    def test_still_proceeds_when_the_device_never_returns(self):
+        """Exhausting grace must fall through to best-effort verify, never exit non-zero."""
+        proc = run_grace_block(ssh_rc="255", grace="60")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("REACHED_AFTER_GRACE_BLOCK", proc.stdout)
+        # MAX_WAIT is 900 in the harness, grace 60 here.
+        self.assertIn("900s + 60s grace", proc.stdout)
+
+    def test_zero_disables_the_window_without_probing(self):
+        """--post-timeout-grace 0 must skip the loop entirely, not spin once."""
+        proc = run_grace_block(ssh_rc="255", grace="0")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("Grace window disabled", proc.stdout)
+        self.assertNotIn("probing for a further", proc.stdout)
+
+    def test_default_is_set_in_the_script(self):
+        """The script runs under `set -u`. A missing default aborts the whole run with
+        'unbound variable' at the validation loop, which is worse than the bug this
+        block fixes -- and that omission happened while writing it, so pin it."""
+        src = RELEASE.read_text()
+        self.assertRegex(src, r"(?m)^POST_TIMEOUT_GRACE=\d+$")
+
+    def test_block_is_balanced_bash(self):
+        """Guards the extractor: a fragment that does not parse makes every assertion
+        above test nothing but a bash syntax error."""
+        with tempfile.NamedTemporaryFile("w", suffix=".sh") as fh:
+            fh.write("set -euo pipefail\n")
+            fh.write(extract_grace_block())
+            fh.flush()
+            proc = subprocess.run(["bash", "-n", fh.name], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+
+class GraceOptionIsValidated(unittest.TestCase):
+    """Both values feed arithmetic contexts, so junk must be rejected before anything
+    is staged -- not halfway through a flash."""
+
+    def _run(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["bash", str(RELEASE), "/tmp/definitely-not-a-candidate", *args],
+            capture_output=True, text=True,
+        )
+
+    def test_rejects_non_numeric_grace(self):
+        proc = self._run("--post-timeout-grace", "abc")
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("--post-timeout-grace needs a non-negative integer", proc.stderr)
+
+    def test_rejects_negative_max_wait(self):
+        proc = self._run("--max-wait", "-5")
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("--max-wait needs a non-negative integer", proc.stderr)
+
+    def test_accepts_zero_grace(self):
+        """0 is the documented disable value and must not be treated as invalid."""
+        proc = self._run("--post-timeout-grace", "0")
+        self.assertNotIn("needs a non-negative integer", proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
