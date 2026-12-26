@@ -551,6 +551,15 @@ PY_TESTS=(
     # the FwVer check to run first, and the phase-[7/7] command it skipped. Offline:
     # extracts that block from the shipped script with awk and runs it under bash.
     tests/test_release_fwpkt_timeout_recovery.py
+    # scripts/api-soak.py is how "the UI says connecting again" becomes numbers, so a bug
+    # in it is worse than having no harness at all: it would call a healthy driver broken,
+    # or a broken one healthy. Pinned here for the two behaviours that were both wrong while
+    # being written -- HTTP error bodies must be captured (502-warm-up and 502-stale-frame are
+    # different defects and collapse into one class without the text), and --ignore-cold-start
+    # must fail on steady-state failures but not warm-up ones (failing on cold start made every
+    # real device run red for a documented artefact). Offline: serves from a throwaway
+    # http.server on 127.0.0.1, no Polaris, no external network, ~16 s.
+    tests/test_api_soak_harness.py
     # Added by PR #299 (ta/astro-regression-suite) but never registered here, which left
     # main RED: the drift guard below fails whenever a tests/test_*.py exists that this
     # array does not name. The suite is offline-safe -- it runs astro_regression/runner.py
