@@ -560,6 +560,17 @@ PY_TESTS=(
     # real device run red for a documented artefact). Offline: serves from a throwaway
     # http.server on 127.0.0.1, no Polaris, no external network, ~16 s.
     tests/test_api_soak_harness.py
+    # polaris-httpd is a single-threaded select() server, so one request that holds the
+    # thread holds the entire web UI. The body-drain loop was bounded in BYTES
+    # (have < sizeof req - 1) while SO_RCVTIMEO is per read(), so a client claiming a big
+    # Content-Length and dribbling one byte per read re-armed the timeout ~8191 times.
+    # Measured on the live v139 head: /api/version timed out outright at 25030 ms behind a
+    # client dribbling 1 byte per 2 s, and took 14202 ms behind one silent client. Pinned
+    # here because an absolute deadline alone does NOT fix the silent case -- a blocking
+    # read() returns nothing for a deadline to be checked against -- so the suite asserts
+    # both bounds hold. Builds polaris-httpd with host gcc and runs it; skips with a reason
+    # if gcc or the webui embed is unavailable. ~10 s, no device, no external network.
+    tests/test_httpd_body_drain_deadline.py
     # Added by PR #299 (ta/astro-regression-suite) but never registered here, which left
     # main RED: the drift guard below fails whenever a tests/test_*.py exists that this
     # array does not name. The suite is offline-safe -- it runs astro_regression/runner.py

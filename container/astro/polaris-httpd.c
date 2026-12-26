@@ -102,6 +102,29 @@ static pid_t find_proc(const char *needle) {
 #define TEST_FRAME      "/tmp/polaris-test-job.frame"
 #define TEST_MAX_UPLOAD (32L * 1024L * 1024L)
 
+/* Absolute wall-clock bound on the pre-read of a request body, in handle().
+ *
+ * This exists because SO_RCVTIMEO alone does not bound that loop. The loop condition
+ * is in BYTES (`have < sizeof req - 1`), and SO_RCVTIMEO is per read(), so a client
+ * that claims a large Content-Length and then dribbles one byte every 200 ms re-arms
+ * the timeout on every iteration -- up to ~8191 times. Measured on the live v139 head:
+ * a client dribbling 1 byte per 2 s made an unrelated GET /api/version time out
+ * outright at 25030 ms, and a silent client claiming Content-Length: 999999999 cost
+ * 14202 ms. polaris-httpd is single-threaded (see :973), so one such connection takes
+ * the entire web UI with it.
+ *
+ * Both bounds are required, and neither is sufficient alone:
+ *   - the per-read SO_RCVTIMEO sheds a client that sends NOTHING at all, because a
+ *     blocking read() returns nothing for the deadline to be checked against;
+ *   - this absolute deadline caps the dribble case, where every read() succeeds.
+ *
+ * 3 s matches the header phase, which already reasons about the same trade-off. It is
+ * ample for the bodies this loop actually pre-reads: everything except the upload
+ * endpoint fits in req[8192], and the upload endpoint sets its own 30 s timeout and
+ * reads the rest of its body in handle_test_upload(). Pinned by
+ * tests/test_httpd_body_drain_deadline.py. */
+#define BODY_DRAIN_DEADLINE_MS 3000.0
+
 #define AF_STATUS      "/tmp/polaris-af.status"     /* idle|running|done|failed */
 #define AF_PID         "/tmp/polaris-af.pid"        /* pid of the autofocus job */
 #define AF_JSON        "/tmp/polaris-af.json"       /* sweep progress + V-curve */
@@ -4572,11 +4595,14 @@ static void handle(int fd) {
      *               short enough that several speculative connections cannot add
      *               up to a page load the user gives up on.
      *
-     *   body (15 s) once a request head has arrived the client is real, and a
-     *               multipart JPEG upload over a flaky phone link can genuinely
-     *               take many seconds between segments. Cutting that off early
-     *               would break the historic-image solver test, which POSTs a
-     *               several-megabyte file.
+     *   body (3 s)  once a request head has arrived the client is real, but the
+     *               drain loop only pre-reads into req[8192]; the one endpoint
+     *               that legitimately takes many seconds -- the several-megabyte
+     *               JPEG upload for the historic-image solver test -- sets its
+     *               OWN 30 s SO_RCVTIMEO in handle_test_upload() and reads the
+     *               remainder there (see polaris-httpd.c:2313). It does not
+     *               depend on this deadline, so relaxing it bought nothing and
+     *               cost the whole server. See BODY_DRAIN_DEADLINE_MS below.
      *
      * SO_SNDTIMEO bounds the write side for the same reason as the head: a client
      * that stops reading a 56 KB page would otherwise block send() once its
@@ -4595,12 +4621,21 @@ static void handle(int fd) {
      * segment, and closing the socket with unread data in flight makes the
      * kernel send RST -- the client sees "connection reset by peer" even though
      * we answered. Alpaca PUTs carry their parameters in the body, so this also
-     * fixes reading them at all. */
+     * fixes reading them at all.
+     *
+     * Both loops below are bounded by BYTES, and SO_RCVTIMEO is per read(), so
+     * neither is bounded in TIME without the explicit deadline checked in each
+     * iteration. See BODY_DRAIN_DEADLINE_MS. */
     {
         size_t have = 0;
         char *hdr_end = NULL;
         long clen = 0;
+        double phase_deadline = stage2_now_ms() + BODY_DRAIN_DEADLINE_MS;
         while (have < sizeof req - 1) {
+            /* The header loop has the same byte-bounded shape as the body drain,
+             * so a client dribbling one byte per read re-arms the 3 s SO_RCVTIMEO
+             * indefinitely here too. Cap it for the same reason. */
+            if (stage2_now_ms() >= phase_deadline) break;
             n = read(fd, req + have, sizeof req - 1 - have);
             if (n <= 0) break;
             have += (size_t)n;
@@ -4616,19 +4651,24 @@ static void handle(int fd) {
             body = hdr_end + 4;
             if (cl) clen = atol(cl + 15);
             {
-                /* A complete request head proves the client is real, so relax to
-                 * the body deadline before draining. Multipart JPEG uploads for
-                 * the historic-image solver test are several megabytes over a
-                 * phone link and legitimately take many seconds between segments;
-                 * the 3 s head timeout exists only to shed silent preconnect
-                 * sockets, not to throttle genuine transfers. */
+                /* Bound the pre-read of the body. It used to be relaxed to 15 s on
+                 * the theory that a several-megabyte JPEG upload over a phone link
+                 * needs it -- but this loop only fills req[8192], and the upload
+                 * endpoint sets its own 30 s SO_RCVTIMEO and reads the remainder in
+                 * handle_test_upload(). The relaxation protected nothing and let one
+                 * silent client hold the single thread for 15 s. */
                 struct timeval tv;
-                tv.tv_sec = 15; tv.tv_usec = 0;
+                tv.tv_sec = (int)(BODY_DRAIN_DEADLINE_MS / 1000.0);
+                tv.tv_usec = 0;
                 setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
 
+                /* Fresh budget for this phase: the header read above may have used
+                 * most of it legitimately, and the two phases are independent. */
+                phase_deadline = stage2_now_ms() + BODY_DRAIN_DEADLINE_MS;
                 body_have = have - (size_t)(body - req);
                 content_length = clen;
                 while ((long)body_have < clen && have < sizeof req - 1) {
+                    if (stage2_now_ms() >= phase_deadline) break;
                     n = read(fd, req + have, sizeof req - 1 - have);
                     if (n <= 0) break;
                     have += (size_t)n;
