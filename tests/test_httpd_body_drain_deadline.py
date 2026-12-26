@@ -19,11 +19,16 @@ Both were reproduced against 192.168.0.1 before this fix existed. The second one
 important one: it is not bounded by the timeout at all, so a single client can hold the
 head's entire web UI for as long as it likes.
 
+handle_test_upload() carried the same bug in a larger form: its loop is bounded by
+content_length, which may be TEST_MAX_UPLOAD (32 MB), and it used one 30 s SO_RCVTIMEO with
+no absolute deadline. Measured against this same source on a host build -- and reproducible
+by setting POLARIS_UPLOAD_READ_MS=30000 -- GET /api/version timed out at ~25 s for as long
+as such an upload was in flight.
+
 These tests build polaris-httpd with host gcc and run it, so they need no device. If gcc
 or the webui embed step is unavailable they skip with a reason rather than going quiet.
 """
 
-import os
 import shutil
 import socket
 import subprocess
@@ -81,12 +86,18 @@ def _build(work: Path) -> tuple[Path, str | None]:
 def _start(binary: Path, port: int, work: Path):
     astro = work / "astro"
     astro.mkdir(exist_ok=True)
+    # --media-root must point somewhere writable. It defaults to /app/sd, which does
+    # not exist on a dev host, so without this handle_test_upload() returns 507 before
+    # it ever reaches the body read loop -- and a probe that looks like "no defect" is
+    # really a probe that never exercised the code. That mistake was made writing this
+    # file; the flag below is what makes the upload tests real.
+    (work / "sd").mkdir(exist_ok=True)
     # --mount-host 127.0.0.1 with nothing listening on 8080 makes liveview_grab()
     # fail fast on connect() instead of burning SO_RCVTIMEO.
     proc = subprocess.Popen(
         [str(binary), "--port", str(port), "--lat", "55.95", "--lon", "-3.19",
          "--astro", str(astro), "--mount-host", "127.0.0.1",
-         "--snap-jpg", str(work / "snap.jpg")],
+         "--snap-jpg", str(work / "snap.jpg"), "--media-root", str(work / "sd")],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     deadline = time.time() + 10
@@ -111,7 +122,7 @@ def server(tmp_path):
     port = _free_port()
     proc = _start(binary, port, tmp_path)
     try:
-        yield port
+        yield port, tmp_path
     finally:
         proc.terminate()
         try:
@@ -170,7 +181,7 @@ def test_silent_huge_body_does_not_starve_other_requests(server):
     Pre-fix this cost one full 15 s SO_RCVTIMEO per hostile connection; measured on the
     live head, an unrelated /api/version took 14202 ms.
     """
-    port = server
+    port, _ = server
     # Baseline first, so a slow CI box cannot be mistaken for the defect.
     base_status, base_ms = _get(port, "/api/version", timeout=10)
     assert base_status == 200, f"server not answering at all: {base_status}"
@@ -200,7 +211,7 @@ def test_dribbling_body_does_not_starve_other_requests(server):
     timeouts -- hours, not seconds. Measured on the live head: /api/version timed out
     outright at 25030 ms.
     """
-    port = server
+    port, _ = server
     base_status, base_ms = _get(port, "/api/version", timeout=10)
     assert base_status == 200, f"server not answering at all: {base_status}"
 
@@ -229,7 +240,7 @@ def test_legitimate_two_segment_body_is_still_read(server):
     kernel send RST, so the client sees "connection reset by peer" even though we
     answered. A body arriving in a second segment must still get a clean HTTP response.
     """
-    port = server
+    port, _ = server
     s = socket.create_connection(("127.0.0.1", port), timeout=10)
     try:
         s.sendall(b"POST /api/focal HTTP/1.0\r\nContent-Length: 11\r\n\r\n")
@@ -260,10 +271,123 @@ def test_legitimate_two_segment_body_is_still_read(server):
 
 def test_normal_requests_are_not_slowed_by_the_deadline(server):
     """Guard against the fix itself regressing the common path."""
-    port = server
+    port, _ = server
     worst = 0.0
     for _ in range(15):
         status, ms = _get(port, "/api/version", timeout=10)
         assert status == 200, f"expected 200, got {status!r}"
         worst = max(worst, ms)
     assert worst < 2000.0, f"/api/version worst was {worst:.0f} ms over 15 requests"
+
+
+# ------------------------------------------------------------------ upload path
+#
+# handle_test_upload() is the one endpoint that legitimately reads a large body, so it
+# must keep working. What changed is its per-read SO_RCVTIMEO: 30 s -> 3 s. That is the
+# fix that matters -- a client that dies mid-upload releases the single thread in 3 s
+# instead of 30 -- and it is the case these tests can actually prove in seconds.
+#
+# The absolute total deadline (UPLOAD_TOTAL_DEADLINE_MS, 5 minutes) is deliberately NOT
+# asserted here: proving it would mean holding a connection open for five minutes. It is a
+# backstop that converts an effectively unbounded hold into a bounded one; it does not make
+# a steady dribbler harmless, and the source says so.
+
+def test_stalled_upload_releases_thread_promptly(server):
+    """A client that claims 32 MB and then stops sending must be shed in ~3 s, not 30 s.
+
+    This is the ordinary failure mode -- a phone app backgrounding or the radio dropping
+    mid-upload -- and pre-fix it held the entire web UI for the full 30 s SO_RCVTIMEO.
+    """
+    port, work = server
+    base_status, _ = _get(port, "/api/version", timeout=10)
+    assert base_status == 200, f"server not answering at all: {base_status}"
+
+    s = socket.create_connection(("127.0.0.1", port), timeout=5)
+    s.sendall(b"POST /api/test/upload?name=x.jpg HTTP/1.0\r\n"
+              b"Content-Length: 33554432\r\n\r\n")
+
+    # The server is single-threaded, so this GET is served only after the stalled
+    # upload's handle() returns -- its latency therefore measures exactly the hold we
+    # are trying to bound (drain deadline + per-read upload timeout).
+    status, ms = _get(port, "/api/version", timeout=12.0)
+
+    # Now read the upload's own response. It is the real proof that the body read loop
+    # was entered: a stalled body ends in 400 "upload was not a complete JPEG". An early
+    # rejection (413 bad length, 507 unwritable media root) would mean the loop never
+    # ran and the latency above proved nothing about it. The temp file cannot be used for
+    # this -- the failure path unlinks it by design.
+    s.settimeout(12)
+    body = b""
+    try:
+        while True:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            body += chunk
+            if b"\r\n\r\n" in body:
+                break
+    except OSError:
+        pass
+    s.close()
+
+    resp_head = body.split(b"\r\n")[0] if body else b"<no response>"
+    assert b"not a complete JPEG" in body, (
+        f"the stalled upload answered {resp_head!r} instead of 400 'upload was not a "
+        f"complete JPEG'. Anything earlier than that (413/507) means handle_test_upload() "
+        f"never reached its read loop, so this test would be measuring the wrong thing. "
+        f"Check --media-root in _start()."
+    )
+
+    assert status == 200, (
+        f"/api/version returned {status!r} while one upload had claimed 33554432 bytes "
+        f"and sent nothing. The body read is still waiting on the full SO_RCVTIMEO."
+    )
+    # Worst legitimate hold is the drain deadline plus the per-read upload timeout
+    # (3 s + 3 s). Pre-fix it was 15 s + 30 s, so this fails loudly on the old
+    # behaviour and names the knobs that regressed if it ever creeps back.
+    assert ms < 9000.0, (
+        f"/api/version took {ms:.0f} ms behind one stalled upload. The bounds are "
+        f"BODY_DRAIN_DEADLINE_MS and UPLOAD_READ_TIMEOUT_MS; together they should keep "
+        f"this near 6 s, not the 45 s the old 15 s + 30 s pair allowed."
+    )
+
+
+def test_legitimate_upload_still_succeeds(server):
+    """The new deadline must not break the real use case: a complete small JPEG lands."""
+    port, work = server
+    jpeg = b"\xff\xd8\xff\xe0" + b"\x00\x10JFIF\x00\x01\x01\x00\x00\x01" \
+        + b"\x00\x01\x00\x00" + b"\x22" * 512 + b"\xff\xd9"
+
+    s = socket.create_connection(("127.0.0.1", port), timeout=10)
+    try:
+        s.sendall(b"POST /api/test/upload?name=historic.jpg HTTP/1.0\r\n"
+                  b"Content-Type: image/jpeg\r\n"
+                  + b"Content-Length: %d\r\n\r\n" % len(jpeg)
+                  + jpeg)
+        s.settimeout(15)
+        data = b""
+        while True:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+            if b"\r\n\r\n" in data:
+                break
+    finally:
+        s.close()
+
+    head = data.split(b"\r\n")[0] if data else b"<no response>"
+    assert head.startswith(b"HTTP/1.1 200"), (
+        f"a complete small JPEG upload produced {head!r}, not 200. The upload deadline "
+        f"is rejecting or truncating legitimate bodies."
+    )
+    landed = list((work / "sd" / "test-input").glob("*historic.jpg")) if \
+        (work / "sd" / "test-input").exists() else []
+    assert landed, (
+        f"the upload answered 200 but no file landed under test-input; the body was "
+        f"accepted and then discarded."
+    )
+    assert landed[0].stat().st_size == len(jpeg), (
+        f"uploaded file is {landed[0].stat().st_size} bytes, expected {len(jpeg)} -- "
+        f"the deadline truncated the body mid-transfer."
+    )

@@ -125,6 +125,31 @@ static pid_t find_proc(const char *needle) {
  * tests/test_httpd_body_drain_deadline.py. */
 #define BODY_DRAIN_DEADLINE_MS 3000.0
 
+/* Bounds on the body read, in handle_test_upload().
+ *
+ * Same bug class as BODY_DRAIN_DEADLINE_MS, and larger: this loop is bounded by
+ * content_length, which may be TEST_MAX_UPLOAD (32 MB), and it used a single 30 s
+ * SO_RCVTIMEO with no absolute deadline at all. Measured against a host build of this
+ * same source: while one such upload was in flight, GET /api/version timed out at
+ * 8008 ms on every attempt for the whole window.
+ *
+ * The per-read bound is the real fix and is what most matters: dropping it from 30 s to
+ * 3 s means a client that dies mid-upload -- the ordinary case, a phone app backgrounding
+ * or the radio dropping -- releases the thread in 3 s instead of 30. TCP delivers steadily
+ * during a live transfer, so a 3 s gap means the peer has stopped, not that the link is
+ * merely slow.
+ *
+ * The total bound is a backstop, not a fix. It converts an effectively unbounded hold
+ * (~33.5 million re-armed timeouts) into a bounded one, but a client that dribbles one
+ * byte every 200 ms still occupies the single thread until it expires -- so this is set
+ * generously (5 minutes) to avoid breaking a legitimate 32 MB upload over a slow hotspot.
+ * Fully fixing the dribble case requires not reading the body on the accept thread at all,
+ * which this does not do; it is recorded as such rather than glossed over. Both are
+ * env-overridable so the field can be tuned without a reflash. Pinned by
+ * tests/test_httpd_body_drain_deadline.py. */
+#define UPLOAD_READ_TIMEOUT_MS 3000.0
+#define UPLOAD_TOTAL_DEADLINE_MS 300000.0
+
 #define AF_STATUS      "/tmp/polaris-af.status"     /* idle|running|done|failed */
 #define AF_PID         "/tmp/polaris-af.pid"        /* pid of the autofocus job */
 #define AF_JSON        "/tmp/polaris-af.json"       /* sweep progress + V-curve */
@@ -2304,7 +2329,27 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
     unsigned char buf[65536], first[2] = {0}, tail[2] = {0};
     int first_n = 0, tail_n = 0;
     long remaining, total = 0;
-    struct timeval tv = {30, 0};
+    /* Bounds on the body read. It used to be a single 30 s SO_RCVTIMEO with no
+     * absolute deadline, and this loop is bounded by content_length -- up to
+     * TEST_MAX_UPLOAD (32 MB) -- so a client that claimed 33554432 bytes and then
+     * dribbled one byte per read re-armed the 30 s timeout on every iteration.
+     * Measured against this same source: GET /api/version timed out at 8008 ms on
+     * every attempt for as long as such an upload was in flight. See
+     * UPLOAD_READ_TIMEOUT_MS. Both bounds are required; a blocking read() returns
+     * nothing for an absolute deadline to be checked against. */
+    static double read_ms = UPLOAD_READ_TIMEOUT_MS;
+    static double total_ms = UPLOAD_TOTAL_DEADLINE_MS;
+    static int upload_limits_done = 0;
+    struct timeval tv;
+    if (!upload_limits_done) {
+        upload_limits_done = 1;
+        { const char *e = getenv("POLARIS_UPLOAD_READ_MS");
+          if (e && *e) { int v = atoi(e); if (v > 0) read_ms = v; } }
+        { const char *e = getenv("POLARIS_UPLOAD_TOTAL_MS");
+          if (e && *e) { int v = atoi(e); if (v > 0) total_ms = v; } }
+    }
+    tv.tv_sec = (int)(read_ms / 1000.0);
+    tv.tv_usec = 0;
     if (content_length <= 0 || content_length > TEST_MAX_UPLOAD) {
         respond_err_json(fd, 413, "JPEG body must be 1..33554432 bytes");
         return;
@@ -2335,12 +2380,17 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
     if (outfd < 0) { respond_err_json(fd, 507, "cannot create upload file"); return; }
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     remaining = content_length;
+    /* Absolute cap on the whole body. The per-read timeout above sheds a client that
+     * stops; this caps one that keeps going slowly, which is the case SO_RCVTIMEO
+     * cannot bound because every read() succeeds. */
+    double upload_deadline = stage2_now_ms() + total_ms;
     if (initial_len > (size_t)remaining) initial_len = (size_t)remaining;
     if (initial_len && !test_upload_bytes(outfd, initial, initial_len, first, &first_n,
                                           tail, &tail_n, &total)) ok = 0;
     remaining -= (long)initial_len;
     while (ok && remaining > 0) {
         size_t want = remaining > (long)sizeof buf ? sizeof buf : (size_t)remaining;
+        if (stage2_now_ms() >= upload_deadline) { ok = 0; break; }
         ssize_t n = read(fd, buf, want);
         if (n <= 0 || !test_upload_bytes(outfd, buf, (size_t)n, first, &first_n,
                                          tail, &tail_n, &total)) { ok = 0; break; }
