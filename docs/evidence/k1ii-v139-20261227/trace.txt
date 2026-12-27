@@ -1,0 +1,36 @@
+M995 [00:18:52:434 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M1097 [00:19:22:638 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M1220 [00:19:46:178 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=4] s_u32ClientNum[2]
+M1229 [00:19:52:723 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M1261 [00:19:56:766 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:44;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,;]
+M1264 [00:19:56:766 INFO-]:SP_GetCameraPara[165]:index[44] para 1/800
+M1266 [00:19:56:766 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 1250
+M1297 [00:19:59:701 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:0;V:44;R:00-30,00-25,00-20,00-15,00-13,00-10,00-08,00-06,00-05,00-04,00-03,25/10,00-02,16/10,13/10,00-01,8/10,6/10,5/10,4/10,3/10,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000,;]
+M1322 [00:20:01:586 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[5]:type:1;code:261;val:s:49;
+M1325 [00:20:02:127 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[261],val[s:49;ret:0;]
+M1327 [00:20:02:128 INFO-]:SP_GetCameraShutter[389]:1/2500
+M1328 [00:20:02:128 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 400
+M1337 [00:20:06:365 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=5] s_u32ClientNum[2]
+M1354 [00:20:17:864 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:00-20,;]
+M1357 [00:20:17:864 INFO-]:SP_GetCameraPara[165]:index[0] para 00-20
+M1359 [00:20:17:864 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 0
+M1368 [00:20:22:876 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:4;code:286;val:
+M1369 [00:20:22:876 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[3]:type:2;code:292;val:
+M1370 [00:20:22:876 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M1371 [00:20:22:876 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+M1417 [00:20:52:899 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+M1451 [00:21:10:467 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=6 phone] from [1] s_u32ClientNum[3]
+C2219 [stage2] shutter dial=9 step=1 tv=0 timer=1 rd=1 current=00-20 command=29 changed=1
+C2499 [stage2] camera admission refused: site=100540 kind=2 owner_site=102ba0 last_owner_kind=1 generation=2 camera_present=1 budget=500 tid=295 owner_tid=2914 depth=1 held_ms=1036 stolen=0 t=00:18:34
+C2500 [stage2] read refused key=whitebalance generation=2 fresh=0 wait_ms=1036
+C2742 [pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+C2743 [pentax] capture=1 boundary=initiate-return ptp=0x2001
+C3287 [stage2] shutter dial=8 step=1 tv=1 timer=0 rd=0 current=1/800 command=29 changed=1
+C3553 [stage2] shutter dial=8 step=1 tv=1 timer=0 rd=0 current=1/800 command=31 changed=0
+C3554 [00:20:02:127 INFO-]:deal_camera_control_handler[2856]:----camera_control_handler command 31  info shutterspeed=49 ret 0
+C3556 [00:20:02:127 INFO-]:updateCaptureInfo[622]:----shutter speed  0.000400
+C3566 [stage2] stream fd=3 sent=0/74 errno=32 site=105ae0 frames=7 write_ms=0
+C3568 [00:20:07:646 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:0
+C3571 [stage2] shutter dial=9 step=1 tv=0 timer=1 rd=1 current=00-20 command=29 changed=1
+C3572 [00:20:17:864 INFO-]:updateCaptureInfo[622]:----shutter speed  20.000000
+C3574 [00:20:17:865 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:1;V:0;R:00-20,;]
