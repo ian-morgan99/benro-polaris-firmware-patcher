@@ -97,6 +97,14 @@
           "note": "Byte-identical independent workstation rebuild from stock input and pinned modules.",
           "source_commit": "5cfe9f8cb8b58ced27a0205adcd5993d86e47133",
           "status": "PACKAGE_VERIFIED"
+        },
+        {
+          "build": "astro-v139-exposure-cache-20261223",
+          "label": "candidate-astro-v139",
+          "md5": "424f3a4e99d0aa7448a7fcc7caa2f95b",
+          "note": "Extracted from the verified package. Stage-2 loader and patched pgphoto independently reproduced.",
+          "source_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d",
+          "status": "PACKAGE_VERIFIED"
         }
       ]
     },
@@ -132,6 +140,14 @@
           "md5": "c4320fec74ced2963ecdf535d4739f95",
           "note": "Byte-identical independent workstation rebuild from stock input and pinned modules.",
           "source_commit": "5cfe9f8cb8b58ced27a0205adcd5993d86e47133",
+          "status": "PACKAGE_VERIFIED"
+        },
+        {
+          "build": "astro-v139-exposure-cache-20261223",
+          "label": "candidate-astro-v139",
+          "md5": "e9cfdbe3293bf7a468c8c2b71e6aa61f",
+          "note": "Extracted from the verified package. Stage-2 loader and patched pgphoto independently reproduced.",
+          "source_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d",
           "status": "PACKAGE_VERIFIED"
         }
       ]
@@ -169,6 +185,14 @@
           "note": "Identical in v133 rebuild at 0149d83. Driver 825d999b67aeb27c33284421a630a9eaacfbf046",
           "source_commit": "e1229cb9485b18f407e2286f46d18c54861a1c13",
           "status": "RELEASED"
+        },
+        {
+          "build": "astro-v139-exposure-cache-20261223",
+          "label": "candidate-astro-v139",
+          "md5": "0272214466d325b216938930cf7bbe89",
+          "note": "Extracted from the verified package. Stage-2 loader and patched pgphoto independently reproduced.",
+          "source_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d",
+          "status": "PACKAGE_VERIFIED"
         }
       ]
     },
@@ -189,6 +213,14 @@
           "note": "Identical in v133 rebuild at 0149d83. Driver 825d999b67aeb27c33284421a630a9eaacfbf046",
           "source_commit": "e1229cb9485b18f407e2286f46d18c54861a1c13",
           "status": "RELEASED"
+        },
+        {
+          "build": "astro-v139-exposure-cache-20261223",
+          "label": "candidate-astro-v139",
+          "md5": "23e790611978e152a1c7788d4cfa34b0",
+          "note": "Extracted from the verified package. Stage-2 loader and patched pgphoto independently reproduced.",
+          "source_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d",
+          "status": "PACKAGE_VERIFIED"
         }
       ]
     },
@@ -245,6 +277,14 @@
           "status": "OBSERVED-NOT-PUBLISHED",
           "source_commit": null,
           "note": "Hash read from the live head on 2026-11-26. No local build in out/ matches it, so no source tree can currently be attributed to these bytes: USB SCSI I/O module"
+        },
+        {
+          "build": "astro-v139-exposure-cache-20261223",
+          "label": "candidate-astro-v139",
+          "md5": "fcc549c01184f3eeaa9e603cf537b86f",
+          "note": "Extracted from the verified package. Stage-2 loader and patched pgphoto independently reproduced.",
+          "source_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d",
+          "status": "PACKAGE_VERIFIED"
         }
       ]
     }
@@ -464,6 +504,28 @@
       "zip_size": 68443080,
       "patcher_commit": "5cfe9f8cb8b58ced27a0205adcd5993d86e47133",
       "libgphoto2_commit": "825d999b67aeb27c33284421a630a9eaacfbf046",
+      "provenance_basis": "Extracted appfs and checked against install manifest. ARM loader and patched pgphoto reproduced independently."
+    },
+    "6.0.0.54.139": {
+      "expected": {
+        "libpolaris_stage2.so": "424f3a4e99d0aa7448a7fcc7caa2f95b",
+        "pgphoto.stage2ondisk": "e9cfdbe3293bf7a468c8c2b71e6aa61f",
+        "libgphoto2/2.5.34/ptp2.so": "0272214466d325b216938930cf7bbe89",
+        "libgphoto2/2.5.34/pentax.so": "23e790611978e152a1c7788d4cfa34b0",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "fcc549c01184f3eeaa9e603cf537b86f"
+      },
+      "release_record": "out/astro-v139-exposure-cache-20261223/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v139-exposure-cache-20261223",
+      "fwver_content": "FwVer:6.0.0.54.139;date:2026.12.23;",
+      "zip_sha256": "04ac2356cb4ef0fcf64160064c89cf9875b7ac2780f18724a6fc0629218c9f07",
+      "zip_size": 68448880,
+      "patcher_commit": "c8a33a8034932f0e48a14151b681fa1ab8b3d34d",
+      "libgphoto2_commit": "34e1bb90f953e1fcc7ee07192103efa8c12c165d",
       "provenance_basis": "Extracted appfs and checked against install manifest. ARM loader and patched pgphoto reproduced independently."
     }
   }
