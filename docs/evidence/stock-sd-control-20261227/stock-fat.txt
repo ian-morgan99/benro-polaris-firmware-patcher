@@ -1,0 +1,21 @@
+BPB offset 11 512
+BPB offset 13 32
+BPB offset 14 6
+BPB offset 16 2
+BPB offset 36 121997
+BPB offset 40 0
+BPB offset 44 2
+fresh
+FAT 1 sha256 234120f0f686068880f5700ce37f8dafd68c493fc8108fd810bbe47e886b9a42
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0000000d 0fffffff 0fffffff 0fffffff 00000000 00000000 00000000 00000000
+FAT 2 sha256 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+traffic
+FAT 1 sha256 eb89372959fd7630affe884a6850ac092d33475dfc365eca41c69fdb3e7eccac
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0000000d 00000010 0fffffff 0fffffff 00000011 0fffffff 00000000 00000000
+FAT 2 sha256 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000

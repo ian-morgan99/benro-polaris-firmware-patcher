@@ -1,5 +1,7 @@
 # Current repository state
 
+**27 December 2026 · [Stock FAT32 comparison and verified v141 return](evidence/stock-sd-control-20261227/SUMMARY.md).** Stock logging reproduced a stale second FAT. The cause of prior short primary chains remains open.
+
 **27 December 2026 · [v141 installed and verified](evidence/k1ii-v141/SUMMARY.md).** K-1 II timer now reaches the controller as 20 seconds. Internal timer still locked. Live view missed the two-second continuity target. Physical M canary and iOS checks pending. SD backup FAT still stale.
 
 **23 December 2026 · [K-1 II software Bulb and iOS investigation](evidence/k1ii-software-bulb-20261223/SUMMARY.md).** Local driver and patcher changes only. The 64 host presets require the camera timer off. Remote Green button behaviour, exposure timing and both iOS symptoms still need physical tests. The installed version remains v137 and the SD staging hold remains in force.

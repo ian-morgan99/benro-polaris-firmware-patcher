@@ -1,0 +1,65 @@
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
+Target FwVer: FwVer:4.0.0.32;date:2025.05.09; (current FwVer:6.0.0.54.141;date:2026.12.27;)
+POLARIS_SD_UNMOUNTED
+Uptime after reboot: 47s (was 3195s)
+/app/FwVer: FwVer:4.0.0.32;date:2025.05.09;
+expected  : FwVer:4.0.0.32;date:2025.05.09;
+VERDICT: verified -- FwVer matches and all 7 mandatory digests match
+Install status: installed-verified
+2026-12-27T21:51:07Z TX 1&774&2&-100#
+2026-12-27T21:51:07Z RX 774@ret:1;#
+2026-12-27T21:51:30Z RX 774@ret:0;#
+[21:51:09:254 INFO-]:FormatSdcardTask[311]:umount /app/sd success
+[21:51:26:722 INFO-]:FormatSdcardTask[322]:SP_FormatSdcard success
+[21:51:28:759 INFO-]:FormatSdcardTask[327]:/app/fdisk_T.sh success
+ 265 NO_REPLY (3.0s)  <-- the app waits on this
+ 268 NO_REPLY (3.0s)  <-- the app waits on this
+ 275 NO_REPLY (3.0s)  <-- the app waits on this
+ 267 NO_REPLY (3.0s)  <-- the app waits on this
+ 266 NO_REPLY (3.0s)  <-- the app waits on this
+ 823 NO_REPLY (3.0s)  <-- the app waits on this
+OpenPolaris samples 60 RTT ms min/median/max 4 8.0 77
+fresh
+FAT1 16 FAT2 3 different 13
+files 4 owned clusters 14 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+traffic
+FAT1 18 FAT2 3 different 15
+files 4 owned clusters 16 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+restored
+FAT1 11317 FAT2 3 different 11314
+files 28 owned clusters 11315 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+fresh
+1 234120f0f686068880f5700ce37f8dafd68c493fc8108fd810bbe47e886b9a42 used 16 changes -
+2 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13 used 3 changes -
+differences 13 sample [(3, '0xfffffff', '0x0'), (4, '0xfffffff', '0x0'), (5, '0xfffffff', '0x0'), (6, '0xfffffff', '0x0')]
+traffic
+1 eb89372959fd7630affe884a6850ac092d33475dfc365eca41c69fdb3e7eccac used 18 changes 3
+2 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13 used 3 changes 0
+differences 15 sample [(3, '0xfffffff', '0x0'), (4, '0xfffffff', '0x0'), (5, '0xfffffff', '0x0'), (6, '0xfffffff', '0x0')]
+restored
+1 d3172911539f1d8594ca6dcac00b0588944e497f047ab4d1f1477b65bc4d343c used 11317 changes 11301
+2 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13 used 3 changes 0
+differences 11314 sample [(3, '0xfffffff', '0x0'), (4, '0xfffffff', '0x0'), (5, '0xfffffff', '0x0'), (6, '0xfffffff', '0x0')]
+
+Return to v141
+POLARIS_SD_UNMOUNTED
+Uptime after reboot: 38s (was 459s)
+INSTALLED BUILD IDENTITY: PASS
+Install status: installed-verified
+  715 staged files verified byte-for-byte.
+POLARIS_SD_UNMOUNTED
+  8090 answering after 30s.
+INSTALLED BUILD IDENTITY: PASS
+  kit_build_id=astro-v141-k1ii-timing-20261227
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
+2026-12-27T21:59:25Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-27T21:59:25Z RX 775@status:1;totalspace:243992;freespace:243786;usespace:206;#
+2026-12-27T21:59:26Z RX 292@state:0;#
+Restored files with matching SHA-256
+24
+FAT1 13236 FAT2 3 different 13233
+files 754 owned clusters 13234 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)

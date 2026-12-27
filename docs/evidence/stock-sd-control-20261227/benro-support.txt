@@ -1,0 +1,43 @@
+Subject — Polaris FAT32 second allocation table stays unchanged after in-device format
+
+Hello Benro Support,
+
+Please forward this reproducible storage issue to the Polaris firmware team. I have experienced SD errors on two cards. I tested a 256 GB card using the original Polaris firmware packet 4.0.0.32. The device reported Linux 4.9.37 build #59. The control interface separately reported software 6.0.0.54.
+
+I sent the normal SD format command over the network. The device log confirmed a successful unmount, format and remount script. After remount, only the four system logs were present. I waited through a minute of network status queries and normal logging. No images were taken or copied onto the card during this test.
+
+After flushing writes at each checkpoint, I read both allocation tables from the mounted partition. The volume specifies two mirrored FATs (BPB_NumFATs 2, ExtFlags 0). Sectors are 512 bytes, clusters are 32 sectors, and each FAT spans 121,997 sectors starting at partition-relative sectors 6 and 122,003.
+
+                              FAT 1     FAT 2    Entries differing
+First check after remount       16         3             13
+After control traffic           18         3             15
+
+Counts include nonzero reserved entries. In FAT 1, cluster 13 changed from end-of-chain to 16, 16 pointed to 17 and 17 became end-of-chain. FAT 2 still marked all three free. The complete 62,462,464-byte second table was byte-identical at both checks. Only entries 0, 1 and 2 were populated.
+
+All four files had valid primary chains at both checks. This demonstrates stale redundancy during use. It does not establish that this caused earlier unreadable files or that the card is physically defective.
+
+Could you check the FAT mirror write path on this firmware, including whether the second copy catches up on clean shutdown? To reproduce, format a backed-up spare card in Polaris, let the system logs grow, compare the tables after sync, then repeat the comparison with a read-only card reader after normal shutdown. Please advise whether there is a firmware fix or recommended workaround.
+
+Thank you.
+
+BPB offset 11 512
+BPB offset 13 32
+BPB offset 14 6
+BPB offset 16 2
+BPB offset 36 121997
+BPB offset 40 0
+BPB offset 44 2
+fresh
+FAT 1 sha256 234120f0f686068880f5700ce37f8dafd68c493fc8108fd810bbe47e886b9a42
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0000000d 0fffffff 0fffffff 0fffffff 00000000 00000000 00000000 00000000
+FAT 2 sha256 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+traffic
+FAT 1 sha256 eb89372959fd7630affe884a6850ac092d33475dfc365eca41c69fdb3e7eccac
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0fffffff 0000000d 00000010 0fffffff 0fffffff 00000011 0fffffff 00000000 00000000
+FAT 2 sha256 34dc43d8420f8b6621a6113a12eed0a4331bbb1b07fd68bdc3dece22392e0c13
+entries 0..19, remainder verified zero
+0ffffff8 ffffffff 0ffffff8 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
