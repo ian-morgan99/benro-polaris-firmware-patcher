@@ -1,0 +1,41 @@
+{
+ "passed": false,
+ "errors": [],
+ "preview_initial": "0",
+ "preview_final": "0",
+ "max_first_s": 2.0,
+ "max_frame_gap_s": 2.0,
+ "settle_s": 1.0,
+ "host": "192.168.0.1",
+ "rearm_per_open": false,
+ "gap_s": 0.0,
+ "trials": 1,
+ "per_trial_s": 7.0,
+ "opens_with_frames": 1,
+ "first_frame_s": [
+  1.7389452159995926
+ ],
+ "frames_per_working_open": [
+  6
+ ],
+ "rows": [
+  {
+   "trial": 1,
+   "bytes": 179070,
+   "frames": 6,
+   "first_frame_s": 1.7389452159995926,
+   "ok": false,
+   "note": "timeout",
+   "frame_times_s": [
+    1.7389452159995926,
+    2.149566938999669,
+    4.161151781999251,
+    5.192647217999365,
+    6.195030937999945,
+    6.723771993999435
+   ],
+   "max_silence_s": 2.011584842999582,
+   "continuous": false
+  }
+ ]
+}

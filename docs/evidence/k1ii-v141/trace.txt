@@ -1,0 +1,42 @@
+Mlog session 000003
+306:[01:57:31:382 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[268],val[RD:1;V:0;R:20,;]
+307:[01:57:31:382 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:20,;]
+312:[01:57:31:382 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 20000000
+514:[01:58:42:954 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[268],val[RD:1;V:0;R:20,;]
+515:[01:58:42:955 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:20,;]
+520:[01:58:42:955 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 20000000
+676:[01:59:34:950 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[268],val[RD:1;V:0;R:20,;]
+677:[01:59:34:950 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:20,;]
+682:[01:59:34:951 INFO-]:SP_GetCameraShutter[410]:u32ShutterUs 20000000
+Clog session 000003
+954:[01:57:31:382 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:1;V:0;R:20,;]
+990:[01:58:42:955 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:1;V:0;R:20,;]
+1938:[01:59:34:952 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[268],val[RD:1;V:0;R:20,;]
+Mlog current
+17:[02:00:10:944 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:4;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+26:[02:00:11:055 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+35:[02:00:11:167 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+39:[02:00:11:323 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+61:[02:00:11:695 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+75:[02:00:12:054 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+99:[02:00:20:375 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+Clog current
+36:[02:00:10:945 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[265],val[RD:0;V:4;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+77:[02:00:11:056 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+105:[02:00:11:167 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+137:[02:00:11:324 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+142:[02:00:11:695 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[291],val[state:0;ret:0;]
+147:[02:00:12:053 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[291],val[state:1;ret:0;]
+165:[02:00:20:375 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[291],val[state:0;ret:0;]
+Pentax preview stage start-PC-LV returned 0x2001.
+Pentax preview stage get-frame returned 0x2001 (30467 bytes, 13 attempts, 411 ms).
+[stage2] preview model=1 ret=0 elapsed_ms=1632 next_interval_ms=2000
+[stage2] stream fd=26 frames=1 bytes=30467 gap_ms=1722 age_ms=1722 short=0 slow=0
+Pentax preview stage get-frame returned 0x2001 (30548 bytes, 1 attempts, 2 ms).
+Pentax preview stage get-frame returned 0x2001 (29574 bytes, 1 attempts, 2 ms).
+[stage2] preview model=1 ret=0 elapsed_ms=3 next_interval_ms=1000
+Pentax preview stage get-frame returned 0x2001 (29018 bytes, 1 attempts, 2 ms).
+[stage2] read key=imageformat generation=1 wait_ms=0 call_ms=4 ret=0
+Pentax preview stage get-frame returned 0x2001 (28671 bytes, 1 attempts, 2 ms).
+[stage2] preview model=1 ret=0 elapsed_ms=3 next_interval_ms=500
+Pentax preview stage get-frame returned 0x2001 (29869 bytes, 1 attempts, 2 ms).

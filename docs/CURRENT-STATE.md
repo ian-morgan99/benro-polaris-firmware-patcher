@@ -1,5 +1,7 @@
 # Current repository state
 
+**27 December 2026 · [v141 installed and verified](evidence/k1ii-v141/SUMMARY.md).** K-1 II timer now reaches the controller as 20 seconds. Internal timer still locked. Live view missed the two-second continuity target. Physical M canary and iOS checks pending. SD backup FAT still stale.
+
 **23 December 2026 · [K-1 II software Bulb and iOS investigation](evidence/k1ii-software-bulb-20261223/SUMMARY.md).** Local driver and patcher changes only. The 64 host presets require the camera timer off. Remote Green button behaviour, exposure timing and both iOS symptoms still need physical tests. The installed version remains v137 and the SD staging hold remains in force.
 
 **21 December 2026 · [v137 installed, camera qualification open](evidence/astro-v137-controls-20261220-install-20261221/SUMMARY.md).** Both firmware and kit verified. K-1 II lists responded. K-3 III absent at USB enumeration. The recorder FAT fault recurred after format. Stop further staging on this volume.

@@ -1,0 +1,34 @@
+CANDIDATE IDENTITY: PASS (deployable) /home/ian/Documents/VSCodeProjects/BenroPolarisPatcher/out/astro-v141-k1ii-timing-20261227
+All MD5s verified. Ready to trigger.
+POLARIS_SD_UNMOUNTED
+Uptime after reboot: 227s (was 5642s)
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v141-k1ii-timing-20261227
+Install status: installed-verified
+  715 staged files verified byte-for-byte.
+    [astro] verified every manifest entry against /app/astro (40 of 40)
+POLARIS_SD_UNMOUNTED
+Kit status: installed-verified
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v141-k1ii-timing-20261227
+  kit_build_id=astro-v141-k1ii-timing-20261227
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
+v139
+2026-12-27T01:34:15Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+PASSIVE START
+2026-12-27T01:34:36Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-27T01:34:36Z RX 292@state:1;#
+PASSIVE END
+v141
+2026-12-27T01:57:49Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+PASSIVE START
+PASSIVE END
+Current: 00:20
+Failed to set new configuration value 1 for configuration entry pentaxbulbtimerprobe.
+*** Error (-110: 'I/O in progress') ***
+Current: 00:20
+2026-12-27T02:00:56Z EXPOSURE_MODE raw=9 age_ms=663 (loader cache via HTTP; no USB claim, #420)
+2026-12-27T02:00:56Z PRECONDITION body is in Bulb mode, where the 268 shutter list may differ from the actual exposure. Select M for a timed shot.
+2026-12-27T02:00:56Z EXPOSURE_MODE raw=9 age_ms=669 (loader cache via HTTP; no USB claim, #420)
+2026-12-27T02:01:46Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2026-12-27T02:01:46Z RX 292@state:0;#
