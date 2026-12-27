@@ -1,0 +1,18 @@
+keepalive connected host=192.168.0.1 port=9090 duration=330s
+sample=1 rtt_ms=3 fields={mode=1, state=0}
+sample=330 rtt_ms=9 fields={mode=1, state=0}
+ 780 780@hw:1.1.1.2;sw:6.0.0.54.141;exAxis:1.0.2.14;sv:1;ov: ;
+ 286 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+ 775 775@status:1;totalspace:243992;freespace:243786;usespace:206;
+ 778 778@capacity:22;charge:1;
+ 823 NO_REPLY (5.0s)  <-- the app waits on this
+[01:57:11:417 INFO-]:GimbalUartRxMsgProcTask[378]:Voltage:12.52;capacity:100;ChargeState:0;
+[02:46:48:980 INFO-]:GimbalUartRxMsgProcTask[378]:Voltage:12.10;capacity:95;ChargeState:1;
+[10:34:53:031 INFO-]:GimbalUartRxMsgProcTask[378]:Voltage:10.39;capacity:10;ChargeState:1;
+[11:01:17:594 INFO-]:GimbalUartRxMsgProcTask[378]:Voltage:10.57;capacity:22;ChargeState:1;
+[11:15:00:963 INFO-]:GimbalUartRxMsgProcTask[378]:Voltage:10.51;capacity:17;ChargeState:1;
+FAT1 13842 FAT2 3 different 13839
+files 754 owned clusters 13840 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+No new storage faults
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
