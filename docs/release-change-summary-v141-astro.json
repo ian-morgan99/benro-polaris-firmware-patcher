@@ -1,0 +1,15 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v140-httpd-body-deadline-20261226",
+    "libgphoto2_commit": "34e1bb90f953e1fcc7ee07192103efa8c12c165d",
+    "patcher_commit": "b1cd50b2977475e93742348d203172f461de7ec7"
+  },
+  "purpose": "Correct controller shutter timing and reduce background camera traffic during Benro Connect sessions.",
+  "changes": [
+    {"component":"patcher","summary":"Publish whole Pentax duration labels in seconds after validating the camera menu. Preserve index order and refuse stale writes. Extend K-1 II white balance reads behind preview and distinguish prompt peer closure from stalled streaming.","issues":["#412"]},
+    {"component":"patcher","summary":"Limit Astro camera identity and preview polling to recent link readers. Preserve battery, pose and card polls.","issues":["#412"]},
+    {"component":"tests","summary":"Exercise the ARM controller parser, menu transitions, stream pressure and idle telemetry. Correct the dial watch count.","issues":["#412"]}
+  ],
+  "known_limits":["A locked internal timer still supplies one read-only duration. Software presets require timer off.","No proof of the iOS crash cause or SD fault resolution."],
+  "validation_focus":["Check M to B and back with and without preview, including 1/3200. Compare 268 and controller microseconds.","Check Benro Connect reconnect notices, first frame and white balance. Test a short software exposure only with confirmed timer off."]
+}

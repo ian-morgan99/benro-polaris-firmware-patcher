@@ -500,6 +500,9 @@ static int paced_session(void)
 #ifdef STAGE2_STOCK_SHUTTER_SECONDS
 static float shutter_seconds(const char *text)
 {
+    if (paced_session() && *text && strlen(text) <= 4 &&
+        strspn(text, "0123456789") == strlen(text))
+        return (float)atoi(text);
     if (paced_session() && strspn(text, "0123456789") == 2 &&
         (text[2] == ':' || text[2] == '-') &&
         text[3] >= '0' && text[3] <= '5' &&
@@ -585,6 +588,30 @@ static int selected_choice(struct shutter_reply *r)
         return -110;
     snprintf(r->index, sizeof(r->index), "%d", found);
     return 0;
+}
+
+/* SP_GetCameraShutter parses 00-20 as zero. Convert only validated
+ * duration tokens, in place (always shorter), after matching driver indices. */
+static void wire_seconds(char *list)
+{
+    char *dst = list;
+    const char *src = list;
+    while (*src) {
+        size_t n = strcspn(src, ",");
+        int comma = src[n] == ',';
+        if (n == 5 && strspn(src, "0123456789") == 2 && src[2] == '-' &&
+            src[3] <= '5' && strspn(src+3, "0123456789") == 2) {
+            unsigned seconds = 60 * atoi(src) + atoi(src+3);
+            dst += snprintf(dst, 6, "%u", seconds);
+        } else {
+            memmove(dst, src, n);
+            dst += n;
+        }
+        src += n + comma;
+        if (comma)
+            *dst++ = ',';
+    }
+    *dst = 0;
 }
 
 static int project_shutter(struct shutter_reply *r, const struct shutter_mode *m)
@@ -701,7 +728,11 @@ static ssize_t stream_write(int fd, const void *data, size_t size)
             continue;
         if (n <= 0) {
             int error = n < 0 ? errno : EPIPE;
-            atomic_store(&preview_pressure, 1);
+            /* Closed peers cannot consume more frames. Only a stalled
+             * write on that socket is evidence of transport pressure. */
+            if ((error != EPIPE && error != ECONNRESET) ||
+                stage2_camera_now_ms() - start >= 250)
+                atomic_store(&preview_pressure, 1);
             fprintf(stderr, "[stage2] stream fd=%d sent=%zu/%zu errno=%d site=%lx frames=%u write_ms=%u\n",
                     fd, done, size, error, (unsigned long)pc, pc == 0x105858 ? 0 : stream.frames,
                     stage2_camera_now_ms() - start);
@@ -798,6 +829,11 @@ static int shutter_command(int command, char *name, void **out, unsigned generat
     ret = shutter_conditions((void *)atomic_load(&paced_camera), &mode);
     if (!ret)
         ret = project_shutter(&reply, &mode);
+    if (!ret) {
+        wire_seconds(reply.value);
+        wire_seconds(reply.choices);
+        ret = selected_choice(&reply);
+    }
     if (ret || generation != atomic_load(&native_gate.generation) || !paced_session() ||
         atomic_load(&native_gate.owner_tid) != (unsigned)syscall(SYS_gettid))
         return ret ? ret : -110;
@@ -846,7 +882,8 @@ static int config_wait_polls(int read, const char *name)
             return 2500;
         /* v135 C5:5452-5456: ISO falls back to a local value after a
          * one-second preview collision. Apply the same bound as Tv. */
-        if ((!strcmp(name, "shutterspeed") || !strcmp(name, "iso")) &&
+        if ((!strcmp(name, "shutterspeed") || !strcmp(name, "iso") ||
+             !strcmp(name, "whitebalance")) &&
             atomic_load(&native_gate.owner_site) == STAGE2_PREVIEW_WAIT_RETURN) {
             uintptr_t k1 = atomic_load(&k1ii_preview_camera);
             if (k1 && k1 == atomic_load(&paced_camera))

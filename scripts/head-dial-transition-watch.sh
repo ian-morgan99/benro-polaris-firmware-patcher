@@ -18,13 +18,13 @@ for i in $(seq 1 360); do
   sleep 3
   L=$(curl -sS -m 8 -A 'VSCode-LMStudio-Bridge' http://192.168.0.1:8090/api/link 2>/dev/null \
       | python3 -c "import sys,json;d=json.load(sys.stdin);o=d.get('opcodes',{}).get('268');print(o['args'] if o else 'NONE')" 2>/dev/null)
-  N=$(printf '%s' "$L" | sed 's/.*R://' | tr -cd ',' | wc -c)
-  LINE="raw=$RAW changeable=$CHG nvals=$((N+1)) 268=$L"
+  N=$(printf '%s' "$L" | awk -F'R:' 'NF>1 {split($2,a,";"); n=split(a[1],v,","); for(i=1;i<=n;i++) if(length(v[i])) c++} END {print c+0}')
+  LINE="raw=$RAW changeable=$CHG nvals=$N 268=$L"
   if [ "$LINE" != "$prev" ]; then
     echo "$(date -u +%H:%M:%S) CHANGE $LINE" >> "$LOG"
     prev="$LINE"
   else
-    echo "$(date -u +%H:%M:%S) same   raw=$RAW nvals=$((N+1))" >> "$LOG"
+    echo "$(date -u +%H:%M:%S) same   raw=$RAW nvals=$N" >> "$LOG"
   fi
   sleep 2
 done

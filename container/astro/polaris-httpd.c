@@ -4474,6 +4474,7 @@ static int link_wanted(void) {
  *
  * Camera identity is asked for less often still: it only changes when a body is
  * plugged or unplugged, and it rides subsystem 4 rather than 2. */
+static double link_reader_until;
 static void telemetry_poll(void) {
     static double last_fast = 0, last_slow = 0;
     double now = plink_now_ms();
@@ -4485,7 +4486,7 @@ static void telemetry_poll(void) {
         plink_send(517, 3, "");     /* mechanical pose (radians) -- for
                                      * FREE PROGRAM keyframe capture     */
     }
-    if (now - last_slow > 30000.0) {
+    if (now < link_reader_until && now - last_slow > 30000.0) {
         last_slow = now;
         plink_send(286, 4, "");     /* camera identity                   */
         plink_send(292, 2, "");     /* is the preview stream running     */
@@ -5079,6 +5080,8 @@ static void handle(int fd) {
     /* Everything the link has heard, plus its own health. One request, so the
      * UI can render a whole frame without fanning out. */
     if (!strcmp(path, "/api/link")) {
+        /* Avoid unsolicited 286/292 polls while only Benro Connect is active. */
+        link_reader_until = plink_now_ms() + 10000.0;
         const plink_stats_t *st = plink_stats();
         char out[16384];
         int n = 0, first = 1, i;

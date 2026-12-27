@@ -151,7 +151,7 @@ static void test_shutter(void)
     conditions = manual;
     assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
     struct shutter_reply *r = out;
-    assert(!r->readonly && !strcmp(r->choices,"00-20,1/4,1/3200,") && !strcmp(r->index,"2"));
+    assert(!r->readonly && !strcmp(r->choices,"20,1/4,1/3200,") && !strcmp(r->index,"2"));
     assert(compare_shutter(r->value, r->value));
     assert(!compare_shutter(r->value, r->value));
     assert(!handle_camera_command(0x100738,31,"shutterspeed=2",NULL));
@@ -163,8 +163,8 @@ static void test_shutter(void)
     conditions = bulb;
     assert(handle_camera_command(0x100738,31,"shutterspeed=1",NULL) == -6);
     assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
-    assert(r->readonly && !strcmp(r->choices,"00-20,") && !strcmp(r->index,"0"));
-    assert(compare_shutter(r->value, "00-20"));
+    assert(r->readonly && !strcmp(r->choices,"20,") && !strcmp(r->index,"0"));
+    assert(!strcmp(r->value, "20") && compare_shutter(r->value, "20"));
     assert(handle_camera_command(0x100738,31,"shutterspeed=0",NULL) == -6);
     assert(writes == 1 && released >= 8);
     conditions = "state=3; exposure-mode-raw=12; exposure-step=1; task-changing=no; "
@@ -174,10 +174,10 @@ static void test_shutter(void)
     conditions = "state=3; exposure-mode-raw=9; exposure-step=1; task-changing=no; "
         "Tv-changeable=yes; bulb-timer=yes; bulb-seconds=600/1;";
     assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
-    assert(r->readonly && !strcmp(r->choices,"10-00,"));
+    assert(r->readonly && !strcmp(r->choices,"600,"));
     strcpy(source.choices, "00-20,05-00,10-00,");
     assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
-    assert(!r->readonly && !strcmp(r->index,"2") && !strcmp(r->choices,source.choices));
+    assert(!r->readonly && !strcmp(r->index,"2") && !strcmp(r->choices,"20,300,600,"));
     assert(!handle_camera_command(0x100738,31,"shutterspeed=2",NULL));
     conditions = "truncated";
     assert(handle_camera_command(0x100738,31,"shutterspeed=1",NULL) == -110);
@@ -187,7 +187,7 @@ static void test_shutter(void)
         "Tv-changeable=no; bulb-timer=no; bulb-seconds=0/0; software-bulb=yes;";
     source = (struct shutter_reply){0,"shutterspeed","99","02:00","00-01,02-00,10-00,",5,{0}};
     assert(!handle_camera_command(STAGE2_CONFIG_READ_RETURN,29,"shutterspeed",&out));
-    assert(!r->readonly && !strcmp(r->index,"1") && !strcmp(r->value,"02-00"));
+    assert(!r->readonly && !strcmp(r->index,"1") && !strcmp(r->value,"120"));
     assert(!handle_camera_command(0x100738,31,"shutterspeed=2",NULL));
     assert(handle_camera_command(0x100738,31,"shutterspeed=3",NULL) == -6);
     conditions = bulb;
@@ -246,7 +246,7 @@ static void test_stream(void)
         sent = 0;
         assert(stream_write(17,"ABCDEFGH",8) == (i < 2 ? 8 : -1));
         assert(sent == (i < 2 ? 8 : 3));
-        assert(atomic_load(&preview_pressure) == (i >= 2));
+        assert(atomic_load(&preview_pressure) == (faults[i] == EAGAIN));
     }
     atomic_store(&preview_pressure, 0);
     stream_progress(0x105858, 17, 100, 1, 10, 0);
@@ -321,6 +321,10 @@ static void test_preview_controls(const char *body, int targeted)
     setenv("STAGE2_PENTAX_KEEP_LV", "0", 1);
     assert(stage2_shim_gp_camera_init((void *)camera_word, NULL) == 0);
     assert(paced_session() == targeted);
+    char menu[] = "00-01,00-20,01-05,10-00,1/800,";
+    wire_seconds(menu);
+    assert(!strcmp(menu, "1,20,65,600,1/800,"));
+    assert(shutter_seconds("65") == (targeted ? 65 : -99));
     assert(shutter_seconds("00:02") == (targeted ? 2 : -99));
     assert(shutter_seconds("00-20") == (targeted ? 20 : -99));
     assert(shutter_seconds("10-00") == (targeted ? 600 : -99));
@@ -343,6 +347,8 @@ static void test_preview_controls(const char *body, int targeted)
     assert(config_wait_polls(1, "shutterspeed") == (aperture_key == 7 ? 1000 : 500));
     assert(config_wait_polls(0, "shutterspeed") == 500);
     assert(config_wait_polls(1, "iso") == (aperture_key == 7 ? 1000 : 500));
+    assert(config_wait_polls(1, "whitebalance") == (aperture_key == 7 ? 1000 : 500));
+    assert(config_wait_polls(0, "whitebalance") == 500);
     assert(config_wait_polls(0, "iso") == 500);
     assert(config_wait_polls(1, NULL) == 500);
     assert(config_wait_polls(1, "imageformat") == 2500);
