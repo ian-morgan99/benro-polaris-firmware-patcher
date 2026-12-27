@@ -1,0 +1,28 @@
+firmware/FwPkt.zip d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580
+copies=2 wait=0 entry=18725 events=[('read', 152), ('dirty', 152)] after=['0x4926', '0xfffffff']
+copies=2 wait=1 entry=18725 events=[('read', 152), ('dirty', 152), ('flush', 152)] after=['0x4926', '0xfffffff']
+background (18723, 14264) requested (18723, 31394) buffer (18723, 14264) rc 0 ['read'] normal
+sync-writeback (18723, 14264) requested (18723, 31394) buffer (18723, 14264) rc 0 ['read'] normal
+close (18723, 14264) requested (18723, 31394) buffer (18723, 31394) rc 0 ['read', 'dirty', 'flush'] normal
+out/astro-v139-exposure-cache-20261223/FwPkt.zip d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580
+copies=2 wait=0 entry=18725 events=[('read', 152), ('dirty', 152)] after=['0x4926', '0xfffffff']
+copies=2 wait=1 entry=18725 events=[('read', 152), ('dirty', 152), ('flush', 152)] after=['0x4926', '0xfffffff']
+background (18723, 14264) requested (18723, 31394) buffer (18723, 14264) rc 0 ['read'] normal
+sync-writeback (18723, 14264) requested (18723, 31394) buffer (18723, 14264) rc 0 ['read'] normal
+close (18723, 14264) requested (18723, 31394) buffer (18723, 31394) rc 0 ['read', 'dirty', 'flush'] normal
+out/astro-v141-k1ii-timing-20261227/FwPkt.zip d1b54246dc9c01202ba05192860f45c618200e2e6a4a647e07f52e5162770580
+copies=2 wait=0 entry=18725 events=[('read', 152), ('dirty', 152)] after=['0x4926', '0xfffffff']
+copies=2 wait=1 entry=18725 events=[('read', 152), ('dirty', 152), ('flush', 152)] after=['0x4926', '0xfffffff']
+background (18723, 14264) requested (18723, 31394) buffer (18723, 14264) rc 0 ['read'] normal
+sync-writeback (18723, 14264) requested (18723, 31394) buffer (18723, 14264) rc 0 ['read'] normal
+close (18723, 14264) requested (18723, 31394) buffer (18723, 31394) rc 0 ['read', 'dirty', 'flush'] normal
+geometry 512 32 6 2 121997 0
+fresh occupied 11313 3 different 11310
+installed occupied 13232 3 different 13229
+rescan occupied 13234 3 different 13231
+cluster 18725 primary before/after 268435455 18731 mirror after 0
+cluster 18726 primary before/after 268435455 18732 mirror after 0
+cluster 18731 primary before/after 0 268435455 mirror after 0
+cluster 18732 primary before/after 0 268435455 mirror after 0
+Mlog_000015.log declared 14844804 read 14843904 end text 14831910 NUL padding 218 binary starts 14832128 mod 512 0 bytes after text including unreadable 12894
+Clog_000015.log declared 1650981 read 1650981 end text 1650429 NUL padding 259 binary starts 1650688 mod 512 0 bytes after text including unreadable 552
