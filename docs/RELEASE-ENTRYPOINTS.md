@@ -36,6 +36,7 @@ Rules that apply to every row:
 
 | Operation | Command | Verifies |
 | --- | --- | --- |
+| Check the stock SD experiment pair offline | `python3 scripts/release/stock-control.py TARGET CURRENT` | Pins the original stock and v141 packets and checks the current receipt. No device I/O. See the controlled stock comparison in FIRMWARE-INSTALL-PROCESS.md before using the installer. |
 | **Flash firmware** (the only supported installer script; end users without a PC use Route A in the candidate README) | `./scripts/release/release-fwpkt.sh out/<candidate>` | Six phases: gate (zip digest vs `install-manifest.json`, device identity, camera state), stage the extracted `FwPkt/` tree, on-device MD5s vs `firmwareInfo`, reboot, `/proc/uptime` must have RESET, then exact `build_id` + both source commits + every mandatory file's SHA-256. **Phase 7 installs the astro kit** |
 | Installer reboot helper | `clean-sd-reboot.sh` in scripts/release | Internal SSH input to both installers. Stops diagnostic writers, syncs and verifies a normal SD unmount before reboot. Never run on the workstation directly. |
 | Install/re-install the astro kit alone | `./scripts/release/install-astro-kit.sh out/<candidate> --no-indexes --reboot` | Stages via tar over ssh, verifies every staged byte against `ASTRO-MANIFEST.sha256`, runs `install_astro.sh`, requires the boot hook, `/app/astro/polaris-httpd`, and port 8090 actually serving |

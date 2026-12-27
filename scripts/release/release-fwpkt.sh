@@ -62,6 +62,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
+STOCK_PEER=""
+STOCK_TARGET=0
 BUILD_DIR=""
 HOST="192.168.0.1"
 SSH_USER="root"
@@ -88,6 +90,7 @@ PREFLIGHT_SLEEP=10
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --stock-control-peer) STOCK_PEER="${2:?missing installed packet}"; shift 2;;
     --host) HOST="$2"; shift 2;;
     --ssh-user) SSH_USER="$2"; shift 2;;
     --skip-trigger) SKIP_TRIGGER=1; shift;;
@@ -118,6 +121,15 @@ FWPKT_DIR="$BUILD_DIR/FwPkt"
 
 [ -d "$FWPKT_DIR" ] || { echo "ERROR: $FWPKT_DIR not found" >&2; exit 2; }
 [ -f "$FWPKT_DIR/firmwareInfo" ] || { echo "ERROR: firmwareInfo missing" >&2; exit 2; }
+if [ -n "$STOCK_PEER" ]; then
+  [ "$SKIP_TRIGGER$SKIP_VERIFY$ALLOW_BUSY$ALLOW_SAME_VERSION$INSTALL_KIT" = 00001 ] || {
+    echo "Stock comparison requires full installation and verification" >&2; exit 2;
+  }
+  STOCK_PEER="$(cd "$STOCK_PEER" && pwd)"
+  TARGET_FWVER="$(python3 "$ROOT/scripts/release/stock-control.py" "$BUILD_DIR" "$STOCK_PEER")"
+  EXPECTED_BUILD_ID="$(basename "$BUILD_DIR")"
+  if [ "$EXPECTED_BUILD_ID" = benro-stock-4.0.0.32 ]; then STOCK_TARGET=1; fi
+else
 [ -f "$FWPKT_DIR/FwVer" ] || { echo "ERROR: candidate FwVer missing" >&2; exit 2; }
 python3 "$ROOT/scripts/verify-candidate-identity.py" "$BUILD_DIR" --require-deployable
 
@@ -125,6 +137,8 @@ python3 "$ROOT/scripts/verify-candidate-identity.py" "$BUILD_DIR" --require-depl
 EXPECTED_BUILD_ID=""
 if [ -f "$BUILD_DIR/build-source-provenance.txt" ]; then
   EXPECTED_BUILD_ID="$(sed -n 's/^build_id=//p' "$BUILD_DIR/build-source-provenance.txt")"
+fi
+
 fi
 
 # The candidate zip digest must match the immutable manifest. A build dir whose
@@ -256,10 +270,17 @@ fi
 # [!0-9] tests the terminator instead, so 6.0.0.54 and 6.0.0.54.107 pass while
 # 6.0.0.541 is still refused.
 CUR_FWVER="$(ssh -o BatchMode=yes "$SSH" 'cat /app/FwVer 2>/dev/null' || true)"
+if [ -n "$STOCK_PEER" ]; then
+  # Both manifests and both extracted packets are SHA-pinned. Require the
+  # installed source identity again over SSH before allowing either direction.
+  python3 "$ROOT/scripts/verify-device-install.py" --build-dir "$STOCK_PEER" \
+    --host "$HOST" --ssh-user "$SSH_USER"
+else
 case "$CUR_FWVER" in
   *6.0.0.54[!0-9]*|*6.0.0.54) echo "Device identity: OK (running $CUR_FWVER)";;
   *) echo "ERROR: unexpected device FwVer '${CUR_FWVER:-<unreadable>}' — refusing destructive flash" >&2; exit 3;;
 esac
+fi
 
 # No blind reflash: if the device already runs the target version, staging again
 # is pointless and a reboot is pure risk.
@@ -272,7 +293,9 @@ esac
 # (md5 500cfff5 on device vs 2cabc557 in the packet), so the packaging fix never
 # reached the head and the kit install would have been retried against stale bytes.
 # Compare source provenance as well, and only skip when both agree.
+if [ -z "$STOCK_PEER" ]; then
 TARGET_FWVER="$(cat "$FWPKT_DIR/FwVer" 2>/dev/null | tr -d '\r\n')"
+fi
 if [ -n "$TARGET_FWVER" ] && [ "$CUR_FWVER" = "$TARGET_FWVER" ]; then
   PROV_LOCAL="$BUILD_DIR/build-source-provenance.txt"
   want_git=$( [ -f "$PROV_LOCAL" ] && grep -m1 '^git_commit=' "$PROV_LOCAL" | cut -d= -f2 )
@@ -616,9 +639,16 @@ else
      && [ -d "$BUILD_DIR/astro-bundle/COPY-TO-SD-CARD-ROOT/polaris-astro" ]; then
     VERIFY_ARGS+=(--defer-kit-check)
   fi
+  if [ "$STOCK_TARGET" = 1 ]; then
+    python3 "$ROOT/scripts/verify-device-install.py" --build-dir "$BUILD_DIR" \
+      --host "$HOST" --ssh-user "$SSH_USER"
+    ssh -o BatchMode=yes "$SSH" 'test ! -e /app/lib/stage2 && test ! -e /app/astro && test ! -e /app/openpolaris-libgphoto2-provenance.txt'
+  else
   "$(dirname "$0")/../verify-installed-build.sh" "$BUILD_DIR" \
     --host "$HOST" --ssh-user "$SSH_USER" \
     "${VERIFY_ARGS[@]+"${VERIFY_ARGS[@]}"}"
+
+  fi
 
   # Check Mlog for the upgrade result
   UPGRADE_LOG="$(ssh -o BatchMode=yes "$SSH" 'grep -aiE "CHECK_FW|UPGRADE|FwVer|SP_UpgradeCheckFw" /app/Mlog.txt 2>/dev/null | tail -10' || true)"

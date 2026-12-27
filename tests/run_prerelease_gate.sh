@@ -540,6 +540,7 @@ PY_TESTS=(
     # the pattern out of both scripts and evaluates it under real bash, which also
     # pins the two copies together -- they share no helper.
     tests/test_release_fwpkt_identity_pattern.py
+    tests/test_stock_control.py
     # Installing v138 on 2026-12-23 hit the post-reboot "cannot read uptime" abort
     # and exited 5. Failing closed was right; what was missing is that it stopped
     # talking. The reboot had already been sent, so the flash may well have landed --

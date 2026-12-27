@@ -732,3 +732,43 @@ resolve the active operation and verify the staged tree before resuming the
 documented reboot procedure. If the card is absent from the mount table,
 check whether reboot already started before intervening. A kit transfer must
 never target the bare /app/sd directory on internal flash.
+
+### Controlled stock SD comparison (4.0.0.32 and v141 only)
+
+This experiment deliberately removes the patched camera stack and Astro during
+the control interval. There is no stock Pentax qualification. Ordinary installs
+continue to reject stock firmware. The only comparison pair accepted by
+`scripts/release/release-fwpkt.sh TARGET --stock-control-peer CURRENT` is the
+original May 2025 Benro packet and the exact v141 timing build. CURRENT must
+be the installation being left, including its verified firmware receipt.
+Reverse the arguments for recovery. Neither direction permits a busy override,
+a skipped trigger or verification, or kit suppression.
+
+Use the normal preflight, backup, power, identity, keepalive, package gates and
+clean unmount rules above for both transitions. Confirm a recovery operator can
+reach the head if the radio or boot path fails. A 9090 session cannot wake a
+powered-off radio. Save both receipts outside the build directories before
+reinstalling. Do not try a second flash after an inconclusive first reboot.
+
+The unmodified original archive lacks a top-level FwPkt/FwVer. Prepare a clean
+workstation directory named benro-stock-4.0.0.32 containing firmware/FwPkt.zip
+as FwPkt.zip, its unchanged extracted FwPkt directory, and a copy of
+scripts/release/stock-4.0.0.32.json named install-manifest.json alongside the
+ZIP. Its version and seven hashes come from the original application image.
+The packet SHA-256 must equal the full value in firmware/SOURCE.md. Do not
+insert files into FwPkt or generate a patcher build ID for the vendor runtime.
+
+The comparison verifier pins both manifests and checks both ZIPs and every
+extracted member before any staging. The source receipt and mandatory live
+hashes must agree. The normal v141 candidate and post-install verification
+remain mandatory. Stock verification uses its original file hashes and checks
+that the Stage-2, Astro and provenance paths are absent. The receipt uses the
+packet identifier for stock. It is not a vendor-supplied runtime ID.
+
+On stock, independently confirm control traffic, keep the matching AP and
+route under observation and verify card identity before any separately
+authorised format. Preserve both FATs, the boot sector and directory sizes
+before and after normal traffic. Avoid capture if the stock camera is
+unrecognised or locked in Bulb. Preserve new user data before recovery.
+Provision verified indexes and settings before returning to v141. After
+restoration verify the kit, HTTP, camera identity and files again.

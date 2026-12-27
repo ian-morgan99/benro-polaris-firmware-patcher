@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "candidate": "benro-stock-4.0.0.32",
+  "zip": {
+    "sha256": "f980fe5245a1f85b58d0c2db523402d1af72ddfff782acba99a4eadfdca54d2f",
+    "size": 68599228
+  },
+  "fwver_content": "FwVer:4.0.0.32;date:2025.05.09;",
+  "stage2_mandatory": false,
+  "files": [
+    {
+      "path": "/app/FwVer",
+      "sha256": "60a0cdf92c2457b09423929522168bcc59169c9de1cca4eaae65b2f69d103188",
+      "size": 32
+    },
+    {
+      "path": "/app/bootapp",
+      "sha256": "ac9a5eb50f5f958334120fa1825e02694eb88d289c6242b4062ab766847389b3",
+      "size": 666
+    },
+    {
+      "path": "/app/bin/pgphoto",
+      "sha256": "0308393632dd41d974bd1064e61942655131fe5392959a334cf24623d1bd4a62",
+      "size": 7801576
+    },
+    {
+      "path": "/app/bin/polestar_app",
+      "sha256": "80de3486f0a761eb67a842a2680aced5875d395a1b5a8be67c11a1741633e5e3",
+      "size": 24941228
+    },
+    {
+      "path": "/app/bin/polaris_wifi_bt",
+      "sha256": "fd3443d89b638986c8d6bbeb9571daaec471a029810e513d5bb074a84a2107c9",
+      "size": 472132
+    },
+    {
+      "path": "/app/lib/libgphoto2/2.5.27.1/ptp2.so",
+      "sha256": "a696fe42a6af46c0b7872d68b04e8de200450abe05c21564fe2fac706dd9ab92",
+      "size": 2209028
+    },
+    {
+      "path": "/app/lib/libgphoto2.so.6",
+      "sha256": "8b461f8ac31f7df156fd77bd973a7562ff708b6c5da1203a0eb9eaedd965feed",
+      "size": 409296
+    }
+  ]
+}
