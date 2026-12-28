@@ -1,6 +1,6 @@
 # Astro v143 · 28 December 2026
 
-**REMOTE_VERIFIED · hardware pending.** [PrivateResearch downloads and guides](https://github.com/ian-morgan99/PrivateResearch/tree/ffc34e51070a7cb1a4b2a594862c877157d6ef95/firmware-packets/6.0.0.54.143--astro-v143-preview-20261228). Tracks #363 and #147. [Change summary](../../release-change-summary-v143-astro.json) and [previous investigation](../v142-lv-investigation/SUMMARY.md).
+**[DEVICE_INSTALLED · partial K-1 II tests](../v143-preview-install-20261228/SUMMARY.md).** [PrivateResearch downloads and guides](https://github.com/ian-morgan99/PrivateResearch/tree/ffc34e51070a7cb1a4b2a594862c877157d6ef95/firmware-packets/6.0.0.54.143--astro-v143-preview-20261228). Tracks #363 and #147. [Change summary](../../release-change-summary-v143-astro.json) and [previous investigation](../v142-lv-investigation/SUMMARY.md).
 
 ## Artifact and regression scope
 
@@ -20,7 +20,7 @@ A cold empty cache initially returned 502. An initial fixture that served only o
 
 PC, colour K-3 III firmware 2.20 MTP 25fb:0189. Four host libraries verified against out/k3-pc-20261227/candidate-hashes, including ptp2 SHA-256 8d9633359e90f619c1ef47483e89e001d066deb2ef87d359ed247592a748dffb. Camera battery read 100%. Five previews in 5.79 seconds including cleanup. Get-frame 12/14/13/13/14 ms. All pass strict libjpeg and driver bounds tests. Harness 067f257d17ac8ff3db2aee1f9d05d6a511778bed PC detection, widget shape, ISO 100 → 400 → 100 and aperture f/2.8 → f/4 → f/2.8 passed. No shutter or lens drive. [Results](pc.txt). Local private evidence under out/v143-work.
 
-## Device handover
+## Historical pre-install handover
 
 Last verified head was v141. Its local out/astro-v141-k1ii-timing-20261227/FwPkt.zip SHA-256 d1358dd60d8516d52782f046f4a2f2bd255a1c3e6966fc74cccaf377e71cead6 matched its firmware receipt. Recheck the current identity and restore bytes before staging. Confirm AP, Wi-Fi route, control keepalive, SSH, safe power, idle camera, disk health and index hashes. Stop on new FAT errors. Use scripts/release/release-fwpkt.sh out/astro-v143-preview-20261228 per the [install process](../../FIRMWARE-INSTALL-PROCESS.md). Verify reboot, camera hashes, companion kit and HTTP before canary. Preserve both receipts.
 
@@ -40,4 +40,4 @@ The operator brought the head back online. Verified v141 and all 13 mandatory di
 
 The current boot logged an unclean FAT unmount and new cluster accounting errors. Two reads found 54 unreferenced clusters each. Camera-roll at cluster 19757 grew from 19 clusters for a reported 7,445 bytes to 20 for 192,737 bytes, with 16,384-byte clusters. FAT2 still had only three populated entries. This confirms filesystem inconsistency. It does not establish physical damage to the card. Mlog GimbalUartRxMsgProcTask reported 18%, 13%, 8%, 9% then 778 reported 10%. This measures the gimbal.
 
-Hold before staging. Private out/v143-work/device contains both FAT snapshots, boot sectors, Mlog, Clog, verified.sha256 covering all 772 current paths and 34 checked log snapshots. Static backup sources are out/stock-control-20261227/kit.tar and out/v141-work/restore. Recheck power and refresh active logs plus file list before any separately authorised SD recovery. No staging or format performed during this preflight.
+Initial hold before staging, superseded by the approved recovery linked above. Private out/v143-work/device contains both FAT snapshots, boot sectors, Mlog, Clog, verified.sha256 covering all 772 current paths and 34 checked log snapshots. Static backup sources are out/stock-control-20261227/kit.tar and out/v141-work/restore. Recheck power and refresh active logs plus file list before any separately authorised SD recovery. No staging or format performed during this preflight.

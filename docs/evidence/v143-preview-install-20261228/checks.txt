@@ -1,0 +1,91 @@
+Mlog-all 699 [15:29:44:949 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:20,;]
+Mlog-all 725 [15:29:45:222 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:0;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+Mlog-all 734 [15:29:45:416 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+Mlog-all 743 [15:29:45:546 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+Mlog-all 747 [15:29:45:681 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+Mlog-all 818 [15:30:08:185 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+Mlog-all 841 [15:30:16:500 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+Clog-all 1450 Pentax preview stage get-frame returned 0x2001 (33896 bytes, 9 attempts, 281 ms).
+Clog-all 1451 [stage2] preview model=1 ret=0 elapsed_ms=1505 next_interval_ms=2000
+Clog-all 1452 [stage2] stream fd=26 frames=1 bytes=33896 gap_ms=1743 age_ms=1743 short=0 slow=0
+Clog-all 1453 Pentax preview stage get-frame returned 0x2001 (34511 bytes, 1 attempts, 2 ms).
+Clog-all 1454 [stage2] preview model=1 ret=0 elapsed_ms=4 next_interval_ms=1000
+Clog-all 1455 Pentax preview stage get-frame returned 0x2001 (33219 bytes, 1 attempts, 2 ms).
+Clog-all 1456 Pentax preview stage get-frame returned 0x2001 (33199 bytes, 1 attempts, 2 ms).
+Clog-all 1457 [stage2] preview model=1 ret=0 elapsed_ms=3 next_interval_ms=500
+Clog-all 1458 Pentax preview stage get-frame returned 0x2001 (32656 bytes, 1 attempts, 2 ms).
+Clog-all 1459 Pentax preview stage get-frame returned 0x2001 (33251 bytes, 1 attempts, 5 ms).
+Clog-all 1460 [stage2] preview model=1 ret=0 elapsed_ms=7 next_interval_ms=250
+Clog-all 1461 Pentax preview stage get-frame returned 0x2001 (32707 bytes, 1 attempts, 2 ms).
+Clog-all 1462 Pentax preview stage get-frame returned 0x2001 (33176 bytes, 1 attempts, 2 ms).
+Clog-all 1463 Pentax preview stage get-frame returned 0x2001 (33193 bytes, 1 attempts, 3 ms).
+Clog-all 1464 Pentax preview stage get-frame returned 0x2001 (32700 bytes, 1 attempts, 3 ms).
+Clog-all 1465 [stage2] read key=imageformat generation=1 wait_ms=0 call_ms=4 ret=0
+Clog-all 1466 Pentax preview stage get-frame returned 0x2001 (32700 bytes, 1 attempts, 2 ms).
+Mlog-snap 1079 [15:32:21:626 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+Mlog-snap 1107 [15:32:26:019 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+Clog-snap 1499 [stage2] stream fd=26 sent=0/74 errno=32 site=105ae0 frames=12 write_ms=0
+Clog-snap 1500 [stage2] stream fd=27 frames=1 bytes=32537 gap_ms=1840 age_ms=1840 short=0 slow=0
+Clog-snap 1501 on client close..........3
+Clog-snap 1502 [stage2] stream fd=28 frames=1 bytes=32537 gap_ms=1843 age_ms=1843 short=0 slow=0
+Clog-snap 1503 Pentax preview stage get-frame returned 0x2001 (32492 bytes, 1 attempts, 2 ms).
+Clog-snap 1504 [stage2] stream fd=28 sent=0/32492 errno=32 site=105b04 frames=1 write_ms=0
+snaps 1 502 0.006481 18
+2 502 0.009051 18
+3 502 0.010413 18
+4 200 0.014679 32537
+5 200 0.017627 32537
+6 200 0.021996 32492
+
+decode143 parts 12 366621
+(720, 480) 33896 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 34511 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 33219 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 33199 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 32656 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 33251 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 32707 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 33176 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 33193 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 32700 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+(720, 480) 32700 sampling 2 dht 1 DRI 1 RST 337 order True JFIF False
+
+post143-result.txt FAT1 13246 FAT2 3 different 13243
+SIZE DIFFERENCE b'CAMERA~1LOG' 18730 4 21084
+files 754 owned clusters 13244 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+
+repeat143-result.txt FAT1 13247 FAT2 3 different 13244
+SIZE DIFFERENCE b'CAMERA~1LOG' 18730 5 21084
+files 754 owned clusters 13245 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+
+final143-result.txt FAT1 13248 FAT2 3 different 13245
+SIZE DIFFERENCE b'CAMERA~1LOG' 18730 5 21084
+files 754 owned clusters 13246 unreferenced 0
+No short, cross-linked or orphaned chains (see size differences above)
+
+usb143 18848f0a09841f83fabf296cb52f7173  /app/lib/libgphoto2_port/0.12.0/usb1.so
+18848f0a09841f83fabf296cb52f7173  /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so
+exposure_mode_raw=9
+step=1
+seconds=20
+timer=1
+changeable=0
+software=0
+readonly=1
+generation=1
+cached_at_epoch_ms=1798471914505
+-rwxr-xr-x    1 root     root         81654 Dec 28 15:31 /app/sd/polaris-astro/camera-roll.log
+
+end143 exposure_mode_raw=9
+step=1
+seconds=20
+timer=1
+changeable=0
+software=0
+readonly=1
+generation=1
+cached_at_epoch_ms=1798471967980
+-rwxr-xr-x    1 root     root         95849 Dec 28 15:32 /app/sd/polaris-astro/camera-roll.log
+FAT-fs (mmcblk0p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
