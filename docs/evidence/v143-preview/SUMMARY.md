@@ -1,0 +1,29 @@
+# Astro v143 · 28 December 2026
+
+**Built on workstation. No v143 installation or mounted qualification recorded here.** Tracks #363 and #147. [Change summary](../../release-change-summary-v143-astro.json) and [previous investigation](../v142-lv-investigation/SUMMARY.md).
+
+## Artifact and regression scope
+
+- Full firmware and SD kit astro-v143-preview-20261228. Patcher 98b8f28cebbf056e87ead0a764d7fa1d3acd85b3, driver c87396031f77285e9b940038fcf2069e71b8a0cf. Stock SHA-256 f980fe5245a1f85b58d0c2db523402d1af72ddfff782acba99a4eadfdca54d2f.
+- FwPkt.zip SHA-256 015201aeae84baaeca5d0b084dfd22008b0ade036bc387f6f5e585e897c2c64b, MD5 4a1c3fd62d6d3f0330f7c1e7dd212011. Appfs MD5 a0c0e861eb355a17cda95e78c3128d37.
+- Compared all mandatory install manifest entries. Only FwVer and provenance differ from v142. Relative to v141, Stage-2 and ptp2 also differ. The snapshot change is in the SD kit polaris-httpd, SHA-256 56c5dc4231dbb5fad02ef962fabff033e681235f8c432ad76a163b1af53e4694. Firmware alone will not install the fix.
+- Keep v142 timer policy, K-1 II early preview pacing, K-3 III menu fixes and Astro queue. No new code in the driver, camera admission, FAT or radio. No claim of fixing iPad rendering, USB enumeration or handling of terminal preview errors.
+- Build doctor 28 passed. Focused Astro checks 81 passed and three historical solver branch checks skipped. [Full gate](gate.txt).
+
+## Actual ARM binaries on workstation
+
+Isolated Linux loopback under qemu-arm-static in the patcher container, without camera or external network. Snapshot test with the same truncated chart then a valid chart containing marker-like bytes in a JPEG comment. The part includes Content-Type and Content-Length. This explains the length difference from the shorter previous unit-test header. Warm-cache test forced a single persistent connection. v142 SHA-256 752fd903c19ec1e11d25c3a18bca84d27d742f74abca31d00d5ef646c80b7e5c published a 15,967-byte splice. v143 returned the exact 24,576-byte replacement through /api/snapshot and handled coalesced 65,537 then 16,384-byte images.
+
+A cold empty cache initially returned 502. An initial fixture that served only one connection hit a broken pipe. Repeating with both clients served showed two connections at startup, then one. This is consistent with snap_stream_start and the snap_refresh_now background fallback. In both cold and warm tests all five actual K-3 III JPEGs sent in 997-byte chunks matched the snapshots and HTTP response bytes. This does not prove anything about the number of PTP owners or the actual iOS transport. [Sanitised results](arm.txt).
+
+## K-3 III direct USB
+
+PC, colour K-3 III firmware 2.20 MTP 25fb:0189. Four host libraries verified against out/k3-pc-20261227/candidate-hashes, including ptp2 SHA-256 8d9633359e90f619c1ef47483e89e001d066deb2ef87d359ed247592a748dffb. Camera battery read 100%. Five previews in 5.79 seconds including cleanup. Get-frame 12/14/13/13/14 ms. All pass strict libjpeg and driver bounds tests. Harness 067f257d17ac8ff3db2aee1f9d05d6a511778bed PC detection, widget shape, ISO 100 → 400 → 100 and aperture f/2.8 → f/4 → f/2.8 passed. No shutter or lens drive. [Results](pc.txt). Local private evidence under out/v143-work.
+
+## Device handover
+
+Last verified head was v141. Its local out/astro-v141-k1ii-timing-20261227/FwPkt.zip SHA-256 d1358dd60d8516d52782f046f4a2f2bd255a1c3e6966fc74cccaf377e71cead6 matched its firmware receipt. Recheck the current identity and restore bytes before staging. Confirm AP, Wi-Fi route, control keepalive, SSH, safe power, idle camera, disk health and index hashes. Stop on new FAT errors. Use scripts/release/release-fwpkt.sh out/astro-v143-preview-20261228 per the [install process](../../FIRMWARE-INSTALL-PROCESS.md). Verify reboot, camera hashes, companion kit and HTTP before canary. Preserve both receipts.
+
+Outstanding mounted matrix includes K-1 II, K-3 III and Canon R5 Mark II. Check 286, 265–268 and 275, mode-correct menus, reversible settings, short Live View, a safe bounded 264 capture with correlated 773 files and preview restoration. Separate PC, Astro and Benro Connect. Pair the iPad symptom with a numbered chart and actual client bytes before assigning cause. No focus drive without physical supervision.
+
+The package gate passed 38 checks with zero failures or gate-level skips. Python ran 1,474 passing tests, 12 skips and 19 passing subtests. Focused solver skips were related to merged branch references. Release identity R1–R5 and archive validation passed.

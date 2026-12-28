@@ -1,0 +1,16 @@
+Pentax preview stage get-frame returned 0x2001 (57653 bytes, 1 attempts, 12 ms).
+Pentax preview stage get-frame returned 0x2001 (57412 bytes, 1 attempts, 14 ms).
+Pentax preview stage get-frame returned 0x2001 (57975 bytes, 1 attempts, 13 ms).
+Pentax preview stage get-frame returned 0x2001 (59362 bytes, 1 attempts, 13 ms).
+Pentax preview stage get-frame returned 0x2001 (60706 bytes, 1 attempts, 14 ms).
+completed_frames=5 cleanup=ok
+elapsed=5.79
+tests/test_pentax_ptp_pc_transport.py ..k3iii iso original=100 requested=400
+k3iii iso applied=400
+k3iii iso final=100
+.k3iii aperture original=f/2.8 requested=f/4
+k3iii aperture applied=f/4
+k3iii aperture final=f/2.8
+.
+
+====================== 4 passed, 10 deselected in 49.32s =======================
