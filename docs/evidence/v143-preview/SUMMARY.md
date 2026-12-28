@@ -1,6 +1,6 @@
 # Astro v143 · 28 December 2026
 
-**Built on workstation. No v143 installation or mounted qualification recorded here.** Tracks #363 and #147. [Change summary](../../release-change-summary-v143-astro.json) and [previous investigation](../v142-lv-investigation/SUMMARY.md).
+**REMOTE_VERIFIED · hardware pending.** [PrivateResearch downloads and guides](https://github.com/ian-morgan99/PrivateResearch/tree/ffc34e51070a7cb1a4b2a594862c877157d6ef95/firmware-packets/6.0.0.54.143--astro-v143-preview-20261228). Tracks #363 and #147. [Change summary](../../release-change-summary-v143-astro.json) and [previous investigation](../v142-lv-investigation/SUMMARY.md).
 
 ## Artifact and regression scope
 
@@ -27,3 +27,9 @@ Last verified head was v141. Its local out/astro-v141-k1ii-timing-20261227/FwPkt
 Outstanding mounted matrix includes K-1 II, K-3 III and Canon R5 Mark II. Check 286, 265–268 and 275, mode-correct menus, reversible settings, short Live View, a safe bounded 264 capture with correlated 773 files and preview restoration. Separate PC, Astro and Benro Connect. Pair the iPad symptom with a numbered chart and actual client bytes before assigning cause. No focus drive without physical supervision.
 
 The package gate passed 38 checks with zero failures or gate-level skips. Python ran 1,474 passing tests, 12 skips and 19 passing subtests. Focused solver skips were related to merged branch references. Release identity R1–R5 and archive validation passed.
+
+## Publication and deployment status
+
+PrivateResearch main ffc34e51070a7cb1a4b2a594862c877157d6ef95 independently fetched and archived. All six download digests in INSTALL.md matched. Firmware, companion packages, guides and evidence compared byte-for-byte. Remote archive audit 21 checks, zero failures or unknown, firmwareInfo six entries verified.
+
+The 10:32 UTC wake session returned phase=not-advertising repeatedly, including 10:41:09, 10:42:39 and 10:45:50. No Polaris Wi-Fi association or matching AP on scans. The route to the shared IP was through Ethernet. No device SSH, staging, flashing, settings or SD writes. Physical power cycle required before attempting the checklist above. Keep v143 installation and canary pending.

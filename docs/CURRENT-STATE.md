@@ -1,5 +1,7 @@
 # Current repository state
 
+**28 December 2026 · [v143 published and remotely verified](evidence/v143-preview/SUMMARY.md).** Astro snapshot splice fixed in the companion kit. Camera stack unchanged from v142. K-3 III direct PC controls and preview passed. Head unavailable, last verified v141. Installation and mounted qualification pending.
+
 **28 December 2026 · [Astro v142 published and verified](evidence/v142-preview/SUMMARY.md).** K-1 II preview pacing, K-3 III control fixes and Astro HTTP queue. Hardware and iPad tests pending. Last verified head remains v141.
 
 **27 December 2026 · [Stock FAT32 comparison and verified v141 return](evidence/stock-sd-control-20261227/SUMMARY.md).** Stock logging reproduced a stale second FAT. The cause of prior short primary chains remains open.
