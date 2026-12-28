@@ -1,0 +1,591 @@
+{
+  "local_replay": [
+    {
+      "rate": "v141",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.93,
+      "cpu_pct": 0.68,
+      "peak_kib": 25628,
+      "min_available_kib": 64900848,
+      "partial": 136,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.24
+    },
+    {
+      "rate": "v141",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 1.01,
+      "cpu_pct": 0.74,
+      "peak_kib": 25444,
+      "min_available_kib": 64902268,
+      "partial": 136,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.25
+    },
+    {
+      "rate": "v142",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.97,
+      "cpu_pct": 0.91,
+      "peak_kib": 25252,
+      "min_available_kib": 64900848,
+      "partial": 134,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.3
+    },
+    {
+      "rate": "v142",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.31,
+      "cpu_pct": 0.92,
+      "peak_kib": 25576,
+      "min_available_kib": 64902268,
+      "partial": 140,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.28
+    },
+    {
+      "rate": "0.5",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.28,
+      "cpu_pct": 0.15,
+      "peak_kib": 25280,
+      "min_available_kib": 63562772,
+      "partial": 138,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.22
+    },
+    {
+      "rate": "0.5",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.85,
+      "cpu_pct": 0.16,
+      "peak_kib": 25204,
+      "min_available_kib": 63560348,
+      "partial": 127,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.33
+    },
+    {
+      "rate": "1",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.7,
+      "cpu_pct": 0.32,
+      "peak_kib": 25492,
+      "min_available_kib": 64413356,
+      "partial": 141,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.45
+    },
+    {
+      "rate": "1",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.67,
+      "cpu_pct": 0.32,
+      "peak_kib": 25060,
+      "min_available_kib": 64413060,
+      "partial": 127,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.67
+    },
+    {
+      "rate": "2",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.2,
+      "cpu_pct": 0.64,
+      "peak_kib": 25504,
+      "min_available_kib": 64413996,
+      "partial": 128,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.35
+    },
+    {
+      "rate": "2",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 1.76,
+      "cpu_pct": 0.66,
+      "peak_kib": 25632,
+      "min_available_kib": 64404768,
+      "partial": 132,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.22
+    },
+    {
+      "rate": "5",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.45,
+      "cpu_pct": 1.42,
+      "peak_kib": 25628,
+      "min_available_kib": 64476328,
+      "partial": 126,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.33
+    },
+    {
+      "rate": "5",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.7,
+      "cpu_pct": 1.65,
+      "peak_kib": 25444,
+      "min_available_kib": 64462592,
+      "partial": 133,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.24
+    },
+    {
+      "rate": "10",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 2.68,
+      "cpu_pct": 2.83,
+      "peak_kib": 25628,
+      "min_available_kib": 64403184,
+      "partial": 136,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.25
+    },
+    {
+      "rate": "10",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 2.68,
+      "cpu_pct": 2.85,
+      "peak_kib": 25444,
+      "min_available_kib": 64412148,
+      "partial": 131,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.18
+    },
+    {
+      "rate": "15",
+      "delay_ms": 0,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 0.29,
+      "cpu_pct": 4.51,
+      "peak_kib": 25628,
+      "min_available_kib": 64440064,
+      "partial": 128,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 0.29
+    },
+    {
+      "rate": "15",
+      "delay_ms": 85,
+      "received": 30,
+      "mismatch": 0,
+      "first_bad": [],
+      "max_jitter_ms": 22.51,
+      "cpu_pct": 3.15,
+      "peak_kib": 25444,
+      "min_available_kib": 64469296,
+      "partial": 125,
+      "incomplete": 0,
+      "dropped": 0,
+      "last_lag_ms": 613.44
+    }
+  ],
+  "webkitgtk": {
+    "v141": {
+      "times": [
+        2107,
+        4087,
+        5094,
+        6102,
+        6578,
+        7083,
+        7334,
+        7587,
+        7838,
+        8090,
+        8342,
+        8595,
+        8847,
+        9098,
+        9351,
+        9602,
+        9827,
+        10079,
+        10332,
+        10583,
+        10835,
+        11086,
+        11338,
+        11591,
+        11843,
+        12094,
+        12347,
+        12599,
+        12851
+      ],
+      "seen": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "unmatched": 0,
+      "samples": 428
+    },
+    "v142": {
+      "times": [
+        2092,
+        3099,
+        4078,
+        4582,
+        5086,
+        5338,
+        5590,
+        5842,
+        6094,
+        6346,
+        6598,
+        6823,
+        7075,
+        7327,
+        7578,
+        7830,
+        8082,
+        8334,
+        8586,
+        8838,
+        9090,
+        9342,
+        9594,
+        9846,
+        10098,
+        10323,
+        10575,
+        10827,
+        11078
+      ],
+      "seen": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "unmatched": 0,
+      "samples": 370
+    },
+    "15": {
+      "times": [
+        124,
+        198,
+        254,
+        338,
+        394,
+        451,
+        534,
+        591,
+        674,
+        730,
+        786,
+        870,
+        927,
+        982,
+        1066,
+        1123,
+        1206,
+        1262,
+        1318,
+        1402,
+        1459,
+        1542,
+        1598,
+        1654,
+        1738,
+        1795,
+        1851,
+        1934,
+        1991
+      ],
+      "seen": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "unmatched": 0,
+      "samples": 119
+    }
+  },
+  "k3iii_usb": [
+    {
+      "frame": "frame-001",
+      "size": 78258,
+      "geometry": [
+        1080,
+        720
+      ],
+      "sampling": [
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "sha256": "3ae20a586ec803d638e2439dd28b0cc4a73824824c3c7d64dbf0051e65d1f4f4"
+    },
+    {
+      "frame": "frame-002",
+      "size": 79278,
+      "geometry": [
+        1080,
+        720
+      ],
+      "sampling": [
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "sha256": "8c1184fa2fe6b1a1b45c2e627fa45ca3bb42e59a1f650dbe7d1aaf309369a550"
+    },
+    {
+      "frame": "frame-003",
+      "size": 78725,
+      "geometry": [
+        1080,
+        720
+      ],
+      "sampling": [
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "sha256": "e5c29a0d7f97883a16fc801d462948d6d43574bee4969f6724eb829e2a8125fe"
+    },
+    {
+      "frame": "frame-004",
+      "size": 79349,
+      "geometry": [
+        1080,
+        720
+      ],
+      "sampling": [
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "sha256": "6f71292af3da64a15fc062fb00bb2ca318a95446df19dc333688965231291ead"
+    },
+    {
+      "frame": "frame-005",
+      "size": 78536,
+      "geometry": [
+        1080,
+        720
+      ],
+      "sampling": [
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          1,
+          1
+        ]
+      ],
+      "sha256": "cdce318a4c112ba07bdf8c9fba2db53c73a876a7f34f00619ba2157cf9661b0e"
+    }
+  ]
+}

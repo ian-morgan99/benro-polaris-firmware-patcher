@@ -1,0 +1,10 @@
+{
+  "baseline":{"candidate_id":"astro-v142-preview-20261228","libgphoto2_commit":"c87396031f77285e9b940038fcf2069e71b8a0cf","patcher_commit":"a16dc4013087fddd843db58c9a1a57802a562cec"},
+  "purpose":"Recover Astro snapshots after a truncated JPEG without losing buffered frames. Preserve v142 Pentax camera handling.",
+  "changes":[
+    {"component":"patcher","summary":"Walk scan markers and resynchronise both Astro readers on replacement images. Drain buffered frames before waiting.","issues":["#363","#147"]},
+    {"component":"tests","summary":"Exercise split and coalesced frames, preview acceleration, cancellation, generation reset and offline synthetic charts.","issues":["#363","#147"]}
+  ],
+  "known_limits":["Benro Connect iPad rendering remains unqualified. No claim of an iOS, USB attachment, FAT or wireless fix.","K-3 III mounted preview timeout recovery and Bulb remain open. K-1 II locked timers remain read-only."],
+  "validation_focus":["Confirm clean snapshot recovery, responsive controls and capture publication on both bodies.","Record iPad-only overlay tests with frame counters and verify K-3 III USB enumeration and session recovery."]
+}
