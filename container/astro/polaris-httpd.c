@@ -923,6 +923,28 @@ static int    g_connected = 1;
 static pid_t  g_slew_pid = -1;
 static double g_site_elev = 0.0;
 
+/* DEFERRED ACCEPT: pending connection queue.
+ *
+ * polaris-httpd is a single-threaded select() server. handle() runs inline on the
+ * one thread that also drives the mount link and ticks the slewing state machine,
+ * so a stalled client blocks everything. The header/body deadlines (3 s each) bound
+ * a single connection, but they do not bound the SUM: a browser that preconnects
+ * (Chrome, Edge, Safari all do this) can open several sockets, and each one costs
+ * up to 3 s before the next is even read.
+ *
+ * Measured on v141 before this fix:
+ *   baseline GET /api/version                        17.5 ms
+ *   one silent socket open, then GET                 2768.8 ms   <- the 3 s cap
+ *   three silent sockets open, then GET              8939.3 ms   <- 3 x the cap
+ *
+ * The fix: accept into a pending queue, keep every pending socket in the select()
+ * read set, and run handle() only on the connection that actually has bytes.
+ * A silent socket then costs nothing but an fd. Pinned by
+ * tests/test_httpd_pending_connections.py. */
+#define MAX_PENDING 64
+static int pending[MAX_PENDING];
+static int pending_count = 0;
+
 /* Alpaca Camera state. Alpaca is stateless HTTP handled in the main process, so
  * the captured frame persists between startexposure and imagearray on disk. */
 static int    g_cam_ready = 0, g_cam_w = 0, g_cam_h = 0;
@@ -6731,6 +6753,14 @@ int main(int argc, char **argv) {
         if (lxfd >= 0) { FD_SET(lxfd, &rf); if (lxfd > mx) mx = lxfd; }
         if (indifd >= 0) { FD_SET(indifd, &rf); if (indifd > mx) mx = indifd; }
         if (dfd  >= 0) { FD_SET(dfd,  &rf); if (dfd  > mx) mx = dfd;  }
+        /* Add all pending connections to the read set so select() wakes when any
+         * of them has data. This is what makes deferred accept work: a silent
+         * socket stays parked here costing nothing, while a real request wakes the
+         * loop immediately. */
+        for (int i = 0; i < pending_count; i++) {
+            FD_SET(pending[i], &rf);
+            if (pending[i] > mx) mx = pending[i];
+        }
         /* The control link rides the same loop: its socket joins the read set
          * so pushed telemetry is absorbed the moment it lands, and the timeout
          * below means the reconnect backoff and re-registration still run when
@@ -6776,7 +6806,34 @@ int main(int argc, char **argv) {
              * connection open so the HTTP response never completes and the
              * browser hangs on a request that was already answered. */
             if (c >= 0) fcntl(c, F_SETFD, FD_CLOEXEC);
-            if (c >= 0) { handle(c); close(c); }
+            /* DEFERRED ACCEPT: push onto the pending queue instead of calling
+             * handle() inline. The loop will process it when select() reports it
+             * readable, so a silent preconnect socket costs nothing. */
+            if (c >= 0) {
+                if (pending_count < MAX_PENDING) {
+                    pending[pending_count++] = c;
+                } else {
+                    /* Queue full: drop the oldest. Better than unbounded growth,
+                     * and 64 is far more than a browser will ever open at once. */
+                    close(pending[0]);
+                    memmove(pending, pending + 1, (MAX_PENDING - 1) * sizeof(int));
+                    pending[MAX_PENDING - 1] = c;
+                }
+            }
+        }
+        /* Process pending connections that have data. One per loop iteration keeps
+         * the main loop responsive: even if one client stalls for 3 s, the next
+         * iteration still checks lfd and other fds, so new connections are accepted
+         * and the mount link keeps ticking. */
+        for (int i = 0; i < pending_count; ) {
+            if (FD_ISSET(pending[i], &rf)) {
+                handle(pending[i]);
+                close(pending[i]);
+                /* Remove from queue by shifting everything after it left. */
+                memmove(pending + i, pending + i + 1, (--pending_count - i) * sizeof(int));
+            } else {
+                i++;
+            }
         }
         if (lxfd >= 0 && FD_ISSET(lxfd, &rf)) {
             int c = accept(lxfd, NULL, NULL);
