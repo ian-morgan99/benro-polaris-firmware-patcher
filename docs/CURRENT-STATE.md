@@ -1,5 +1,7 @@
 # Current repository state
 
+**28 December 2026 · [Astro v142 published and verified](evidence/v142-preview/SUMMARY.md).** K-1 II preview pacing, K-3 III control fixes and Astro HTTP queue. Hardware and iPad tests pending. Last verified head remains v141.
+
 **27 December 2026 · [Stock FAT32 comparison and verified v141 return](evidence/stock-sd-control-20261227/SUMMARY.md).** Stock logging reproduced a stale second FAT. The cause of prior short primary chains remains open.
 
 **27 December 2026 · [v141 installed and verified](evidence/k1ii-v141/SUMMARY.md).** K-1 II timer now reaches the controller as 20 seconds. Internal timer still locked. Live view missed the two-second continuity target. Physical M canary and iOS checks pending. SD backup FAT still stale.
