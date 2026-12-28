@@ -1577,6 +1577,7 @@ static int stage2_shim_gp_camera_capture_preview(void *camera, void *file,
     if (interval && g_pentax_preview_last_fetch &&
         fetch_started - g_pentax_preview_last_fetch < interval)
         return STAGE2_GP_ERROR_CAMERA_BUSY;
+    int k1ii_start = model == 1 && !g_pentax_preview_last_fetch;
     g_pentax_preview_last_fetch = fetch_started;
 
     int ret = g_real_gp_camera_capture_preview(camera, file, context);
@@ -1584,6 +1585,12 @@ static int stage2_shim_gp_camera_capture_preview(void *camera, void *file,
         long long completed = stage2_monotonic_ms();
         long long elapsed = fetch_started > 0 ? completed - fetch_started : -1;
         preview_sample(ret, elapsed);
+        /* v141: starting PC-LV cost 1632 ms, subsequent frames 2–3 ms.
+         * A successful first frame within the normal interval can start
+         * the streak. Only a quick second fetch raises the rate. Pressure
+         * or idle clears the streak before the next fetch. */
+        if (k1ii_start && !ret && elapsed >= 125 && elapsed < normal)
+            preview_quick = 1;
         long long next = normal >> preview_level;
         if (model == 1) {
             g_k1ii_preview_prompt = !ret && elapsed >= 0 && elapsed < normal;

@@ -1,0 +1,12 @@
+{
+  "baseline":{"candidate_id":"astro-v141-k1ii-timing-20261227","libgphoto2_commit":"34e1bb90f953e1fcc7ee07192103efa8c12c165d","patcher_commit":"0ccba146a772fd89c32f1510eb4cb0427ace7426"},
+  "purpose":"Stabilise Pentax menu data and reduce the K-1 II startup gap and Astro browser stalls.",
+  "changes":[
+    {"component":"libgphoto2","summary":"Preserve bracketing choices and make four empty K-3 III raw Custom Image controls read-only.","issues":["#387"]},
+    {"component":"patcher","summary":"Count a successful K-1 II session start under two seconds toward the first rate increase only. Retain pressure and error backoff.","issues":["#147","#363"]},
+    {"component":"patcher","summary":"Wait for request data before serving Astro HTTP preconnections.","issues":["#423"]},
+    {"component":"tests","summary":"Exercise preview timing, empty descriptors, bracketing and HTTP preconnections.","issues":["#147","#387","#423"]}
+  ],
+  "known_limits":["iPad rendering and crash cause unconfirmed. No FAT or wireless driver fix.","Locked Bulb timers remain read-only. No physical v142 qualification."],
+  "validation_focus":["Compare live JPEG integrity, first six frame gaps and iPad recording. Check reconnect and slow fetch backoff.","Check ISO, EV, 1/3200, M to B and capture on both bodies. Restore originals."]
+}

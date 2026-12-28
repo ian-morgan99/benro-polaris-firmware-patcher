@@ -572,6 +572,7 @@ PY_TESTS=(
     # both bounds hold. Builds polaris-httpd with host gcc and runs it; skips with a reason
     # if gcc or the webui embed is unavailable. ~10 s, no device, no external network.
     tests/test_httpd_body_drain_deadline.py
+    tests/test_httpd_pending_connections.py
     tests/test_stock_shutter_seconds.py
     tests/test_astro_identity_poll.py
     # Added by PR #299 (ta/astro-regression-suite) but never registered here, which left

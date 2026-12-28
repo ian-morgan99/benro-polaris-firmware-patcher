@@ -25,7 +25,19 @@
  * the absolute deadline directly, so no test sleeps and none can flake.
  */
 #define STAGE2_NO_CONSTRUCTOR 1
+#define clock_gettime preview_test_clock
 #include "stage2_loader.c"
+#undef clock_gettime
+extern int clock_gettime(clockid_t, struct timespec *);
+static long long replay_ms, fetch_cost_ms;
+int preview_test_clock(clockid_t id, struct timespec *ts)
+{
+    if (!replay_ms || id != CLOCK_MONOTONIC)
+        return clock_gettime(id, ts);
+    ts->tv_sec = replay_ms / 1000;
+    ts->tv_nsec = (replay_ms % 1000) * 1000000;
+    return 0;
+}
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -89,6 +101,7 @@ static int fake_capture_preview(void *camera, void *file, void *context)
 {
     (void)camera; (void)file; (void)context;
     fake_preview_calls++;
+    if (replay_ms) replay_ms += fetch_cost_ms;
     return fake_preview_result;
 }
 
@@ -410,6 +423,32 @@ static void test_k1ii_cadence_follows_measured_call(void)
 
 static void test_adaptive_preview(void)
 {
+    /* v141 K-1 II: first call included PC-LV startup. Frame two came
+     * promptly, but frame three stalled for 2012 ms. */
+    for (int pressure = 0; pressure <= 1; ++pressure) {
+        reset_fixture(MODEL_K1II);
+        unsetenv("STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS");
+        replay_ms = 20000;
+        fetch_cost_ms = 1632;
+        CHECK_EQ(grab(), GP_OK, "first frame");
+        CHECK_EQ(preview_level, 0, "startup alone cannot raise rate");
+        replay_ms = 22010;
+        atomic_store(&preview_pressure, pressure);
+        fetch_cost_ms = 3;
+        CHECK_EQ(grab(), GP_OK, "second frame");
+        replay_ms = 23009;
+        CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "protect first second");
+        ++replay_ms;
+        CHECK_EQ(grab(), pressure ? GP_ERR_CAMERA_BUSY : GP_OK,
+                 "quick second frame permits third at one second unless pressured");
+        replay_ms = 25010;
+        fetch_cost_ms = 1632;
+        CHECK_EQ(grab(), GP_OK, "steady slow frame");
+        CHECK_EQ(preview_level, 0, "slow resets ramp");
+        CHECK_EQ(preview_quick, 0, "no repeated startup credit");
+        replay_ms = fetch_cost_ms = 0;
+    }
+
     const char *models[] = {MODEL_K1II, MODEL_K3III};
     for (int m = 0; m < 2; m++) {
         reset_fixture(models[m]);
