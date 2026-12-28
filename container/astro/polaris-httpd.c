@@ -1056,37 +1056,33 @@ static int last_solution(double *ra_deg, double *dec_deg) {
  * write a few KB of thumbnail and hand the client a frame whose top decodes and
  * whose rest is garbage. Walking markers skips those segments intact.
  *
- * Inside entropy-coded data (after SOS) FF D9 genuinely is unambiguous -- there
- * FF is only ever followed by 0x00 or an RSTn marker -- so scanning is safe in
- * that one region and we do it there. */
-static long jpeg_frame_end(const unsigned char *buf, size_t n, long start) {
-    size_t p = (size_t)start + 2;   /* just past the SOI */
+ * A second SOI outside a length-bearing segment abandons the incomplete
+ * candidate. Update the caller's offset too, including on fragmented input. */
+static long jpeg_frame_end(const unsigned char *buf, size_t n, long *start) {
+    size_t p = (size_t)*start + 2;
     while (p + 1 < n) {
-        unsigned char m;
-        if (buf[p] != 0xFF) return -1;                      /* desynced markers */
-        while (p + 1 < n && buf[p + 1] == 0xFF) p++;        /* consume fill bytes */
-        m = buf[p + 1];
-        if (m == 0xD9) return (long)(p + 2);                /* EOI: frame complete */
-        if (m == 0xDA) {                                    /* SOS: entropy data */
-            /* Only FF D9 ends it. Every other FF here is benign -- 0xFF00 byte
-             * stuffing, an RSTn restart marker, or one of the SOS header's own
-             * bytes (a component ID may legally be 0xFF) -- so it must not be
-             * treated as corruption. Rejecting on those would throw away valid
-             * frames; and FF D9 still cannot occur by accident, because a real
-             * encoder always stuffs a literal FF with 0x00. */
-            size_t i = p + 2;
-            while (i + 1 < n) {
-                if (buf[i] == 0xFF && buf[i + 1] == 0xD9) return (long)(i + 2);
-                i++;
+        if (buf[p] != 0xFF) return -1;
+        while (p + 1 < n && buf[p + 1] == 0xFF) p++;
+        if (p + 1 >= n) return 0;
+        unsigned char m = buf[p + 1];
+        if (m == 0xD9) return (long)(p + 2);
+        if (m == 0xD8) { *start = (long)p; p += 2; continue; }
+        if (m == 0x01 || (m >= 0xD0 && m <= 0xD7)) { p += 2; continue; }
+        if (p + 3 >= n) return 0;
+        size_t len = ((size_t)buf[p + 2] << 8) | buf[p + 3];
+        if (len < 2) return -1;
+        p += 2 + len;
+        if (m == 0xDA) {
+            /* Skip the scan header, then only entropy bytes, stuffed FF
+             * and restart markers. Resume marker parsing for subsequent
+             * scans, metadata, EOI or a replacement frame. */
+            while (p + 1 < n) {
+                if (buf[p] != 0xFF) { p++; continue; }
+                unsigned char next = buf[p + 1];
+                if (next == 0 || (next >= 0xD0 && next <= 0xD7)) p += 2;
+                else if (next == 0xFF) p++;
+                else break;
             }
-            return 0;                                       /* still arriving */
-        }
-        if (m == 0x01 || (m >= 0xD0 && m <= 0xD7)) { p += 2; continue; }  /* no length */
-        if (p + 3 >= n) return 0;                           /* length incomplete */
-        {
-            size_t len = ((size_t)buf[p + 2] << 8) | buf[p + 3];
-            if (len < 2) return -1;                         /* bogus segment length */
-            p += 2 + len;                                   /* skip it whole */
         }
     }
     return 0;
@@ -1136,8 +1132,9 @@ static long liveview_grab(const char *path, int timeout_ms) {
                     jpg_start = (long)i; break;
                 }
             if (jpg_start < 0) scan_hdr = (n > 2) ? n - 2 : 0;
-        } else {
-            long e = jpeg_frame_end(buf, n, jpg_start);
+        }
+        if (jpg_start >= 0) {
+            long e = jpeg_frame_end(buf, n, &jpg_start);
             if (e > 0) { jpg_end = e; break; }
             if (e < 0) { jpg_start = -1; break; }   /* corrupt: serve no frame */
         }
@@ -1684,32 +1681,38 @@ static long liveview_stream_loop(const char *path) {
          * source closes immediately after; breaking on got == 0 first threw away the
          * complete frame already sitting in the buffer, so every child exited having
          * written zero frames and /api/snapshot answered 502 forever. */
-        if (jpg_start < 0) {
-            for (i = scan_hdr; i + 2 < n; i++)
-                if (buf[i] == 0xFF && buf[i+1] == 0xD8 && buf[i+2] == 0xFF) {
-                    jpg_start = (long)i; break;
-                }
-            if (jpg_start < 0) scan_hdr = (n > 2) ? n - 2 : 0;
-        } else {
-            long e = jpeg_frame_end(buf, n, jpg_start);
-            if (e > 0) {
-                if (stream_write_frame(buf, jpg_start, e, path) > 0) {
-                    /* Shared with the parent (see g_snap_stream_frames): this is the
-                     * only truthful place to count frames, because only the child
-                     * knows it parsed and wrote one. */
-                    written++;
-                    if (g_snap_stream_frames) (*g_snap_stream_frames)++;
-                    last_frame = time(NULL);
-                }
-                /* Compact: keep only the bytes after this frame. */
-                memmove(buf, buf + e, n - (size_t)e);
-                n -= (size_t)e;
-                jpg_start = -1; scan_hdr = 0;
-            } else if (e < 0) {
-                /* Corrupt marker stream: drop what we hold and resync on the next
-                 * SOI rather than serving a half frame. */
-                n = 0; scan_hdr = 0; jpg_start = -1;
+        /* Drain buffered frames before blocking again, including at EOF. */
+        for (;;) {
+            if (jpg_start < 0) {
+                for (i = scan_hdr; i + 2 < n; i++)
+                    if (buf[i] == 0xFF && buf[i+1] == 0xD8 && buf[i+2] == 0xFF) {
+                        jpg_start = (long)i; break;
+                    }
+                if (jpg_start < 0) scan_hdr = (n > 2) ? n - 2 : 0;
             }
+            if (jpg_start >= 0) {
+                long e = jpeg_frame_end(buf, n, &jpg_start);
+                if (e > 0) {
+                    if (stream_write_frame(buf, jpg_start, e, path) > 0) {
+                        /* Shared with the parent (see g_snap_stream_frames): this is the
+                         * only truthful place to count frames, because only the child
+                         * knows it parsed and wrote one. */
+                        written++;
+                        if (g_snap_stream_frames) (*g_snap_stream_frames)++;
+                        last_frame = time(NULL);
+                    }
+                    /* Compact: keep only the bytes after this frame. */
+                    memmove(buf, buf + e, n - (size_t)e);
+                    n -= (size_t)e;
+                    jpg_start = -1; scan_hdr = 0;
+                    continue;
+                } else if (e < 0) {
+                    /* Corrupt marker stream: drop what we hold and resync on the next
+                     * SOI rather than serving a half frame. */
+                    n = 0; scan_hdr = 0; jpg_start = -1;
+                }
+            }
+            break;
         }
 
         if (got == 0) break;             /* server hung up; anything usable is parsed */

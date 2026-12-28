@@ -794,3 +794,101 @@ def test_silent_reader_does_not_starve_the_fallback(tmp_path):
         except subprocess.TimeoutExpired:
             proc.kill()
         src.close()
+
+
+def test_jpeg_reader_does_not_splice_or_lag(tmp_path):
+    """Run the production Astro readers with a single coalesced TCP burst and EOF."""
+    import runpy
+    pytest.importorskip("PIL")
+    chart = runpy.run_path(str(REPO / "scripts/liveview-chart.py"))
+    if not shutil.which("gcc"):
+        pytest.skip("requires gcc")
+    subprocess.run([sys.executable, str(EMBED), str(WEBUI), str(tmp_path/"webui.h")], check=True)
+    src = tmp_path/"probe.c"
+    src.write_text(r'''
+#include <sys/socket.h>
+static size_t chunk;
+static ssize_t bounded_recv(int fd, void *p, size_t n, int flags) {
+    return recv(fd, p, chunk && chunk < n ? chunk : n, flags);
+}
+#define recv bounded_recv
+#define main httpd_main
+#include "polaris-httpd.c"
+#undef main
+int main(int argc, char **argv) {
+    g_mjpeg_port = atoi(argv[1]);
+    chunk = atoi(argv[3]);
+    printf("%ld\n", atoi(argv[4]) ? liveview_grab(argv[2], 3000) : liveview_stream_loop(argv[2]));
+    return 0;
+}
+''')
+    probe = tmp_path/"probe"
+    subprocess.run(["gcc", "-I", str(tmp_path), "-I", str(ASTRO), str(src),
+                    *map(str, SOURCES[1:]), "-lm", "-o", str(probe)], check=True)
+    path = tmp_path/"snapshot.jpg"
+
+    def read(frames, chunk=0, single=False):
+        path.unlink(missing_ok=True)
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            server.settimeout(5)
+            with subprocess.Popen([str(probe), str(server.getsockname()[1]), str(path),
+                                   str(chunk), str(int(single))],
+                                  stdout=subprocess.PIPE) as process:
+                with server.accept()[0] as peer:
+                    peer.settimeout(5)
+                    peer.recv(2048)
+                    peer.sendall(b''.join(b'--boundarydonotcross\r\nContent-Length: %d\r\n\r\n' %
+                                          len(frame) + frame + b'\r\n' for frame in frames))
+                stdout, _ = process.communicate(timeout=5)
+                assert process.returncode == 0
+                return int(stdout), path.read_bytes() if path.exists() else None
+
+    frames = [chart['fixture'](i)[0] for i in range(11)]
+    broken = frames[0][:-500]
+    assert read([broken]) == (0, None)
+    count, last = read([broken, frames[2]])
+    assert (count, len(last or b'')) == (1, len(frames[2]))
+    assert last == frames[2]
+    assert read(frames[:3]) == (3, frames[2])
+    assert read([broken, frames[2]], 997, True) == (len(frames[2]), frames[2])
+    assert read([broken, frames[1], broken, frames[0]], 509) == (2, frames[0])
+    assert read([frames[1], frames[0]], 127) == (2, frames[0])
+    assert read([b"\xff\xd8\xff\xff"]) == (0, None)
+    for frame in frames:
+        assert read([frame]) == (1, frame)
+
+
+def test_synthetic_harness_alternating_frames(monkeypatch):
+    """The validation harness uses synthetic length prefixes, never app MJPEG."""
+    import runpy
+
+    if os.environ.get("POLARIS_HARNESS_SRC"):
+        monkeypatch.syspath_prepend(os.environ["POLARIS_HARNESS_SRC"])
+    harness = pytest.importorskip("polaris_harness.preview")
+    pytest.importorskip("PIL")
+    chart = runpy.run_path(str(REPO / "scripts/liveview-chart.py"))
+    data = [chart["fixture"](i)[0] for i in range(30)]
+
+    class Fragmented:
+        def __init__(self, payloads):
+            self.stream = memoryview(b"".join(len(p).to_bytes(4, "big") + p for p in payloads))
+            self.step = 0
+
+        def recv(self, n):
+            self.step += 1
+            size = min(n, (1, 3, 997, 8192)[self.step % 4])
+            packet, self.stream = self.stream[:size], self.stream[size:]
+            return bytes(packet)
+
+    outcomes = harness.PreviewOutcome
+    # The harness distinguishes an empty envelope from a broken payload.
+    stream = Fragmented(p for jpg in data for p in (b"", jpg[:-2], jpg))
+    for jpg in data:
+        assert harness.read_preview_frame(stream).outcome == outcomes.EMPTY_FRAME
+        assert harness.read_preview_frame(stream).outcome == outcomes.INVALID_FRAME
+        result = harness.read_preview_frame(stream)
+        assert result.outcome == outcomes.VALID_JPEG
+        assert result.payload == jpg
+    assert harness.read_preview_frame(stream).outcome == outcomes.CONNECTION_CLOSED

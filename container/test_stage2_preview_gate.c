@@ -297,10 +297,19 @@ static void test_generation_reset_clears_sticky_state(void)
     g_pentax_preview_last_terminal = GP_ERR_IO;
     g_pentax_preview_backoff_until = stage2_monotonic_secs() + 999;
 
+    preview_level = 3;
+    preview_quick = 1;
+    g_k1ii_preview_prompt = 1;
+    atomic_store(&preview_pressure, 1);
     /* A successful init is the generation boundary. */
     g_real_gp_camera_init = fake_gp_camera_init;
     CHECK_EQ(stage2_shim_gp_camera_init(&camera, NULL), GP_OK, "init succeeds");
     CHECK_EQ(fake_init_calls, 1, "real init was reached");
+    CHECK_EQ(preview_level, 0, "no inherited rate");
+    CHECK_EQ(preview_quick, 0, "no inherited startup credit");
+    CHECK_EQ(g_k1ii_preview_prompt, 0, "no inherited model credit");
+    CHECK_EQ(atomic_load(&preview_pressure), 0, "no inherited pressure");
+    CHECK_EQ(g_pentax_preview_last_fetch, 0, "new generation has no last fetch");
     CHECK_EQ(g_pentax_preview_disabled, 0, "generation reset re-arms capability");
     CHECK_EQ(g_pentax_preview_session_unhealthy, 0, "generation reset clears unhealthy");
     CHECK_EQ(g_pentax_preview_last_terminal, 0, "generation reset clears terminal memory");
@@ -421,6 +430,33 @@ static void test_k1ii_cadence_follows_measured_call(void)
     CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "conservative interval suppresses immediate retry");
 }
 
+static void test_early_sequence(void)
+{
+    static const int gaps[] = {2000, 1000, 1000, 500, 500};
+    reset_fixture(MODEL_K1II);
+    unsetenv("STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS");
+    replay_ms = 20000;
+    for (int i = 0; i < 30; i++) {
+        long long start = replay_ms;
+        fetch_cost_ms = i ? 3 : 1632;
+        CHECK_EQ(grab(), GP_OK, "early sequence admission");
+        CHECK_EQ(preview_level, i < 6 ? (i + 1) / 2 : 3, "bounded level");
+        replay_ms = start + (i < 5 ? gaps[i] : 250) - 1;
+        CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "no early fetch");
+        replay_ms++;
+    }
+    CHECK_EQ(fake_preview_calls, 30, "suppressed polls never reach PTP");
+    fake_preview_result = GP_ERR_CANCEL;
+    CHECK_EQ(grab(), GP_ERR_CAMERA_BUSY, "cancel at peak");
+    CHECK_EQ(preview_level, 0, "cancel clears acceleration");
+    CHECK_EQ(preview_quick, 0, "cancel clears credit");
+    fake_preview_result = GP_OK;
+    replay_ms += 11000;
+    CHECK_EQ(grab(), GP_OK, "resume after idle");
+    CHECK_EQ(preview_level, 0, "no acceleration on resume");
+    replay_ms = fetch_cost_ms = 0;
+}
+
 static void test_adaptive_preview(void)
 {
     /* v141 K-1 II: first call included PC-LV startup. Frame two came
@@ -492,6 +528,7 @@ int main(void)
     test_non_pentax_and_disabled_gate_pass_through();
     test_k1ii_cadence_follows_measured_call();
     test_adaptive_preview();
+    test_early_sequence();
 
     if (g_failures) {
         fprintf(stderr, "[test_stage2_preview_gate] %d/%d CHECKS FAILED\n",
