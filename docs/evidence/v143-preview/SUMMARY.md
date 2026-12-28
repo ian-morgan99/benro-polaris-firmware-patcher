@@ -33,3 +33,11 @@ The package gate passed 38 checks with zero failures or gate-level skips. Python
 PrivateResearch main ffc34e51070a7cb1a4b2a594862c877157d6ef95 independently fetched and archived. All six download digests in INSTALL.md matched. Firmware, companion packages, guides and evidence compared byte-for-byte. Remote archive audit 21 checks, zero failures or unknown, firmwareInfo six entries verified.
 
 The 10:32 UTC wake session returned phase=not-advertising repeatedly, including 10:41:09, 10:42:39 and 10:45:50. No Polaris Wi-Fi association or matching AP on scans. The route to the shared IP was through Ethernet. No device SSH, staging, flashing, settings or SD writes. Physical power cycle required before attempting the checklist above. Keep v143 installation and canary pending.
+
+### Reconnected preflight, 11:53–11:57 UTC
+
+The operator brought the head back online. Verified v141 and all 13 mandatory digests, K-1 II 25fb:0183 ready on 286. At 11:56:58 the read-only shutter menu returned RD:1 V:0 R:20. The exposure cache confirmed mode 9, timer 1, 20 seconds, changeable 0, software 0. At 11:57:22 the wire returned 12 ISO choices from 100 to 204800, 31 EV, 18 WB and 22 aperture choices. Those are list reads only. No physical exposure or focus command.
+
+The current boot logged an unclean FAT unmount and new cluster accounting errors. Two reads found 54 unreferenced clusters each. Camera-roll at cluster 19757 grew from 19 clusters for a reported 7,445 bytes to 20 for 192,737 bytes, with 16,384-byte clusters. FAT2 still had only three populated entries. This confirms filesystem inconsistency. It does not establish physical damage to the card. Mlog GimbalUartRxMsgProcTask reported 18%, 13%, 8%, 9% then 778 reported 10%. This measures the gimbal.
+
+Hold before staging. Private out/v143-work/device contains both FAT snapshots, boot sectors, Mlog, Clog, verified.sha256 covering all 772 current paths and 34 checked log snapshots. Static backup sources are out/stock-control-20261227/kit.tar and out/v141-work/restore. Recheck power and refresh active logs plus file list before any separately authorised SD recovery. No staging or format performed during this preflight.
