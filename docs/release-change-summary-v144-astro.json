@@ -1,0 +1,10 @@
+{
+  "baseline":{"candidate_id":"astro-v143-preview-20261228","libgphoto2_commit":"c87396031f77285e9b940038fcf2069e71b8a0cf","patcher_commit":"98b8f28cebbf056e87ead0a764d7fa1d3acd85b3"},
+  "purpose":"Permit an explicit K-1 II timer probe after a pre-vendor 0x2017 when fresh strict readiness checks pass.",
+  "changes":[
+    {"component":"libgphoto2","summary":"Remember a single K-1 II pre-enable refusal for the Green action only. Preserve all capture recovery barriers.","issues":[]},
+    {"component":"tests","summary":"Check generic recovery, pending output, live view, a candidate on the second sample and the timer transition.","issues":[]}
+  ],
+  "known_limits":["No automatic camera setting changes. A locked body timer still has one duration until disabled.","Direct PC qualification pending by operator exception. No SD, iOS or K-3 III changes intended."],
+  "validation_focus":["Trace one explicit Green action on an idle K-1 II with timer on and verify status and code 268 afterwards.","Recheck K-3 III and Canon independently before qualification."]
+}
