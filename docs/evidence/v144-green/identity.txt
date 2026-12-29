@@ -1,0 +1,56 @@
+build_id=astro-v144-green-20261229
+display_fwver=FwVer:6.0.0.54.144;date:2026.12.29;
+device_fwver=FwVer:6.0.0.54.144;date:2026.12.29;
+zip_sha256=20aabd5c3a701f42890a99630741207495315a320ebfd134c325ec53e831f629
+uptime_before=35840
+uptime_after=26
+verified_at=2026-12-29T01:26:21Z
+install_status=installed-verified
+build_id=astro-v144-green-20261229
+kit_dirs=polaris-astro polaris-wifi
+kit_firmware_expected=6.0.0.54.144
+head_firmware_actual=6.0.0.54.144
+no_boot=0
+kit_status=installed-verified
+verified_at=2026-12-29T01:27:14Z
+6c55786d9797d154196d55a733392b38ae4e9a1ed08b77a5cb8e62ad549cb1a4  out/astro-v144-green-20261229/install-receipt.txt
+Uptime before reboot: 35840s
+POLARIS_SD_UNMOUNTED
+Uptime after reboot: 26s (was 35840s)
+INSTALLED BUILD IDENTITY: PASS
+    [astro] verified every manifest entry against /app/astro (40 of 40)
+POLARIS_SD_UNMOUNTED
+  8090 answering after 30s.
+INSTALLED BUILD IDENTITY: PASS
+candidate : astro-v144-green-20261229
+manifest  : out/astro-v144-green-20261229/install-manifest.json
+/app/FwVer: FwVer:6.0.0.54.144;date:2026.12.29;
+expected  : FwVer:6.0.0.54.144;date:2026.12.29;
+  OK       /app/FwVer (01764a0f0768...)
+  OK       /app/bin/polestar_app (a5e58ffd7667...)
+  OK       /app/lib/stage2/pgphoto.stage2ondisk (59453d2f1551...)
+  OK       /app/lib/stage2/libpolaris_stage2.so (a71ecc67e239...)
+  OK       /app/lib/stage2/libgphoto2.so.6 (d46216dfc7ab...)
+  OK       /app/lib/stage2/libgphoto2_port.so.12 (7ed60624da85...)
+  OK       /app/lib/stage2/libgphoto2/2.5.34/ptp2.so (4bc9ebcad2bb...)
+  OK       /app/lib/stage2/libgphoto2/2.5.34/pentax.so (35246bb358b3...)
+  OK       /app/lib/stage2/libgphoto2_port/0.12.2/usb1.so (421c50cc47ce...)
+  OK       /app/lib/stage2/camera_usb_supervisor.sh (897144aa60f6...)
+  OK       /app/openpolaris-libgphoto2-provenance.txt (30e2978d5b89...)
+  OK       /app/lib/stage2/libgphoto2_port/0.12.2/usbscsi.so (2944f2133686...)
+on-device build_id: astro-v144-green-20261229
+  OK       /app/lib/libgphoto2/2.5.27.1/ptp2.so (4bc9ebcad2bb...) -- shadow copy identical to manifest
+
+VERDICT: verified -- FwVer matches and all 13 mandatory digests match
+component identity (registry: component-identity.json)
+  libpolaris_stage2.so       0ea37bc6a3211c45b005a6bba1e0329a  candidate-astro-v142 [PACKAGE_VERIFIED]
+  pgphoto.stage2ondisk       e9cfdbe3293bf7a468c8c2b71e6aa61f  candidate-astro-v139 [PACKAGE_VERIFIED]
+  libgphoto2/2.5.34/ptp2.so  8aa26fea48889e4337c95a350df5b9fe  candidate-astro-v144 [PACKAGE_VERIFIED]
+  libgphoto2/2.5.34/pentax.so 23e790611978e152a1c7788d4cfa34b0  candidate-astro-v139 [PACKAGE_VERIFIED]
+  libgphoto2.so.6            7fe0c8eea5da4008c6c5f9a298921378  shipped-astro-v123 [RELEASED]
+  libgphoto2_port.so.12      230b6fbc8cfe9190022c49d93febac45  installed-with-astro-v117 [OBSERVED-NOT-PUBLISHED]
+  libgphoto2_port/0.12.2/usb1.so 18848f0a09841f83fabf296cb52f7173  installed-with-astro-v117 [OBSERVED-NOT-PUBLISHED]
+  libgphoto2_port/0.12.2/usbscsi.so fcc549c01184f3eeaa9e603cf537b86f  candidate-astro-v139 [PACKAGE_VERIFIED]
+  OK    launcher env: undeclared=[]
+
+VERDICT: IDENTITY VERIFIED (exit 0)

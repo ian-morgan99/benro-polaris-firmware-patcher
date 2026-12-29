@@ -21,3 +21,19 @@ Rollback packet out/astro-v143-preview-20261228/FwPkt.zip matched its receipt, S
 After stopping the installer-listed diagnostic writers and syncing, camera-roll.log was fully readable at 496780 bytes. All 16 log snapshots were backed up and hashed. Two complete scans (closed and confirm) showed 756 files, no size differences, short chains, cross-links or orphans. An intervening read across a Clog append showed one fewer cluster. Clog was subsequently hashed at the reported 1487206 bytes and the extra cluster was present in confirm. These sequential mounted reads cannot prove offline filesystem integrity. FAT2 still had only three populated entries. The original improper-unmount warning rolled out of dmesg during Wi-Fi driver pool messages. No further storage messages in the retained ring. No formatting or FAT writes by the diagnostic tooling.
 
 [Package gate](gate.txt) passed. Python reported 1474 passed, 12 skipped and 19 subtests passed. The deterministic suite passed 40 and skipped test_polaris_pentax_build_package.sh and test_source_input.sh for prerequisites. The separately rebuilt ARM driver matched the package.
+
+## DEVICE_INSTALLED · single duration persists
+
+[Private packet and guides](https://github.com/ian-morgan99/PrivateResearch/tree/6fd51537fa0cb162344a19b29bcc29d0872a52f6/firmware-packets/6.0.0.54.144--astro-v144-green-20261229) · [Identity](identity.txt) · [Hardware excerpts](hardware.txt) · [Preview](preview.json)
+
+All six private downloads matched on remote readback. Archive audit passed 21 checks. Both installer reboots reported SD unmounted. Uptime dropped from 35840 to 26 seconds. Firmware, 40 kit files, 13 required hashes and the launch environment verified. Both camera module paths matched the independently built digest. The running process mapped the legacy module path and Stage-2 core.
+
+**The driver refusal is resolved. The timer switch failed.** The packaged CLI trace shows exactly one 0x9013 sent after two strict reads and acknowledged with 0x2001. Offset 104 changed from 12 to 0. This does not prove a timer switch. All five 576-byte responses retained mode 9, 20/1 seconds and flags 197 (0xc5, timer set and Tv locked). Postcondition failure returned -6. A fresh CLI session and the restarted owner agreed. Mlog-final 1213 still advertised RD:1 and one 20 s choice. No automatic retry. No focus, shutter or changes to the dial. ISO 100 before and after.
+
+During handback the restart guard was already held. Clog-final 1702 and Mlog show -53 (USB claim) with the camera still enumerated. The packaged /app/restart_gphoto helper restored control, Clog-final 2574 returned 0 and 2615 reported the locked menu. Camera ready again at 01:30:24 UTC. Recheck 286 after any future exclusive diagnostic. Avoid additional Green presses until a separate mechanism is supported by evidence.
+
+Read back 12 ISO, 31 EV, 18 WB and 22 aperture entries. A seven-second 8080 trial delivered 12 complete decodable 720×480 JPEGs. First frame 1.810 s, maximum subsequent silence 1.004 s. Preview stopped. This is not Benro Connect validation. Still canary deferred with the locked timer. K-3 III, Canon and mobile regression tests remain pending.
+
+Post-install all eight photo files and ten indexes matched. The dirty-volume boot warning recurred. Zero unreferenced clusters in the mounted scan, but the raw directory size again lagged the growing camera-roll log. No SD resolution claimed.
+
+Next compare actual IT2 K-1 II conditions, advertised Tv descriptor and button behaviour under a physically confirmed timer-on to timer-off change. Keep software timing gated until the body confirms the change. The earlier assumption that the IT2 Green command is equivalent to a physical timer toggle is unsupported on this setup.

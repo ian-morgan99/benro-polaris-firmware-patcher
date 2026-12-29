@@ -1,0 +1,78 @@
+green144.log 12 Choice: 0 00:20
+green144.log 260 0.122495 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown PTP_OC) request...
+green144.log 272 0.123117 ptp_usb_getresp [usb.c:506] (0): PTP_OC 0x900f receiving resp failed: PTP Unknown Vendor Code (0x2017)
+green144.log 402 1.656726 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown VendorExtensionID) request...
+green144.log 462 1.660483 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown VendorExtensionID) request...
+green144.log 513 1.767733 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown VendorExtensionID) request...
+green144.log 564 1.770365 ptp_usb_sendreq             (2): Sending PTP_OC 0x9013 (Unknown VendorExtensionID) request...
+green144.log 574 1.899202 _put_Pentax_BulbTimerProbe  (2): K-1 II Green probe: timer on, response 0x2001
+green144.log 575 1.999345 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown VendorExtensionID) request...
+green144.log 626 2.131717 ptp_usb_sendreq             (2): Sending PTP_OC 0x900f (Unknown VendorExtensionID) request...
+green144.log 682 *** Error (-6: 'Unsupported operation') ***
+green144.log 746 Choice: 0 00:20
+green144.log 748 [restart_gphoto] another restart holds the guard; refusing to race
+Offset list for the 576-byte responses: 32 36 104 184 272 276 504 (decimal)
+414 [0, 0, 12, 9, 20, 1, 197]
+469 [0, 0, 12, 9, 20, 1, 197]
+520 [0, 0, 12, 9, 20, 1, 197]
+582 [0, 0, 0, 9, 20, 1, 197]
+633 [0, 0, 0, 9, 20, 1, 197]
+Clog-final 1702 [01:28:09:584 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret -53
+Clog-final 2574 [01:29:15:154 INFO-]:sp_Gphoto_Init[147]:----sp_Gphoto_Init ret 0
+Clog-final 2615 [stage2] shutter dial=9 step=1 tv=0 timer=1 rd=1 current=20 command=29 changed=1
+Clog-final 2838 Pentax preview stage get-frame returned 0x2001 (29360 bytes, 14 attempts, 445 ms).
+Clog-final 2841 Pentax preview stage get-frame returned 0x2001 (29778 bytes, 1 attempts, 2 ms).
+Clog-final 2843 Pentax preview stage get-frame returned 0x2001 (30610 bytes, 1 attempts, 2 ms).
+Clog-final 2855 Pentax preview stage get-frame returned 0x2001 (28718 bytes, 1 attempts, 1 ms).
+Clog-final 2879 Pentax preview stage get-frame returned 0x2001 (28075 bytes, 1 attempts, 2 ms).
+Clog-final 2913 Pentax preview stage get-frame returned 0x2001 (28255 bytes, 1 attempts, 2 ms).
+Clog-final 2926 Pentax preview stage get-frame returned 0x2001 (28082 bytes, 1 attempts, 2 ms).
+Clog-final 2949 Pentax preview stage get-frame returned 0x2001 (30400 bytes, 1 attempts, 2 ms).
+Clog-final 2961 Pentax preview stage get-frame returned 0x2001 (29547 bytes, 1 attempts, 2 ms).
+Clog-final 2984 Pentax preview stage get-frame returned 0x2001 (30401 bytes, 1 attempts, 3 ms).
+Clog-final 2997 Pentax preview stage get-frame returned 0x2001 (29751 bytes, 1 attempts, 2 ms).
+Clog-final 3009 Pentax preview stage get-frame returned 0x2001 (30085 bytes, 1 attempts, 2 ms).
+Mlog-final 1034 [01:28:43:162 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:none;model:none;state:-53;storage:0;photoFormat:0;]
+Mlog-final 1046 [01:28:48:568 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:none;model:none;state:-53;storage:0;photoFormat:0;]
+Mlog-final 1078 [01:29:05:003 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:none;model:none;state:-53;storage:0;photoFormat:0;]
+Mlog-final 1102 [01:29:15:876 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1112 [01:29:16:053 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1117 [01:29:18:600 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1147 [01:29:27:908 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1153 [01:29:28:105 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:0;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+Mlog-final 1160 [01:29:28:213 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+Mlog-final 1162 [01:29:28:221 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:20,;]
+Mlog-final 1171 [01:29:28:356 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+Mlog-final 1178 [01:29:28:467 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+Mlog-final 1202 [01:29:40:929 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1213 [01:29:40:949 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[268],val[RD:1;V:0;R:20,;]
+Mlog-final 1228 [01:29:41:046 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1239 [01:29:41:184 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[265],val[RD:0;V:0;R:100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,;]
+Mlog-final 1254 [01:29:41:296 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[267],val[RD:0;V:15;R:5,4.7,4.3,4,3.7,3.3,3,2.7,2.3,2,1.7,1.3,1,0.7,0.3,0,-0.3,-0.7,-1,-1.3,-1.7,-2,-2.3,-2.7,-3,-3.3,-3.7,-4,-4.3,-4.7,-5,;]
+Mlog-final 1263 [01:29:41:454 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[266],val[RD:0;V:0;R:auto,multi-auto,daylight,shade,cloudy,fluorescent-d,fluorescent-n,fluorescent-w,fluorescent-l,tungsten,flash,cte,manual-1,manual-2,manual-3,color-temp-1,color-temp-2,color-temp-3,;]
+Mlog-final 1267 [01:29:41:571 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[275],val[RD:0;V:0;R:f/1.4,f/1.6,f/1.8,f/2,f/2.2,f/2.5,f/2.8,f/3.2,f/3.5,f/4,f/4.5,f/5,f/5.6,f/6.3,f/7.1,f/8,f/9,f/10,f/11,f/13,f/14,f/16,;]
+Mlog-final 1275 [01:29:41:575 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1283 [01:29:41:624 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1289 [01:29:41:932 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+Mlog-final 1303 [01:29:42:357 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:1;ret:0;]
+Mlog-final 1336 [01:29:48:603 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+Mlog-final 1385 [01:29:50:674 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[291],val[state:0;ret:0;]
+Mlog-final 1399 [01:29:50:759 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[286],val[manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;]
+restart144 1 [restart_gphoto] stopping pgphoto (PID 4799)
+restart144 2 [restart_gphoto] starting pgphoto via /app/bin/pgphoto
+restart144 3 [restart_gphoto] pgphoto running (PID 8841)
+restart144 4 [restart_gphoto] pgphoto PID 8841 owns the port-8080 listener
+restart144 5 [restart_gphoto] OK: pgphoto PID 8841 owns the port-8080 listener; camera initialised (286 state:1) — restart successful
+done-ready 2 2026-12-29T01:30:24Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+done-ready 4 2026-12-29T01:30:24Z RX 775@status:1;totalspace:243992;freespace:243733;usespace:259;#
+last-state 1 exposure_mode_raw=9
+last-state 3 seconds=20
+last-state 4 timer=1
+last-state 5 changeable=0
+last-state 6 software=0
+last-state 7 readonly=1
+post144-result.txt 1 FAT1 16650 FAT2 3 different 16647
+post144-result.txt 2 SIZE DIFFERENCE b'CAMERA~1LOG' 22745 36 496780
+post144-result.txt 3 files 764 owned clusters 16648 unreferenced 0
+post144-result.txt 4 No short, cross-linked or orphaned chains (see size differences above)
+final-status 10 FAT-fs (mmcblk0p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.

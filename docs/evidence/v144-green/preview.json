@@ -1,0 +1,174 @@
+{
+  "reliability": {
+    "passed": true,
+    "errors": [],
+    "preview_initial": "0",
+    "preview_final": "0",
+    "max_first_s": 2.0,
+    "max_frame_gap_s": 2.0,
+    "settle_s": 1.0,
+    "rearm_per_open": false,
+    "gap_s": 0.0,
+    "trials": 1,
+    "per_trial_s": 7.0,
+    "opens_with_frames": 1,
+    "first_frame_s": [
+      1.8098614030022873
+    ],
+    "frames_per_working_open": [
+      12
+    ],
+    "rows": [
+      {
+        "trial": 1,
+        "bytes": 354573,
+        "frames": 12,
+        "first_frame_s": 1.8098614030022873,
+        "ok": true,
+        "note": "timeout",
+        "frame_times_s": [
+          1.8098614030022873,
+          2.13987230299972,
+          3.143992123004864,
+          4.14333494901075,
+          4.659958150004968,
+          5.183462953005801,
+          5.470833710001898,
+          5.743740097008413,
+          6.02877351299685,
+          6.308651212006225,
+          6.592360886003007,
+          6.870686152004055
+        ],
+        "max_silence_s": 1.004119820005144,
+        "continuous": true
+      }
+    ]
+  },
+  "wire": {
+    "trace": "open-1.bin",
+    "frames": [
+      {
+        "bytes": 29360,
+        "sha256": "ba05b748e4fed0693abc40e19d62c16d2c80e68a4a3d098ef398ef36ce9c6b50",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 1.809861403
+      },
+      {
+        "bytes": 29778,
+        "sha256": "ed3b62d195923941490947f2c4865ad0296dcc44ba2b8d41e98194a6c12b7e59",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 2.139872303
+      },
+      {
+        "bytes": 30610,
+        "sha256": "501b69d98d08c6a8b34c67af52ffe4d6abbfe9e24042ff48de3222d6c21efcc0",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 3.143992123
+      },
+      {
+        "bytes": 28718,
+        "sha256": "0a54bc843319ba5fb061c41847c394be6d601cf6741c077fdcf71f07a23412f6",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 4.143334949
+      },
+      {
+        "bytes": 28075,
+        "sha256": "38736f7fb6388f6a602f6fc4e13f270652b038d95f1a38ff18ddcb4c48fabe99",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 4.65995815
+      },
+      {
+        "bytes": 28255,
+        "sha256": "03d70abe2f5017dcda4358022ca43cce3d50b8492e79ec3ea8d762d68e9fcaa0",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 5.183462953
+      },
+      {
+        "bytes": 28082,
+        "sha256": "01f67ca94352e0507a62f168ab902801906553528a428ee1751a89e2a2407bb3",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 5.47083371
+      },
+      {
+        "bytes": 30400,
+        "sha256": "3de93f9b69e110c2d8f5cd0c6157929ae156b46761815054e44e46866a466def",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 5.743740097
+      },
+      {
+        "bytes": 29547,
+        "sha256": "668bb70900aa65d7bb12ac2ea32aa4c6c89be8abbf12645a629ad4b0bff122ac",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 6.028773513
+      },
+      {
+        "bytes": 30401,
+        "sha256": "1c5c93a3191d57d57f624530cb8a121f48989b51aa8963846a7ddd1cadbb81ba",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 6.308651212
+      },
+      {
+        "bytes": 29751,
+        "sha256": "426a7455e84e93d517b7e09c82f0536f1ac44877a3afe235381a18b4038f0efd",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 6.592360886
+      },
+      {
+        "bytes": 30085,
+        "sha256": "cda99b53d0cb2b4168687076d0497246578e54985b770e20666ef3d5ad2b67ff",
+        "size": [
+          720,
+          480
+        ],
+        "sampling": 2,
+        "complete_s": 6.870686152
+      }
+    ],
+    "partial_tail": false
+  }
+}
