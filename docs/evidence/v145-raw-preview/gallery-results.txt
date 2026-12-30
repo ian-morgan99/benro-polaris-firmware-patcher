@@ -1,0 +1,35 @@
+capture.DNG source 29387945 served JPEG 1815209 thumbnail 1898 elapsed 0.31
+RAW_PENTAX_KD10.PEF source 10326365 served JPEG 1240997 thumbnail 8857 elapsed 0.14
+RAW_NIKON_D90.NEF source 11008655 served JPEG 1382859 thumbnail 15669 elapsed 0.15
+RAW_SONY_A700.ARW source 12934656 served JPEG 502499 thumbnail 8681 elapsed 0.11
+sample_canon_400d1.cr2 source 10895669 served JPEG 2373662 thumbnail 5461 elapsed 0.16
+SP_0001.dng source 42264651 served JPEG 2890603 thumbnail 4936 elapsed 0.42
+reference.dng source 723247 served JPEG 723033 thumbnail 1847 elapsed 0.07
+solved 84.499322 -2.701854 -162.9758 7.250751 19
+scene.jpg source 723033 served JPEG 723033 thumbnail 1847 elapsed 0.07
+solved 84.499322 -2.701854 -162.9758 7.250751 19
+
+19-star paired benchmark indexes
+reference.dng source 723247 served JPEG 723033 thumbnail 1847 elapsed 0.07
+reference.dng reference (84.499322, -2.701854, -162.9758, 7.250751, 19)
+reference.dng native (84.5, -2.7, -0.0, 7.251497, 16)
+scene.jpg source 723033 served JPEG 723033 thumbnail 1847 elapsed 0.07
+scene.jpg reference (84.499322, -2.701854, -162.9758, 7.250751, 19)
+scene.jpg native (84.5, -2.7, -0.0, 7.251497, 16)
+
+Shipped indexes, Gaia regional chart, reference solver
+source JPEG SHA-256 43f2d8a70152727ca23e48a947ce483b79f2bb31ed2b7675555bf0f218ae1bcb
+scene.jpg reference {"cd": [0.00192600263, 0.000588467824, 0.000588290815, -0.00192595063], "dec_deg": -2.698628, "field_h_deg": 6.1865, "field_w_deg": 8.2487, "image_pa_convention": "FITS+Y east-of-north", "image_pa_deg": 163.009642, "index": "/sd/astrometry/index-4114.fits", "logodds": 217.153, "nfield": 91, "nmatch": 24, "parity": "normal", "pixscale_arcsec": 7.249846, "ra_deg": 84.502215, "roll_deg": 163.0123, "solve_seconds": 3.041, "solved": true}
+scene.dng reference {"cd": [0.00192600263, 0.000588467824, 0.000588290815, -0.00192595063], "dec_deg": -2.698628, "field_h_deg": 6.1865, "field_w_deg": 8.2487, "image_pa_convention": "FITS+Y east-of-north", "image_pa_deg": 163.009642, "index": "/sd/astrometry/index-4114.fits", "logodds": 217.153, "nfield": 91, "nmatch": 24, "parity": "normal", "pixscale_arcsec": 7.249846, "ra_deg": 84.502215, "roll_deg": 163.0123, "solve_seconds": 2.927, "solved": true}
+PASS: JPEG and DNG gave identical preview bytes, WCS, parity and match count
+
+Shipped catalogue, Gaia 000-008 chart, native solver
+source JPEG SHA-256 6ce8b5e127572c9879fcfad2391ec3682307ea0c425bc5043f36c857c7c0be98
+scene.jpg native {"attempts": 5, "failure_reason": "timeout", "search_mode": "hinted-corkscrew", "solved": false}
+scene.dng native {"attempts": 5, "failure_reason": "timeout", "search_mode": "hinted-corkscrew", "solved": false}
+
+Packaged native solver, paired catalogue regression
+source JPEG SHA-256 61714e145847ed6a8376bbf36d2a164009798ca058344f5b36e4a031093c0c62
+scene.jpg native {"catalog": "independent-POLCAT01", "dec_deg": -2.7, "matched_count": 16, "parity": 1, "ra_deg": 84.5, "rms_px": 0.0, "rotation_deg": -0.0, "scale_arcsec_per_px": 7.251497, "search_attempts": 40, "search_mode": "hinted-corkscrew", "solved": true}
+scene.dng native {"catalog": "independent-POLCAT01", "dec_deg": -2.7, "matched_count": 16, "parity": 1, "ra_deg": 84.5, "rms_px": 0.0, "rotation_deg": -0.0, "scale_arcsec_per_px": 7.251497, "search_attempts": 40, "search_mode": "hinted-corkscrew", "solved": true}
+PASS: JPEG and DNG gave identical preview bytes, WCS, parity and match count

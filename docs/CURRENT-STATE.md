@@ -1,5 +1,7 @@
 # Current repository state
 
+**30 December 2026 · [v145 package verified](evidence/v145-raw-preview/SUMMARY.md).** The packaged reference solver returned identical coordinates for JPEG and DNG. Both Pentax DNG samples opened in the Gallery. The K-1 II and K-3 III camera binaries match v144. The last verified installation is v144. Benro Connect on iPad and the full-catalogue native solver still need hardware qualification.
+
 **29 December 2026 · [v144 installed and verified](evidence/v144-green/SUMMARY.md).** K-1 II acknowledged one Green action. The internal timer stayed locked at 20 s. Packaged service restart recovered USB claim failure after diagnostics. Short preview passed. Direct PC, stills and mobile qualification pending.
 
 **28 December 2026 · [v143 installed and verified](evidence/v143-preview-install-20261228/SUMMARY.md).** K-1 II menus and short preview tested. Locked 20 s Bulb timer prevented the still check. SD metadata discrepancy recurred. Mounted K-3 III and iPad remain unqualified.
