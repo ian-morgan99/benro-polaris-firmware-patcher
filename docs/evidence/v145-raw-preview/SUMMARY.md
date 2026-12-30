@@ -66,3 +66,7 @@ The v145 firmware install manifest has 12 entries. Ten payload hashes match v144
 Build `astro-v145-raw-preview-20261230`, firmware `6.0.0.54.145`, patcher `d982d6eca728b22e62771c05bd2bd294c7c4f7c9`, libgphoto2 `bb692aaf1c8be280c4ed03e41a76f3c3f6664c22`. Firmware ZIP SHA-256 `2b72581d1b2680b0a1eadf126d449819875a550da3526f99f2df0b545b12d774`.
 
 The build doctor passed 28 checks. The [packaged gate](gate.txt) passed all 38 checks, including the ARM Stage-2 emulation, 40 deterministic checks and 1,485 Python tests. The Astro suite passed 81 tests with three skips for historical solver branches. The 78 focused regressions passed. The archive audit passed 21 checks, and all six firmwareInfo entries matched the extracted packet. No hardware installation or canary was run for v145.
+
+The [private v145 release](https://github.com/ian-morgan99/PrivateResearch/tree/c106a8e7ea4577224a8d7831596b2814d399adda/firmware-packets/6.0.0.54.145--astro-v145-raw-preview-20261230) passed remote readback. All six downloads matched the install guide and original bytes. The archive audit passed 21 checks with zero unknowns. The separate source-only gate passed 29 checks and skipped the packet-dependent ARM check. That check passed against the built packet.
+
+On 30 December the operator reported two or more rapid iPad failures around 17:05. We verified all 13 installed v144 hashes and captured the matching logs. [iPad timeline, Bluetooth removal and kernel correlation](IPAD-1705.md).

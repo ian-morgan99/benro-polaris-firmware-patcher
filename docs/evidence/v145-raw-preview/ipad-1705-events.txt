@@ -1,0 +1,38 @@
+Mlog_000009:262 [14:37:46:814 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=3 127.0.0.1:33662] from [1] s_u32ClientNum[2]
+Mlog_000009:1755 [14:47:07:888 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=17 192.168.0.2:53326] from [1] s_u32ClientNum[3]
+Mlog_000009:4405 [17:04:58:452 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=25 192.168.0.3:49503] from [1] s_u32ClientNum[4]
+Mlog_000009:4470 [17:04:58:929 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=25] s_u32ClientNum[3]
+Mlog_000009:4481 [17:05:04:247 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=26 192.168.0.3:49505] from [1] s_u32ClientNum[4]
+Mlog_000009:4502 [17:05:04:807 INFO-]:SP_ClientCtxAdd[376]:SP_ClientCtxAdd:id[26];type[wifi];WifiCount[4],CellCount[0];
+Mlog_000009:4511 [17:05:06:572 INFO-]:NetlinkUeventTask[109]:bt conneted
+Mlog_000009:4515 [17:05:06:572 INFO-]:SP_SetWifiState[125]:SP_SetWifiState[1]
+Mlog_000009:4518 [17:05:09:574 INFO-]:SP_BtDisconnet[269]:remove bt conneted
+Mlog_000009:4522 [17:05:10:302 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+Mlog_000009:4788 [17:05:11:701 INFO-]:SP_GetProxyDeviceInfo[2921]:name[iPad] address[[redacted]]
+Mlog_000009:4789 [17:05:11:702 INFO-]:property_changed[735]:disconnect
+Mlog_000009:4993 [17:05:24:473 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=26] s_u32ClientNum[2]
+Mlog_000009:4995 [17:05:24:483 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=27 192.168.0.3:49506] from [1] s_u32ClientNum[3]
+Mlog_000009:5054 [17:05:24:967 INFO-]:SocketServerTask[120]:SOCKET_CLOSE(201) [id=27] s_u32ClientNum[2]
+Mlog_000009:5087 [17:05:40:312 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[292],val[state:1;]
+Mlog_000009:5094 [17:05:42:041 INFO-]:SocketServerTask[139]:SOCKET_ACCEPT(201) [id=29 192.168.0.3:49508] from [1] s_u32ClientNum[3]
+Mlog_000009:5118 [17:05:44:666 INFO-]:NetlinkUeventTask[109]:bt conneted
+Mlog_000009:5122 [17:05:44:666 INFO-]:SP_SetWifiState[125]:SP_SetWifiState[1]
+Mlog_000009:5131 [17:05:47:667 INFO-]:SP_BtDisconnet[269]:remove bt conneted
+Mlog_000009:5336 [17:05:49:735 INFO-]:SP_GetProxyDeviceInfo[2921]:name[iPad] address[[redacted]]
+Mlog_000009:5337 [17:05:49:735 INFO-]:property_changed[735]:disconnect
+Clog_000009:149 Pentax K-1 Mark II (PTP mode)  usb:001,003
+Clog_000009:7310 Pentax preview stage get-frame returned 0x2001 (31329 bytes, 1 attempts, 2 ms).
+Clog_000009:7311 [stage2] stream fd=17 sent=0/31329 errno=32 site=105b04 frames=123 write_ms=0
+Clog_000009:7317 [stage2] stream fd=3 sent=27512/31329 errno=32 site=105b04 frames=0 write_ms=2
+Clog_000009:7330 [stage2] stream fd=19 sent=27512/31329 errno=32 site=105b04 frames=0 write_ms=6
+Clog_000009:7398 [stage2] stream fd=4 sent=0/74 errno=32 site=105ae0 frames=2 write_ms=0
+Clog_000009:7412 [stage2] stream fd=22 frames=60 bytes=29005 gap_ms=283 age_ms=36558 short=0 slow=0
+Clog_000009:7419 [17:05:04:296 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+Clog_000009:7424 [stage2] stream fd=3 sent=0/74 errno=32 site=105ae0 frames=22 write_ms=0
+Clog_000009:7444 [stage2] stream fd=3 sent=0/74 errno=32 site=105ae0 frames=11 write_ms=0
+Clog_000009:7668 [stage2] stream fd=22 frames=90 bytes=28325 gap_ms=281 age_ms=45344 short=0 slow=0
+Clog_000009:7700 [stage2] stream fd=22 frames=120 bytes=28325 gap_ms=277 age_ms=53812 short=0 slow=0
+Clog_000009:7727 [stage2] stream fd=3 sent=0/74 errno=32 site=105ae0 frames=2 write_ms=0
+Clog_000009:7741 [stage2] stream fd=22 frames=150 bytes=30224 gap_ms=271 age_ms=62315 short=0 slow=0
+Clog_000009:7793 [17:05:42:098 INFO-]:camera_connected_to_app[1634]:----camera_connected_to_app connected:1
+Clog_000009:8786 [stage2] stream fd=22 frames=1110 bytes=31197 gap_ms=282 age_ms=333989 short=0 slow=0

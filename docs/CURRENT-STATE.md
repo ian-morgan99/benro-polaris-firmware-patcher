@@ -1,6 +1,6 @@
 # Current repository state
 
-**30 December 2026 · [v145 package verified](evidence/v145-raw-preview/SUMMARY.md).** The packaged reference solver returned identical coordinates for JPEG and DNG. Both Pentax DNG samples opened in the Gallery. The K-1 II and K-3 III camera binaries match v144. The last verified installation is v144. Benro Connect on iPad and the full-catalogue native solver still need hardware qualification.
+**30 December 2026 · [v145 privately published and verified](evidence/v145-raw-preview/SUMMARY.md).** The packaged reference solver returned identical coordinates for JPEG and DNG. Both Pentax DNG samples opened in the Gallery. The K-1 II and K-3 III camera binaries match v144. The last verified installation is v144. Two iPad Bluetooth disconnects on v144 at 17:05 correlate with the stock removal routine. App termination and native solver performance remain open. [Timed evidence](evidence/v145-raw-preview/IPAD-1705.md).
 
 **29 December 2026 · [v144 installed and verified](evidence/v144-green/SUMMARY.md).** K-1 II acknowledged one Green action. The internal timer stayed locked at 20 s. Packaged service restart recovered USB claim failure after diagnostics. Short preview passed. Direct PC, stills and mobile qualification pending.
 
