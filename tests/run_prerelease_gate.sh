@@ -748,6 +748,7 @@ PY_TESTS=(
     tests/test_solve_now_reports_capture_verdict.py
     # Keep all offline-safe camera/astro helper contracts under the same gate;
     # the drift guard must not report these as unrun after they are added.
+    tests/test_dng_platesolve.py
     tests/test_extract_threshold_hoist.py
     tests/test_fetch_indexes_integrity.py
     tests/test_pick_downsample_shared.py

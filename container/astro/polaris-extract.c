@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  *
- * polaris-extract — turn a camera JPEG into a star list for polaris-solve.
+ * polaris-extract — turn a camera JPEG or embedded RAW preview into a star list for polaris-solve.
  *
  * Deliberately ours rather than astrometry.net's `simplexy`: that one pulls in
  * the GPLv3 `ctmf.c`, and keeping extraction in our own MIT code is what lets
@@ -19,6 +19,8 @@
 #include <string.h>
 #include <math.h>
 #include <jpeglib.h>
+#include <jerror.h>
+#include "polaris-raw-preview.h"
 #include <sys/time.h>
 
 typedef struct { double x, y, flux, hfr; int npix; } star_t;
@@ -121,7 +123,7 @@ static int cmp_flux(const void* a, const void* b) {
 
 static void usage(const char* me) {
     fprintf(stderr,
-"usage: %s --jpeg FILE [options] > stars.txt\n"
+"usage: %s --jpeg FILE [options] > stars.txt (JPEG or supported RAW preview)\n"
 "  --downsample N    decode at 1/N scale: 1,2,4,8 (default 4)\n"
 "  --sigma K         detect above background + K*noise (default 5)\n"
 "  --min-pixels N    smallest blob to keep      (default 3)\n"
@@ -332,6 +334,66 @@ static double exif_focal_mm(const unsigned char* d, unsigned len)
     return 0.0;
 }
 
+/* Limit libjpeg to the selected strip. Buffered reads never spill into the
+ * next TIFF object, including when a malformed preview lacks a usable EOI. */
+struct preview_source {
+    struct jpeg_source_mgr source;
+    FILE *file;
+    size_t remaining;
+    JOCTET block[4096];
+};
+
+static void preview_noop(j_decompress_ptr decoder) { (void)decoder; }
+
+static boolean preview_fill(j_decompress_ptr decoder) {
+    struct preview_source *input = (struct preview_source *)decoder->src;
+    size_t n = input->remaining;
+    if (n > sizeof input->block) n = sizeof input->block;
+    if (!n || fread(input->block, 1, n, input->file) != n)
+        ERREXIT(decoder, JERR_INPUT_EOF);
+    input->remaining -= n;
+    input->source.next_input_byte = input->block;
+    input->source.bytes_in_buffer = n;
+    return TRUE;
+}
+
+static void preview_skip(j_decompress_ptr decoder, long n) {
+    struct jpeg_source_mgr *src = decoder->src;
+    if (n <= 0) return;
+    while ((size_t)n > src->bytes_in_buffer) {
+        n -= (long)src->bytes_in_buffer;
+        preview_fill(decoder);
+    }
+    src->next_input_byte += n;
+    src->bytes_in_buffer -= n;
+}
+
+static int image_source(j_decompress_ptr decoder, FILE *f, struct raw_preview *preview) {
+    unsigned char signature[2];
+    memset(preview, 0, sizeof *preview);
+    if (fread(signature, 1, 2, f) != 2 || fseek(f, 0, SEEK_SET)) return 0;
+    if (signature[0] == 0xff && signature[1] == 0xd8) {
+        jpeg_stdio_src(decoder, f);
+        return 1;
+    }
+    if (!raw_preview_info(f, preview) || fseek(f, preview->start, SEEK_SET)) {
+        fprintf(stderr, "Expected JPEG or supported RAW containing a rendered JPEG preview of at least 640 by 400 (either orientation)\n");
+        return 0;
+    }
+    struct preview_source *input = (*decoder->mem->alloc_small)(
+        (j_common_ptr)decoder, JPOOL_PERMANENT, sizeof *input);
+    memset(input, 0, sizeof *input);
+    input->source.init_source = preview_noop;
+    input->source.fill_input_buffer = preview_fill;
+    input->source.skip_input_data = preview_skip;
+    input->source.resync_to_restart = jpeg_resync_to_restart;
+    input->source.term_source = preview_noop;
+    input->file = f;
+    input->remaining = preview->length;
+    decoder->src = &input->source;
+    return 1;
+}
+
 /* Colour JPEG thumbnail to stdout: decode at the cheapest 1/N that still clears
  * `maxdim` (libjpeg does the shrink in the IDCT), nearest-neighbour box down to
  * fit maxdim, re-encode small. This is what the web gallery serves per photo, so
@@ -346,7 +408,10 @@ static int emit_thumbnail(const char* fn, int maxdim) {
     if (!f) { fprintf(stderr, "cannot open %s\n", fn); return 1; }
     din.err = jpeg_std_error(&derr);
     jpeg_create_decompress(&din);
-    jpeg_stdio_src(&din, f);
+    struct raw_preview preview;
+    if (!image_source(&din, f, &preview)) {
+        jpeg_destroy_decompress(&din); fclose(f); return 1;
+    }
     jpeg_read_header(&din, TRUE);
     longest = din.image_width > din.image_height ? (int)din.image_width : (int)din.image_height;
     while (denom < 8 && longest / (denom * 2) >= maxdim) denom *= 2;
@@ -458,7 +523,10 @@ int main(int argc, char** argv) {
     if (!f) { fprintf(stderr, "cannot open %s\n", fn); return 1; }
     cinfo.err = jpeg_std_error(&jerr);
     jpeg_create_decompress(&cinfo);
-    jpeg_stdio_src(&cinfo, f);
+    struct raw_preview preview;
+    if (!image_source(&cinfo, f, &preview)) {
+        jpeg_destroy_decompress(&cinfo); fclose(f); return 1;
+    }
     /* keep APP1 (EXIF) -- must be requested BEFORE read_header or it is dropped */
     jpeg_save_markers(&cinfo, JPEG_APP0 + 1, 0xFFFF);
     jpeg_read_header(&cinfo, TRUE);
@@ -476,6 +544,9 @@ int main(int argc, char** argv) {
             }
         }
     }
+    if (focal_mm <= 0) focal_mm = preview.focal;
+    if (focal35_mm <= 0) focal35_mm = preview.focal35;
+    if (!exif_model[0]) snprintf(exif_model, sizeof exif_model, "%s", preview.model);
     fullW = cinfo.image_width; fullH = cinfo.image_height;
     /* libjpeg gives us the reduced size almost free during the IDCT */
     cinfo.scale_num = 1; cinfo.scale_denom = ds;

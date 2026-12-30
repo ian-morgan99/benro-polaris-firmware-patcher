@@ -705,7 +705,9 @@ def shutter_options(
         raise RuntimeError(f"shutter-info response has an empty option list: {response}")
     if not all(options) or field(response, "ret") not in (None, "0"):
         raise RuntimeError(f"invalid indexed shutter list: {response}")
-    if SHUTTER_OPTIONS_LAST_RD not in (None, "0") and not allow_readonly:
+    if SHUTTER_OPTIONS_LAST_RD not in (None, "0", "1"):
+        raise RuntimeError(f"invalid shutter RD flag: {response}")
+    if SHUTTER_OPTIONS_LAST_RD == "1" and not allow_readonly:
         raise RuntimeError(f"shutter list is read-only: {response}")
     current_raw = field(response, "V") or field(response, "shutter")
     current = None

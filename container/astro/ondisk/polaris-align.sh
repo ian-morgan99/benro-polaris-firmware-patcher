@@ -90,6 +90,7 @@ USE_HINT=1
 EMBED_SOLVE_EXIF=${EMBED_SOLVE_EXIF:-${EXIF_WRITEBACK:-0}}
 embed_solve_exif() {
     _result=$1
+    case "$IMG" in *.[dD][nN][gG]|*.[pP][eE][fF]|*.[nN][eE][fF]|*.[aA][rR][wW]|*.[cC][rR]2) return 0 ;; esac
     [ "$EMBED_SOLVE_EXIF" = "1" ] || return 0
     [ -x "$ASTRO/polaris-exif-solve" ] || { echo "[polaris-align] EXIF writer unavailable; leaving image unchanged" >&2; return 0; }
     _meta=$(mktemp /tmp/polaris-solve-meta.XXXXXX) || return 0

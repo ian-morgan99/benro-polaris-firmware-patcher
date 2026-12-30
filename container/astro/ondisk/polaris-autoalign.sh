@@ -70,7 +70,7 @@ CAPTURE_GLOB_EXTRA=${CAPTURE_GLOB_EXTRA:-/app/sd/Lapse/class_*}
 # newest jpg across every candidate directory (empty output if none)
 newest_frame() {
     for d in $CAPTURE_DIR $CAPTURE_GLOB_EXTRA; do
-        [ -d "$d" ] && ls -t "$d"/*.jpg "$d"/*.JPG 2>/dev/null | head -1
+        [ -d "$d" ] && ls -t "$d"/*.jpg "$d"/*.JPG "$d"/*.jpeg "$d"/*.JPEG "$d"/*.[dD][nN][gG] "$d"/*.[pP][eE][fF] "$d"/*.[nN][eE][fF] "$d"/*.[aA][rR][wW] "$d"/*.[cC][rR]2 2>/dev/null | head -1
     done | while read -r f; do
         [ -n "$f" ] && printf "%s %s\n" "$(date -r "$f" +%s 2>/dev/null || echo 0)" "$f"
     done | sort -rn | head -1 | cut -d" " -f2-

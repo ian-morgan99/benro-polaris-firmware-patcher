@@ -49,8 +49,8 @@ if cp.field(cam, "state") != "1":
 
 print("\n===== SYMPTOM A: the 268 exposure-time list =====", flush=True)
 for attempt in (1, 2):
-    current, options = cp.shutter_options(p, timeout=10, quiet=True)
-    print(f"{stamp()} pass {attempt}: entries={len(options)} current index={current}", flush=True)
+    current, options = cp.shutter_options(p, timeout=10, quiet=True, allow_readonly=NO_CAPTURE)
+    print(f"{stamp()} pass {attempt}: RD={cp.SHUTTER_OPTIONS_LAST_RD} entries={len(options)} current index={current}", flush=True)
     bad = [(i, e) for i, e in enumerate(options) if cp.parse_shutter_seconds(e) is None]
     if current is not None:
         print(f"  current label: {options[current]!r} "

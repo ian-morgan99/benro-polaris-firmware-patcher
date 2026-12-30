@@ -215,3 +215,39 @@ def test_saved_wire_audit_decodes_each_multipart_payload():
         audit(saved(head + part(b"\xff\xd8\xffbad\xff\xd9")))
     with pytest.raises(ValueError, match="truncated"):
         audit(io.BytesIO(b"0.5 3\n12"))
+
+
+def test_saved_client_tcp_stream(tmp_path):
+    """Full receiver-side TCP reassembly through tshark, including a split JPEG."""
+    import hashlib
+    import shutil
+    import subprocess
+
+    if not all(shutil.which(tool) for tool in ("tshark", "text2pcap")):
+        pytest.skip("Wireshark command line tools unavailable")
+    image = pytest.importorskip("PIL.Image")
+    buf = io.BytesIO()
+    image.new("RGB", (72, 48), color="green").save(buf, "JPEG")
+    jpeg = buf.getvalue()
+    head = (b"HTTP/1.0 200 OK\r\nContent-Type: multipart/x-mixed-replace;"
+            b"boundary=abc\r\n\r\n--abc\r\n")
+    part = b"Content-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(jpeg)
+    messages = [("I", b"GET /preview HTTP/1.0\r\n\r\n"),
+                ("O", head + part + jpeg[:23]), ("O", jpeg[23:] + b"\r\n--abc--\r\n")]
+    rows = []
+    for direction, packet in messages:
+        rows.append(direction)
+        for pos in range(0, len(packet), 16):
+            rows.append(f"{pos:06x} " + packet[pos:pos+16].hex(" "))
+        rows.append("")
+    capture = tmp_path / "receiver.pcapng"
+    subprocess.run(["text2pcap", "-q", "-D", "-4", "192.0.2.1,192.0.2.2",
+                    "-T", "55001,8080", "-", str(capture)],
+                   input="\n".join(rows), text=True, capture_output=True, check=True)
+    audit_tcp = runpy.run_path(str(SCRIPT.with_name("liveview-wire-audit.py")))["audit_tcp"]
+    report = audit_tcp(capture, 0)
+    assert not report["partial_tail"]
+    assert [f["sha256"] for f in report["frames"]] == [hashlib.sha256(jpeg).hexdigest()]
+    assert report["frames"][0]["complete_s"] is None
+    with pytest.raises(ValueError, match="initial HTTP"):
+        audit_tcp(capture, 1)

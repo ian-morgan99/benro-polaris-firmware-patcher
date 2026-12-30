@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import pytest
 import os
 import re
 import subprocess
@@ -430,3 +431,19 @@ def test_listener_count_cannot_become_a_pgphoto_pid(monkeypatch, tmp_path):
         result = camqual.case_wbs_04_1(camqual.Recorder(str(tmp_path)), "stub", "stub")
         assert result["status"] == verdict
         assert result["evidence"]["pgphoto_pids"] == pids
+
+
+def test_v144_locked_timer_observed_without_a_shutter_write(monkeypatch, tmp_path):
+    class LockedTimerPeer(SettingsPeer):
+        def wait_code(self, code, timeout):
+            if code == 268:
+                return "RD:1;V:0;R:20,;"
+            return super().wait_code(code, timeout)
+    peer = LockedTimerPeer()
+    monkeypatch.setattr(camqual, "device_reachable", lambda *_: (True, "test"))
+    monkeypatch.setattr(camqual, "connect", lambda *_: peer)
+    result = camqual.case_wbs_04_4(camqual.Recorder(str(tmp_path)), "stub", "stub")
+    assert result["evidence"]["shutter"] == {"outcome": "read-only", "current": 0, "choices": ["20"]}
+    assert all(code != 261 for code, _ in peer.writes)
+    with pytest.raises(ValueError, match="read-only"):
+        camqual.control_options(peer, "shutter")

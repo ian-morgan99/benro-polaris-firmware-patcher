@@ -40,7 +40,7 @@ export LAT LON
 newest_frame() {
     for d in /app/sd/normal /app/sd/starskyStack /app/sd/HDR /app/sd/panorama \
              /app/sd/focusStack /app/sd/sun /app/sd/Lapse/class_*; do
-        [ -d "$d" ] && ls -t "$d"/*.jpg "$d"/*.JPG 2>/dev/null | head -1
+        [ -d "$d" ] && ls -t "$d"/*.jpg "$d"/*.JPG "$d"/*.jpeg "$d"/*.JPEG "$d"/*.[dD][nN][gG] "$d"/*.[pP][eE][fF] "$d"/*.[nN][eE][fF] "$d"/*.[aA][rR][wW] "$d"/*.[cC][rR]2 2>/dev/null | head -1
     done | while read -r f; do
         [ -n "$f" ] && printf "%s %s\n" "$(date -r "$f" +%s 2>/dev/null || echo 0)" "$f"
     done | sort -rn | head -1 | cut -d" " -f2-

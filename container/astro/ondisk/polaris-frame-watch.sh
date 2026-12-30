@@ -1,9 +1,9 @@
 #!/bin/sh
 # ============================================================================
-# polaris-frame-watch.sh -- solve completed JPEGs during an Astro session.
+# polaris-frame-watch.sh -- solve completed JPEGs and supported RAW previews during an Astro session.
 #
 # This is deliberately a separate, opt-in daemon.  It only considers files
-# while the head reports mode:8, waits for a stable JPEG, and records every
+# while the head reports mode:8, waits for a stable capture, and records every
 # decision.  It never fires the shutter and never touches a camera-side file.
 # The admission ledger is primed before each Astro session, so old gallery
 # files are not mistaken for new Astro captures.  A file is admitted only when
@@ -174,7 +174,7 @@ state_ready() {
 prime_existing() {
     for _d in $DIRS $EXTRA; do
         [ -d "$_d" ] || continue
-        for _f in "$_d"/*.jpg "$_d"/*.JPG "$_d"/*.jpeg "$_d"/*.JPEG; do
+        for _f in "$_d"/*.jpg "$_d"/*.JPG "$_d"/*.jpeg "$_d"/*.JPEG "$_d"/*.[dD][nN][gG] "$_d"/*.[pP][eE][fF] "$_d"/*.[nN][eE][fF] "$_d"/*.[aA][rR][wW] "$_d"/*.[cC][rR]2; do
             [ -f "$_f" ] || continue
             _key=$(file_key "$_f")
             _mtime=$(printf '%s\n' "$_key" | awk -F '\t' '{print $3}')
@@ -191,15 +191,19 @@ prime_existing() {
     date -u '+%Y-%m-%dT%H:%M:%SZ' > "$ADMISSION" 2>/dev/null || true
 }
 
-valid_stable_jpeg() {
+valid_stable_frame() {
     _f=$1
     _a=$(wc -c < "$_f" 2>/dev/null | tr -d ' ')
     [ "${_a:-0}" -ge "$MIN_BYTES" ] || return 1
     sleep "$STABLE_WAIT"
     _b=$(wc -c < "$_f" 2>/dev/null | tr -d ' ')
     [ "${_a:-0}" = "${_b:-1}" ] || return 1
-    _tail=$(tail -c 2 "$_f" 2>/dev/null | od -An -t x1 | tr -d ' \n')
-    [ "$_tail" = "ffd9" ] || return 1
+    case "$_f" in
+    *.[dD][nN][gG]|*.[pP][eE][fF]|*.[nN][eE][fF]|*.[aA][rR][wW]|*.[cC][rR]2) [ -x "$ASTRO/polaris-extract" ] || return 1 ;;
+    *)
+        _tail=$(tail -c 2 "$_f" 2>/dev/null | od -An -t x1 | tr -d ' \n')
+        [ "$_tail" = "ffd9" ] || return 1 ;;
+    esac
     # libjpeg is the structural validator.  A starless but structurally valid
     # frame returns 3 from polaris-extract and remains eligible for solving;
     # truncated/corrupt JPEGs return a different failure code.
@@ -213,14 +217,14 @@ valid_stable_jpeg() {
 
 snapshot_frame() {
     _src=$1
-    valid_stable_jpeg "$_src" || return 1
+    valid_stable_frame "$_src" || return 1
     _before=$(file_key "$_src") || return 1
-    _tmp=$(mktemp "${TMPDIR:-/tmp}/polaris-frame.XXXXXX.jpg" 2>/dev/null) || return 1
+    _tmp=$(mktemp "${TMPDIR:-/tmp}/polaris-frame.XXXXXX.${_src##*.}" 2>/dev/null) || return 1
     if ! cp "$_src" "$_tmp" 2>/dev/null; then
         rm -f "$_tmp" 2>/dev/null; return 1
     fi
     _after=$(file_key "$_src" 2>/dev/null || true)
-    if [ "$_before" != "$_after" ] || ! valid_stable_jpeg "$_tmp"; then
+    if [ "$_before" != "$_after" ] || ! valid_stable_frame "$_tmp"; then
         rm -f "$_tmp" 2>/dev/null; return 1
     fi
     # The stat key catches normal publication races; cksum catches an unusual
@@ -243,7 +247,7 @@ preserve_failed() {
     cp "$_snapshot" "$_dest" 2>/dev/null || return 0
     printf '%s\n' "$_json" > "$_dest.json" 2>/dev/null || true
     _n=0
-    for _old in $(ls -1t "$FAILED_DIR"/*.jpg "$FAILED_DIR"/*.JPG "$FAILED_DIR"/*.jpeg "$FAILED_DIR"/*.JPEG 2>/dev/null); do
+    for _old in $(ls -1t "$FAILED_DIR"/*.jpg "$FAILED_DIR"/*.JPG "$FAILED_DIR"/*.jpeg "$FAILED_DIR"/*.JPEG "$FAILED_DIR"/*.[dD][nN][gG] "$FAILED_DIR"/*.[pP][eE][fF] "$FAILED_DIR"/*.[nN][eE][fF] "$FAILED_DIR"/*.[aA][rR][wW] "$FAILED_DIR"/*.[cC][rR]2 2>/dev/null); do
         _n=$((_n + 1))
         [ "$_n" -le "$MAX_FAILED_FRAMES" ] || rm -f "$_old" "$_old.json" 2>/dev/null || true
     done
@@ -251,6 +255,7 @@ preserve_failed() {
 
 writeback_exif_after_quality() {
     _source=$1; _snapshot=$2; _json=$3; _original_key=$4
+    case "$_source" in *.[dD][nN][gG]|*.[pP][eE][fF]|*.[nN][eE][fF]|*.[aA][rR][wW]|*.[cC][rR]2) return 0 ;; esac
     [ "${EXIF_WRITEBACK:-0}" = "1" ] || return 0
     [ -x "$ASTRO/polaris-exif-solve" ] || { log "EXIF writeback requested but polaris-exif-solve is missing"; return 1; }
     _json_tmp="${_snapshot}.json.$$"
@@ -260,7 +265,7 @@ writeback_exif_after_quality() {
         rm -f "$_json_tmp" "$_out" 2>/dev/null; return 1
     fi
     rm -f "$_json_tmp" 2>/dev/null
-    if ! valid_stable_jpeg "$_out" || [ "$(file_key "$_source" 2>/dev/null || true)" != "$_original_key" ]; then
+    if ! valid_stable_frame "$_out" || [ "$(file_key "$_source" 2>/dev/null || true)" != "$_original_key" ]; then
         rm -f "$_out" 2>/dev/null
         log "EXIF writeback refused: source changed or output failed validation"
         return 1
@@ -460,14 +465,38 @@ assess_and_optionally_correct() {
     fi
 }
 
+companion_already_solved() (
+    frame=$1
+    stem=${frame%.*}
+    case "$frame" in
+        *.[dD][nN][gG]|*.[pP][eE][fF]|*.[nN][eE][fF]|*.[aA][rR][wW]|*.[cC][rR]2) set -- "$stem.jpg" "$stem.JPG" "$stem.jpeg" "$stem.JPEG" ;;
+        *) set -- "$stem".[dD][nN][gG] "$stem".[pP][eE][fF] "$stem".[nN][eE][fF] "$stem".[aA][rR][wW] "$stem".[cC][rR]2 ;;
+    esac
+    mtime=$(stat -c %Y "$frame") || exit 1
+    for other do
+        [ -f "$other" ] || continue
+        # FAT timestamps have two-second granularity. A reused sequence number
+        # from an older capture must not suppress this solve.
+        other_time=$(stat -c %Y "$other") || continue
+        [ "$other_time" = "$mtime" ] || continue
+        row=$(state_lookup "$(file_key "$other")") || continue
+        [ "$(printf '%s' "$row" | cut -f1)" = accepted ] && exit 0
+    done
+    exit 1
+)
+
 process() {
     _f=$1
     _key=$(file_key "$_f")
     state_ready "$_key" || return 0
-    valid_stable_jpeg "$_f" || return 0
+    valid_stable_frame "$_f" || return 0
     if ! capture_event_matches "$_f"; then
         log "withholding $(basename "$_f"): no matching capture-completion event"
         state_update "$_key" waiting_event 0 "$(( $(date +%s) + FRAME_RETRY_DELAY ))" no_event
+        return 0
+    fi
+    if companion_already_solved "$_f"; then
+        state_update "$_key" accepted 0 0 companion_solved
         return 0
     fi
     _snapshot=$(snapshot_frame "$_f" 2>/dev/null || true)
@@ -477,7 +506,7 @@ process() {
     _attempt=${_attempt:-0}
     _attempt=$((_attempt + 1))
     state_update "$_key" solving "$_attempt" "$(( $(date +%s) + FRAME_SOLVE_LEASE ))" in_progress
-    log "processing completed Astro JPEG $_f"
+    log "processing completed Astro frame $_f"
     _j=$(solve_one "$_snapshot" 2>/dev/null || true)
     [ -n "$_j" ] || _j='{"solved":false,"failure_reason":"solver_no_output"}'
     if quality_ok "$_j"; then
@@ -536,7 +565,7 @@ while :; do
         fi
         for _d in $DIRS $EXTRA; do
             [ -d "$_d" ] || continue
-            for _f in "$_d"/*.jpg "$_d"/*.JPG "$_d"/*.jpeg "$_d"/*.JPEG; do
+            for _f in "$_d"/*.jpg "$_d"/*.JPG "$_d"/*.jpeg "$_d"/*.JPEG "$_d"/*.[dD][nN][gG] "$_d"/*.[pP][eE][fF] "$_d"/*.[nN][eE][fF] "$_d"/*.[aA][rR][wW] "$_d"/*.[cC][rR]2; do
                 [ -f "$_f" ] || continue
                 process "$_f"
             done

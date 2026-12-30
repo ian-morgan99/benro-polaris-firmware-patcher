@@ -41,6 +41,8 @@
 #include <sys/mman.h>
 
 #include "polaris-job-token.h"
+#include "polaris-raw-preview.h"
+#include <sys/statvfs.h>
 #include "polaris-link.h"
 #include "polaris-jog.h"
 #include "polaris-prog.h"
@@ -843,12 +845,13 @@ static int start_test_solve(const char *rel, const char *solver, const char *foc
       for (i = 3; i < 64; i++) close(i);
       logfd = open(TEST_LOG, O_WRONLY | O_CREAT | O_TRUNC, 0644);
       if (logfd >= 0) { dup2(logfd, 1); dup2(logfd, 2); if (logfd > 2) close(logfd); }
+      if (setenv("POLARIS_TEST_IMAGE", abs, 1) != 0) { test_set_status("failed"); _exit(1); }
       snprintf(cmd, sizeof cmd,
           "LAT=%.6f LON=%.6f MOUNT_HINT=0 EXIF_WRITEBACK=0 EMBED_SOLVE_EXIF=0 "
           "SOLVER_BIN=%s %sSOLVE_TIMEOUT=45 RANGE_TIMEOUT=90 "
           "INDEPENDENT_SEARCH_TIMEOUT=45 INDEPENDENT_SOLVER_TIMEOUT=10 "
-          "INDEPENDENT_BLIND_FALLBACK=0 sh %s/polaris-align.sh '%s' %s%s > %s 2>> %s",
-          g_lat, g_lon, formatted, sensor_env, g_astro, abs, focal_arg, hint,
+          "INDEPENDENT_BLIND_FALLBACK=0 sh %s/polaris-align.sh \"$POLARIS_TEST_IMAGE\" %s%s > %s 2>> %s",
+          g_lat, g_lon, formatted, sensor_env, g_astro, focal_arg, hint,
           TEST_RESULT, TEST_LOG);
       { int rc = system(cmd); test_set_status(rc == 0 ? "done" : "failed"); }
       unlink(TEST_PID); _exit(0);
@@ -2222,11 +2225,9 @@ static void serve_snapshot_meta(int fd, const char *qs) {
  * head exposes no thumbnail endpoint, so the phone app pulls whole ~9 MB frames
  * one at a time; running beside the files we do much better.
  *
- * SECURITY: `path` is attacker-controlled. It is confined to a .jpg under one of
- * the known capture categories, every character whitelisted to [A-Za-z0-9._/-]
- * (so it can never break out of the single-quoted shell argument, and no "..",
- * space, or metacharacter survives), and the resolved file must realpath INSIDE
- * the media root. Nothing else on the SD (wifi keys, logs, configs) is reachable.
+ * Resolve gallery reads under the configured media root. Historic uploads
+ * accept FAT-compatible basenames. Pass filenames to the extractor as argv
+ * and to the solve script through a quoted child environment variable.
  * =========================================================================== */
 
 static const char *MEDIA_CATS[] = { "normal","starskyStack","HDR","panorama","focusStack","sun","Lapse","test-input" };
@@ -2238,18 +2239,52 @@ static int ends_jpg(const char *s) {
     return (n > 4 && !strcasecmp(s + n - 4, ".jpg")) || (n > 5 && !strcasecmp(s + n - 5, ".jpeg"));
 }
 
+static int solve_image_name(const char *name) {
+    return ends_jpg(name) || raw_filename_format(name);
+}
+
+static int media_basename_ok(const char *name, size_t limit) {
+    size_t i, stem;
+    int alnum_seen = 0;
+    if (!name || !name[0] || strlen(name) > limit) return 0;
+    if (strstr(name, "..") || strchr(name, '/') || strchr(name, '\\')) return 0;
+    if (name[0] == '.') return 0;
+    if (!solve_image_name(name)) return 0;
+    /* The extension has already been matched, so the last '.'
+     * is that suffix's dot and everything before it is the stem. */
+    stem = strlen(name);
+    while (stem > 0 && name[stem - 1] != '.') stem--;
+    if (stem == 0) return 0;
+    for (i = 0; name[i]; i++) {
+        unsigned char c = (unsigned char)name[i];
+        if (c < 0x20 || c == 0x7f) return 0;
+        if (c >= 0x80) { if (i < stem) alnum_seen = 1; continue; }
+        if (isalnum(c)) { if (i < stem) alnum_seen = 1; continue; }
+        switch (c) {
+            case '.': case '_': case '-': case ' ': case '(': case ')':
+            case '[': case ']': case ',': case '#': case '+': case '@':
+            case '!': case '~': case '\'':
+                break;
+            default:
+                return 0;
+        }
+    }
+    return alnum_seen;
+}
+
 /* Validate a client path and build the absolute file path. Returns 1 if safe. */
 static int media_resolve(const char *rel, char *abs, size_t abscap) {
     size_t i, L; int catok = 0; char real[PATH_MAX], rroot[PATH_MAX];
     if (!rel || !rel[0] || rel[0] == '/' || strlen(rel) > 512) return 0;
     if (strstr(rel, "..")) return 0;
-    for (i = 0; rel[i]; i++) {
+    int uploaded = !strncmp(rel, "test-input/", 11) && media_basename_ok(rel + 11, 255);
+    for (i = 0; !uploaded && rel[i]; i++) {
         char c = rel[i];
         if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
               (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '/' || c == '-'))
             return 0;                          /* strict whitelist — no shell metachars */
     }
-    if (!ends_jpg(rel)) return 0;
+    if (!solve_image_name(rel)) return 0;
     for (i = 0; i < MEDIA_NCATS; i++) {        /* first component must be a known category */
         L = strlen(MEDIA_CATS[i]);
         if (!strncmp(rel, MEDIA_CATS[i], L) && rel[L] == '/') { catok = 1; break; }
@@ -2294,34 +2329,7 @@ static int media_resolve(const char *rel, char *abs, size_t abscap) {
  * the ".jpg" suffix itself supplies letters, which is how "( ).jpg" slipped through
  * the first version of this fix.
  */
-static int test_upload_name_ok(const char *name) {
-    size_t i, stem;
-    int alnum_seen = 0;
-    if (!name || !name[0] || strlen(name) > 120) return 0;
-    if (strstr(name, "..") || strchr(name, '/') || strchr(name, '\\')) return 0;
-    if (name[0] == '.') return 0;
-    if (!ends_jpg(name)) return 0;
-    /* ends_jpg() has already matched a ".jpg"/".jpeg" suffix, so the last '.'
-     * is that suffix's dot and everything before it is the stem. */
-    stem = strlen(name);
-    while (stem > 0 && name[stem - 1] != '.') stem--;
-    if (stem == 0) return 0;
-    for (i = 0; name[i]; i++) {
-        unsigned char c = (unsigned char)name[i];
-        if (c < 0x20 || c == 0x7f) return 0;
-        if (c >= 0x80) { if (i < stem) alnum_seen = 1; continue; }
-        if (isalnum(c)) { if (i < stem) alnum_seen = 1; continue; }
-        switch (c) {
-            case '.': case '_': case '-': case ' ': case '(': case ')':
-            case '[': case ']': case ',': case '#': case '+': case '@':
-            case '!': case '~': case '\'':
-                break;
-            default:
-                return 0;
-        }
-    }
-    return alnum_seen;
-}
+
 
 static int test_write_all(int fd, const unsigned char *buf, size_t len) {
     while (len) {
@@ -2349,8 +2357,8 @@ static int test_upload_bytes(int outfd, const unsigned char *buf, size_t len,
 static void handle_test_upload(int fd, const char *qs, const unsigned char *initial,
                                size_t initial_len, long content_length) {
     char name[128] = "historic.jpg", dir[PATH_MAX], tmp[PATH_MAX], rel[700], esc[800];
-    char base[160];
-    int outfd = -1, ok = 1, attempt;
+    char base[192];
+    int outfd = -1, ok = 1;
     unsigned char buf[65536], first[2] = {0}, tail[2] = {0};
     int first_n = 0, tail_n = 0;
     long remaining, total = 0;
@@ -2375,34 +2383,34 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
     }
     tv.tv_sec = (int)(read_ms / 1000.0);
     tv.tv_usec = 0;
-    if (content_length <= 0 || content_length > TEST_MAX_UPLOAD) {
-        respond_err_json(fd, 413, "JPEG body must be 1..33554432 bytes");
+    if (!param(qs, "name", name, sizeof name)) strcpy(name, "historic.jpg");
+    if (!media_basename_ok(name, 120)) {
+        respond_err_json(fd, 400, "expected a supported image basename valid on the SD card");
         return;
     }
-    /* param() decodes percent-escapes first, so this sees the real name. */
-    if (param(qs, "name", name, sizeof name) && !test_upload_name_ok(name)) {
-        respond_err_json(fd, 400,
-            "name must be a JPEG basename: no path separators, .. or control "
-            "characters; vfat forbids ? * < > : |"); return;
-    }
-    if (!test_upload_name_ok(name)) {
-        respond_err_json(fd, 400,
-            "name must be a JPEG basename: no path separators, .. or control "
-            "characters; vfat forbids ? * < > : |"); return;
+    enum raw_format format = raw_filename_format(name);
+    if (content_length <= 0 || content_length > (format ? 128L*1024*1024 : TEST_MAX_UPLOAD)) {
+        respond_err_json(fd, 413, format ? "RAW body must be 1..134217728 bytes" :
+                                       "JPEG body must be 1..33554432 bytes");
+        return;
     }
     snprintf(dir, sizeof dir, "%s/test-input", g_media_root);
     if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
         respond_err_json(fd, 507, "cannot create test-input directory"); return;
     }
-    snprintf(base, sizeof base, "upload-%ld-%ld-%s", (long)time(NULL), (long)getpid(), name);
-    snprintf(rel, sizeof rel, "test-input/%s", base);
-    for (attempt = 0; attempt < 10; attempt++) {
-        snprintf(tmp, sizeof tmp, "%s/.upload-%ld-%ld-%d.tmp", dir,
-                 (long)time(NULL), (long)getpid(), attempt);
-        outfd = open(tmp, O_WRONLY | O_CREAT | O_EXCL, 0644);
-        if (outfd >= 0) break;
+    if (format) {
+        struct statvfs space;
+        if (statvfs(dir, &space) || !space.f_frsize ||
+            (uint64_t)space.f_bavail < ((uint64_t)content_length + space.f_frsize - 1) / space.f_frsize) {
+            respond_err_json(fd, 507, "insufficient SD space for RAW");
+            return;
+        }
     }
+    snprintf(tmp, sizeof tmp, "%s/.upload-XXXXXX", dir);
+    outfd = mkstemp(tmp);
     if (outfd < 0) { respond_err_json(fd, 507, "cannot create upload file"); return; }
+    snprintf(base, sizeof base, "upload-%ld-%s-%s", (long)time(NULL), tmp + strlen(tmp) - 6, name);
+    snprintf(rel, sizeof rel, "test-input/%s", base);
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     remaining = content_length;
     /* Absolute cap on the whole body. The per-read timeout above sheds a client that
@@ -2421,12 +2429,21 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
                                          tail, &tail_n, &total)) { ok = 0; break; }
         remaining -= n;
     }
-    if (ok && (fsync(outfd) != 0 || first_n != 2 || tail_n != 2 ||
-               first[0] != 0xff || first[1] != 0xd8 || tail[0] != 0xff || tail[1] != 0xd9)) ok = 0;
-    close(outfd);
+    if (ok && fsync(outfd) != 0) ok = 0;
+    if (close(outfd) != 0) ok = 0;
+    if (ok && format) {
+        struct raw_preview preview;
+        FILE *f = fopen(tmp, "rb");
+        ok = f && raw_preview_info(f, &preview) && preview.format == format;
+        if (f) fclose(f);
+    } else if (ok) {
+        ok = first_n == 2 && tail_n == 2 && first[0] == 0xff && first[1] == 0xd8 &&
+             tail[0] == 0xff && tail[1] == 0xd9;
+    }
     if (!ok || remaining != 0) {
         unlink(tmp);
-        respond_err_json(fd, 400, "upload was not a complete JPEG");
+        respond_err_json(fd, 400, format ? "RAW type must match the extension and include a rendered JPEG preview of at least 640 by 400 (either orientation)" :
+                                       "upload was not a complete JPEG");
         return;
     }
     {
@@ -2443,17 +2460,34 @@ static void handle_test_upload(int fd, const char *qs, const unsigned char *init
 
 /* Stream a file to the client in bounded chunks — the full frames are ~9 MB and
  * must not be read whole into memory on the head. */
-static void serve_file_streamed(int fd, const char *path, const char *ctype) {
+static void serve_gallery_jpeg(int fd, const char *path, enum raw_format format) {
     FILE *f = fopen(path, "rb");
     long sz; char hdr[320], buf[65536]; size_t r;
     if (!f) { respond(fd, 404, "text/plain", "not found", 9); return; }
-    fseek(f, 0, SEEK_END); sz = ftell(f); fseek(f, 0, SEEK_SET);
+    if (format) {
+        struct raw_preview preview;
+        if (!raw_preview_info(f, &preview) || preview.format != format || fseek(f, preview.start, SEEK_SET)) {
+            fclose(f);
+            respond(fd, 422, "text/plain", "RAW preview unavailable", 23);
+            return;
+        }
+        sz = preview.length;
+    } else {
+        sz = fseek(f, 0, SEEK_END) ? -1 : ftell(f);
+        if (fseek(f, 0, SEEK_SET)) sz = -1;
+    }
     if (sz < 0) { fclose(f); respond(fd, 500, "text/plain", "stat", 4); return; }
     snprintf(hdr, sizeof hdr,
         "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %ld\r\n"
-        "Cache-Control: max-age=60\r\nConnection: close\r\n\r\n", ctype, sz);
+        "Cache-Control: max-age=60\r\nConnection: close\r\n\r\n", "image/jpeg", sz);
     send_all(fd, hdr, strlen(hdr));
-    while ((r = fread(buf, 1, sizeof buf, f)) > 0) send_all(fd, buf, r);
+    while (sz > 0) {
+        size_t chunk = sz < (long)sizeof buf ? (size_t)sz : sizeof buf;
+        r = fread(buf, 1, chunk, f);
+        if (!r) break;
+        send_all(fd, buf, r);
+        sz -= (long)r;
+    }
     fclose(f);
 }
 
@@ -2471,7 +2505,7 @@ static void media_scan_dir(const char *catrel, media_ent_t *ents, int *n, int ca
     d = opendir(dp); if (!d) return;
     while (*n < cap && (e = readdir(d))) {
         char fp[PATH_MAX + 300]; struct stat st;
-        if (e->d_name[0] == '.' || !ends_jpg(e->d_name)) continue;
+        if (e->d_name[0] == '.' || !solve_image_name(e->d_name)) continue;
         snprintf(fp, sizeof fp, "%s/%s", dp, e->d_name);
         if (stat(fp, &st) != 0 || !S_ISREG(st.st_mode)) continue;
         snprintf(ents[*n].rel, sizeof ents[*n].rel, "%s/%s", catrel, e->d_name);
@@ -5046,7 +5080,7 @@ static void handle(int fd) {
      * --thumb; the cache key folds in the file's mtime so a re-shot frame with
      * the same name regenerates. */
     if (!strcmp(path, "/api/media/thumb")) {
-        char rel[600] = "", abs[PATH_MAX], cache[PATH_MAX], cmd[PATH_MAX * 2 + 64];
+        char rel[600] = "", abs[PATH_MAX], cache[PATH_MAX];
         struct stat sa, sc;
         if (!param(qs, "path", rel, sizeof rel)) { respond_400(fd, "path required"); return; }
         if (!media_resolve(rel, abs, sizeof abs)) { respond(fd, 403, "text/plain", "forbidden", 9); return; }
@@ -5054,12 +5088,25 @@ static void handle(int fd) {
         mkdir(MEDIA_THUMB_DIR, 0755);
         snprintf(cache, sizeof cache, "%s/%lu_%ld.jpg", MEDIA_THUMB_DIR, media_hash(rel), (long)sa.st_mtime);
         if (stat(cache, &sc) != 0 || sc.st_size == 0) {
-            snprintf(cmd, sizeof cmd,
-                "%s/polaris-extract --jpeg '%s' --thumb 320 > '%s' 2>/dev/null",
-                g_astro, abs, cache);
-            if (system(cmd) == -1) {}
+            char binary[PATH_MAX];
+            snprintf(binary, sizeof binary, "%s/polaris-extract", g_astro);
+            pid_t child = fork();
+            if (child == 0) {
+                int output = open(cache, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+                if (output < 0 || dup2(output, STDOUT_FILENO) < 0) _exit(1);
+                close(output);
+                execl(binary, binary, "--jpeg", abs, "--thumb", "320", (char *)NULL);
+                _exit(1);
+            }
+            int status;
+            if (child < 0 || waitpid(child, &status, 0) != child ||
+                !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+                unlink(cache);
+                respond(fd, 422, "text/plain", "thumbnail unavailable", 21);
+                return;
+            }
         }
-        serve_file_streamed(fd, cache, "image/jpeg");
+        serve_gallery_jpeg(fd, cache, 0);
         return;
     }
 
@@ -5068,7 +5115,7 @@ static void handle(int fd) {
         char rel[600] = "", abs[PATH_MAX];
         if (!param(qs, "path", rel, sizeof rel)) { respond_400(fd, "path required"); return; }
         if (!media_resolve(rel, abs, sizeof abs)) { respond(fd, 403, "text/plain", "forbidden", 9); return; }
-        serve_file_streamed(fd, abs, "image/jpeg");
+        serve_gallery_jpeg(fd, abs, raw_filename_format(rel));
         return;
     }
 

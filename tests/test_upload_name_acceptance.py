@@ -229,6 +229,36 @@ class UploadName(unittest.TestCase):
         import json
         self.assertFalse(json.loads(body)["ok"])
 
+    def test_dng_upload_and_gallery_preview(self):
+        import json
+        from dng_fixture import wrap_preview
+        import io
+        from PIL import Image
+        encoded = io.BytesIO()
+        Image.new("RGB", (720, 480)).save(encoded, "JPEG")
+        preview = encoded.getvalue()
+        dng = wrap_preview(preview)
+        code, body = self.post("it's Orion (2).DNG", body=dng)
+        self.assertEqual(code, 200, body)
+        rel = json.loads(body)["path"]
+        self.assertEqual((self.media / rel).read_bytes(), dng)
+        query = urllib.parse.urlencode({"path": rel})
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/media/full?{query}") as r:
+            self.assertEqual(r.headers.get_content_type(), "image/jpeg")
+            self.assertEqual(r.read(), preview)
+        for suffix in ("pef", "nef", "arw", "cr2"):
+            raw = wrap_preview(preview, raw_format=suffix)
+            code, body = self.post("field." + suffix, body=raw)
+            self.assertEqual(code, 200, body)
+            query = urllib.parse.urlencode({"path": json.loads(body)["path"]})
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/media/full?{query}") as r:
+                self.assertEqual(r.read(), preview)
+            code, _ = self.post("mislabeled.dng", body=raw)
+            self.assertEqual(code, 400)
+        code, _ = self.post("raw-only.dng", body=wrap_preview(preview, raw_only=True))
+        self.assertEqual(code, 400)
+        self.assertFalse(list(self.media.rglob("*raw-only.dng")))
+
     # ---- containment -------------------------------------------------------
 
     def test_files_land_only_under_test_input(self):

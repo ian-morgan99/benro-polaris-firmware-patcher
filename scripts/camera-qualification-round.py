@@ -267,11 +267,11 @@ def field(payload: str, name: str):
     return cp.field(payload, name)
 
 
-def control_options(p, control: str, timeout: float = ACK_TIMEOUT_S):
+def control_options(p, control: str, timeout: float = ACK_TIMEOUT_S, *, observe_shutter=False):
     """Read the wire index V and ordered labels R. Replies can be cached."""
     if control == "shutter":
         try:
-            current, labels = cp.shutter_options(p, timeout, quiet=True)
+            current, labels = cp.shutter_options(p, timeout, quiet=True, allow_readonly=observe_shutter)
         except RuntimeError as exc:
             raise ValueError(str(exc)) from exc
         if current is None:
@@ -527,7 +527,11 @@ def case_wbs_04_4(recorder: Recorder, host: str, user_host: str) -> dict:
     try:
         for control in ("iso", "ev", "wb", "aperture", "shutter"):
             try:
-                current, labels = control_options(p, control)
+                current, labels = control_options(p, control, observe_shutter=True)
+                if control == "shutter" and cp.SHUTTER_OPTIONS_LAST_RD == "1":
+                    outcomes[control] = {"outcome": "read-only", "current": current,
+                                         "choices": labels}
+                    continue
             except (OSError, ValueError) as exc:
                 outcomes[control] = {"outcome": "unknown", "first_error": str(exc)}
                 continue
@@ -600,7 +604,7 @@ def case_wbs_04_4b(recorder: Recorder, host: str, user_host: str) -> dict:
 
     controls = ("iso", "ev", "shutter")
     try:
-        before = {c: control_options(p, c) for c in controls}
+        before = {c: control_options(p, c, observe_shutter=True) for c in controls}
         current, labels = before["iso"]
         target = alternate_index("iso", current, labels)
         if target is None:
@@ -610,7 +614,7 @@ def case_wbs_04_4b(recorder: Recorder, host: str, user_host: str) -> dict:
         write = {}
         try:
             write = evidence["write"] = set_control(p, "iso", target, labels, recorder)
-            after = evidence["after"] = {c: control_options(p, c) for c in controls}
+            after = evidence["after"] = {c: control_options(p, c, observe_shutter=True) for c in controls}
         finally:
             restore = evidence["restore"] = restore_control(
                 p, "iso", current, labels, recorder, write)

@@ -10,6 +10,7 @@ import io
 import json
 import math
 import re
+import subprocess
 from email.parser import BytesHeaderParser
 from pathlib import Path
 
@@ -30,10 +31,14 @@ def unpack(trace):
     return bytes(stream), ends
 
 
-def audit(trace):
+def audit(trace, *, payloads=None):
+    stream, ends = unpack(trace)
+    return audit_http(stream, ends, payloads=payloads)
+
+
+def audit_http(stream, ends=None, *, payloads=None):
     from PIL import Image, JpegImagePlugin
 
-    stream, ends = unpack(trace)
     response, sep, body = stream.partition(b"\r\n\r\n")
     status, _, headers = response.partition(b"\r\n")
     msg = BytesHeaderParser().parsebytes(headers)
@@ -57,24 +62,52 @@ def audit(trace):
             raise ValueError("bad JPEG framing")
         with Image.open(io.BytesIO(data), formats=["JPEG"]) as im:
             im.load()
+            if payloads is not None:
+                payloads.append(data)
             frames.append(dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
                                size=im.size, sampling=JpegImagePlugin.get_sampling(im),
-                               complete_s=next(t for n, t in ends if n >= offset + len(part))))
+                               complete_s=next(t for n, t in ends if n >= offset + len(part))
+                               if ends is not None else None))
         offset += len(part) + 2 + len(token)
     return dict(frames=frames, partial_tail=parts[-1] not in (b"\r\n", b"--\r\n"))
+
+
+def audit_tcp(path, stream_id):
+    """Use Wireshark's TCP reassembly on one already-recorded client connection."""
+    if path.stat().st_size > 32 * 1024 * 1024:
+        raise ValueError("choose a capture of 32 MiB or less")
+    if stream_id < 0:
+        raise ValueError("TCP stream number must be nonnegative")
+    proc = subprocess.run(
+        ["tshark", "-n", "-r", str(path), "-q", "-z", f"follow,tcp,raw,{stream_id}"],
+        capture_output=True, timeout=45, check=True)
+    directions = [bytearray(), bytearray()]
+    for line in proc.stdout.splitlines():
+        if re.fullmatch(rb"\t?(?:[0-9a-fA-F]{2})+", line):
+            directions[int(line.startswith(b"\t"))].extend(bytes.fromhex(line.decode()))
+    responses = [data for data in directions if data.startswith(b"HTTP/")]
+    if len(responses) != 1:
+        raise ValueError("selected stream lacks one complete initial HTTP response header")
+    return audit_http(bytes(responses[0]))
 
 
 def main():
     from PIL.Image import DecompressionBombError as ImageError
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument("--tcp-stream", type=int,
+                        help="audit one plaintext MJPEG response in a saved PCAP/PCAPNG")
+    args = parser.parse_args()
     failed = False
-    for path in parser.parse_args().files:
+    for path in args.files:
         try:
-            with path.open("rb") as f:
-                result = audit(f)
+            if args.tcp_stream is None:
+                with path.open("rb") as f:
+                    result = audit(f)
+            else:
+                result = audit_tcp(path, args.tcp_stream)
             failed |= not result["frames"] or result["partial_tail"]
-        except (ValueError, OSError, ImageError) as e:
+        except (ValueError, OSError, ImageError, subprocess.SubprocessError) as e:
             result = {"error": str(e)}
             failed = True
         print(json.dumps(dict(trace=path.name, **result)))

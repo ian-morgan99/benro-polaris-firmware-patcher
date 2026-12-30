@@ -1,0 +1,35 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v144-green-20261229",
+    "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
+    "patcher_commit": "70786941b5737fca959651cad92fbdcb09417886"
+  },
+  "purpose": "Plate solve JPEG and supported camera RAW previews. Collect receiver-side evidence for the Benro Connect iPad fault.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "Astro Gallery uploads, displays and plate solves TIFF-based DNG, PEF, NEF, ARW and CR2 with a sufficiently large embedded JPEG. Use preview pixel dimensions and retain focal metadata. Preserve originals.",
+      "issues": [
+        "#355"
+      ]
+    },
+    {
+      "component": "tests",
+      "summary": "Test JPEG and RAW coordinate parity, check read-only shutter replies, audit actual captured client TCP streams and replay an interrupted JPEG offline.",
+      "issues": [
+        "#355",
+        "#363",
+        "#412"
+      ]
+    }
+  ],
+  "known_limits": [
+    "No sensor-mosaic decoder. RAW without a qualifying JPEG, CR3, RAF, RW2 and ORF remain unsupported.",
+    "iPad Benro Connect overlay corruption still requires a matching failing display and receiver trace. The firmware camera and streaming implementations use the v144 baseline.",
+    "K-1 II in locked body-timed Bulb still exposes one duration."
+  ],
+  "validation_focus": [
+    "Read back installed firmware and matched kit, then compare JPEG and RAW gallery solves on the head.",
+    "Correlate the iPad-only overlay test with its actual endpoint, session and numbered frame."
+  ]
+}

@@ -2916,10 +2916,12 @@ var GAL_LABELS = { normal: 'Photos', starskyStack: 'Astro', HDR: 'HDR',
   panorama: 'Pano', focusStack: 'Focus', sun: 'Sun', Lapse: 'Timelapse', 'test-input': 'Test input' };
 function galLabel(c) { return GAL_LABELS[c] || c; }
 
-function galleryLoad() {
-  fetch('/api/media/list', { cache: 'no-store' })
+function galleryLoad(selectedPath) {
+  return fetch('/api/media/list', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
-    .then(function (d) { galItems = (d && d.items) || []; galRenderFilter(); galRenderGrid(); galRenderTestImages(); })
+    .then(function (d) { galItems = (d && d.items) || []; galRenderFilter(); galRenderGrid(); galRenderTestImages();
+      if (typeof selectedPath === 'string') $('#gal-test-image').value = selectedPath;
+    })
     .catch(function () {});
 }
 
@@ -2959,7 +2961,7 @@ function galRenderTestImages() {
   var old = select.value;
   select.innerHTML = '';
   var empty = document.createElement('option');
-  empty.value = ''; empty.textContent = 'No JPEG selected'; select.appendChild(empty);
+  empty.value = ''; empty.textContent = 'No image selected'; select.appendChild(empty);
   galItems.forEach(function (it) {
     var opt = document.createElement('option');
     opt.value = it.path;
@@ -3000,22 +3002,21 @@ function galTestPoll() {
 }
 function galTestUpload() {
   var input = $('#gal-test-file'), file = input && input.files && input.files[0];
-  if (!file) { galTestMessage('Choose a JPEG first.', true); return; }
-  if (!/\.(jpe?g)$/i.test(file.name)) { galTestMessage('Only JPEG files are accepted.', true); return; }
+  if (!file) { galTestMessage('Choose an image first.', true); return; }
+  if (!/\.(jpe?g|dng|pef|nef|arw|cr2)$/i.test(file.name)) { galTestMessage('Choose a JPEG, DNG, PEF, NEF, ARW or CR2 file.', true); return; }
   galTestMessage('Uploading ' + file.name + '…');
   fetch('/api/test/upload?name=' + encodeURIComponent(file.name), {
-    method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: file, cache: 'no-store'
+    method: 'POST', headers: { 'Content-Type': /\.jpe?g$/i.test(file.name) ? 'image/jpeg' : 'application/octet-stream' }, body: file, cache: 'no-store'
   }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
     .then(function (d) {
       if (!d.ok) { galTestMessage(d.error || 'Upload failed.', true); return; }
       galTestMessage('Uploaded — select it below.');
-      galleryLoad();
-      setTimeout(function () { $('#gal-test-image').value = d.path; }, 100);
+      galleryLoad(d.path);
     }).catch(function () { galTestMessage('Upload failed.', true); });
 }
 function galTestStart() {
   var path = $('#gal-test-image').value;
-  if (!path) { galTestMessage('Select or upload a JPEG first.', true); return; }
+  if (!path) { galTestMessage('Select or upload an image first.', true); return; }
   var p = {
     path: path, solver: $('#gal-test-solver').value,
     focal: $('#gal-test-focal').value || 'auto', sensor: $('#gal-test-sensor').value || ''
