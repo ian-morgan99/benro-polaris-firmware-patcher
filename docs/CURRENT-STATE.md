@@ -1,5 +1,7 @@
 # Current repository state
 
+**31 December 2026 · [Benro Connect iPad crash review and K-1 II test](evidence/issue-363-ipad-crashes-20261231/SUMMARY.md).** Six reports show the same video-output fault across sessions reporting v141, v144 and v145. An opt-in 4:2:2 preview experiment passed workstation replay on 28 K-1 II frames, including ten from the physical camera on USB. It remains disabled by default and has not been packaged or installed. The iPad and iPhone tests remain open on [#363](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/issues/363#issuecomment-8259811221).
+
 **30 December 2026 · [v145 privately published and verified](evidence/v145-raw-preview/SUMMARY.md).** The packaged reference solver returned identical coordinates for JPEG and DNG. Both Pentax DNG samples opened in the Gallery. The K-1 II and K-3 III camera binaries match v144. The last verified installation is v144. Two iPad Bluetooth disconnects on v144 at 17:05 correlate with the stock removal routine. App termination and native solver performance remain open. [Timed evidence](evidence/v145-raw-preview/IPAD-1705.md).
 
 **29 December 2026 · [v144 installed and verified](evidence/v144-green/SUMMARY.md).** K-1 II acknowledged one Green action. The internal timer stayed locked at 20 s. Packaged service restart recovered USB claim failure after diagnostics. Short preview passed. Direct PC, stills and mobile qualification pending.

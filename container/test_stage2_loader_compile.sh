@@ -13,7 +13,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 cp "$(dirname "$0")/stage2_loader.c" "$work/stage2_ondisk_loader.c"
-cp "$(dirname "$0")/stage2_policy.c" "$(dirname "$0")/stage2_policy.h" "$work/"
+cp "$(dirname "$0")/stage2_policy.c" "$(dirname "$0")/stage2_policy.h" "$(dirname "$0")/stage2_mjpeg.h" "$work/"
 cp "$(dirname "$0")/testdata/stage2_ondisk_table.h" "$work/"
 
 "$compiler" -shared -fPIC -O2 -std=gnu11 -mfloat-abi=soft \

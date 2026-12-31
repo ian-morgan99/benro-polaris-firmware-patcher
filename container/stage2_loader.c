@@ -678,11 +678,17 @@ static int compare_shutter(const char *current, const char *old)
     return strcmp(current, old);
 }
 
+#include "stage2_mjpeg.h"
+
 /* Return PCs of the four verified send_stream calls in CALL_REDIRECTS.
  * Each worker starts with the HTTP response, even on fd reuse. Count
  * completed multipart writes, never infer what the client decoded. */
 struct stream_stats {
     unsigned opened, last, frames, short_writes, slow, payload;
+    int selected, fd;
+    unsigned generation;
+    size_t pending;
+    char part[128];
 };
 static _Thread_local struct stream_stats stream;
 
@@ -715,9 +721,8 @@ static void stream_progress(uintptr_t pc, int fd, size_t size, unsigned start,
 /* Each client owns its buffer. Stock send_stream tests only for <0
  * after each write, so a short payload otherwise eats the next boundary.
  * No waiting for EAGAIN, no retries on a closed peer, no SIGPIPE. */
-static ssize_t stream_write(int fd, const void *data, size_t size)
+static ssize_t stream_send(uintptr_t pc, int fd, const void *data, size_t size)
 {
-    uintptr_t pc = (uintptr_t)__builtin_return_address(0);
     unsigned start = stage2_camera_now_ms();
     size_t done = 0;
     unsigned interrupted = 0;
@@ -745,6 +750,106 @@ static ssize_t stream_write(int fd, const void *data, size_t size)
     }
     stream_progress(pc, fd, size, start, stage2_camera_now_ms(), partial);
     return (ssize_t)done;
+}
+
+static int stream_k1ii_session(void)
+{
+    uintptr_t k1 = atomic_load(&k1ii_preview_camera);
+    return k1 && k1 == atomic_load(&paced_camera) && paced_session();
+}
+
+/* Only the worker for the selected test handset defers the part header.
+ * Stock send_stream checks each return for <0. A failed conversion closes
+ * that connection before any part header is committed. Never mix formats
+ * across a camera change or fall back to sending a rejected JPEG. */
+static ssize_t stream_part(uintptr_t pc, int fd, const void *data, size_t size)
+{
+    if (pc == 0x105858) {
+        ssize_t n = stream_send(pc, fd, data, size);
+        if (n >= 0) {
+            stream.fd = fd;
+            stream.selected = k1_mjpeg_peer(fd);
+        }
+        return n;
+    }
+    if (!stream.selected)
+        return stream_send(pc, fd, data, size);
+    unsigned generation = atomic_load(&native_gate.generation);
+    if (pc == 0x105ae0 && !stream.frames && !stream.pending && !stream.payload) {
+        /* The HTTP response may precede camera initialisation. */
+        stream.generation = generation;
+        stream.selected = stream_k1ii_session();
+    }
+    if (!stream.selected)
+        return stream_send(pc, fd, data, size);
+    if (fd != stream.fd || generation != stream.generation || !stream_k1ii_session())
+        goto invalid;
+    if (pc == 0x105ae0) {
+        if (stream.pending || stream.payload || !size || size >= sizeof(stream.part))
+            goto invalid;
+        memcpy(stream.part, data, size);
+        stream.pending = size;
+        return (ssize_t)size;
+    }
+    if (pc == 0x105b6c && !stream.pending && stream.payload)
+        return stream_send(pc, fd, data, size);
+    if (pc != 0x105b04 || !stream.pending)
+        goto invalid;
+
+    /* Keep the timestamp and exact CRLF framing. Check the original length
+     * before rewriting only its decimal digits. */
+    static const char prefix[] = "Content-Type: image/jpeg\r\nContent-Length: ";
+    char part[sizeof(stream.part)];
+    int before = snprintf(part, sizeof(part), "%s%zu\r\nX-Timestamp: ", prefix, size);
+    size_t saved = stream.pending;
+    stream.pending = 0;
+    if (before < 0 || (size_t)before + 4 >= saved ||
+        memcmp(part, stream.part, before) || memcmp(stream.part + saved - 4, "\r\n\r\n", 4) ||
+        memchr(stream.part + before, '\r', saved - before - 4) ||
+        memchr(stream.part + before, '\n', saved - before - 4))
+        goto invalid;
+
+    /* Bound concurrent codec memory even on repeated connects. */
+    static atomic_flag converting = ATOMIC_FLAG_INIT;
+    if (atomic_flag_test_and_set(&converting)) {
+        errno = EBUSY;
+        return -1;
+    }
+    size_t length;
+    unsigned char *jpeg = k1_mjpeg_422(data, size, &length);
+    atomic_flag_clear(&converting);
+    if (!jpeg) {
+        fprintf(stderr, "[stage2] K-1 II 422 preview rejected before part header\n");
+        goto invalid;
+    }
+    int after = snprintf(part, sizeof(part), "%s%zu\r\nX-Timestamp: ", prefix, length);
+    size_t suffix = saved - before;
+    if (after < 0 || (size_t)after + suffix > sizeof(part) ||
+        generation != atomic_load(&native_gate.generation) || !stream_k1ii_session()) {
+        free(jpeg);
+        goto invalid;
+    }
+    memcpy(part + after, stream.part + before, suffix);
+    int ok = stream_send(0x105ae0, fd, part, after + suffix) >= 0 &&
+             stream_send(pc, fd, jpeg, length) >= 0;
+    int error = errno;
+    free(jpeg);
+    if (!ok) {
+        errno = error;
+        return -1;
+    }
+    if (!stream.frames)
+        fprintf(stderr, "[stage2] K-1 II 422 preview fd=%d 720x480 input=%zu output=%zu\n",
+                fd, size, length);
+    return (ssize_t)size;
+invalid:
+    errno = EPROTO;
+    return -1;
+}
+
+static ssize_t stream_write(int fd, const void *data, size_t size)
+{
+    return stream_part((uintptr_t)__builtin_return_address(0), fd, data, size);
 }
 
 

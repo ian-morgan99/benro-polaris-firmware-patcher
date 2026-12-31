@@ -1,0 +1,29 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v145-raw-preview-20261230",
+    "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
+    "patcher_commit": "d982d6eca728b22e62771c05bd2bd294c7c4f7c9"
+  },
+  "purpose": "Test a receiver-specific K-1 II Live View workaround for Benro Connect video corruption and crashes.",
+  "changes": [
+    {
+      "component": "patcher",
+      "summary": "Optionally convert K-1 II 720 by 480 MJPEG to 4:2:2 for one selected IPv4 peer. Preserve the normal path by default and keep the v145 driver.",
+      "issues": ["#363"]
+    },
+    {
+      "component": "tests",
+      "summary": "Check receiver and camera isolation, chroma layout, stream framing and failed writes. Replay physical K-1 II frames with the ARM codec.",
+      "issues": ["#363"]
+    }
+  ],
+  "known_limits": [
+    "The experiment needs a matching peer in polaris-k1ii-422.txt on the SD root at startup. Other receivers get the original preview.",
+    "The cause of the iOS copy failure is unknown. Hardware performance, iPad and iPhone results remain unverified.",
+    "An unsupported input or conversion failure ends the selected stream. Keep the v145 rollback packet."
+  ],
+  "validation_focus": [
+    "Verify the installed build, preview selection log and actual iPad endpoint. Compare the same target with the option disabled and enabled.",
+    "Exercise Live View starts, overlays, reconnects and resume. Watch for corrupted rows, exits, CPU, memory and control latency."
+  ]
+}

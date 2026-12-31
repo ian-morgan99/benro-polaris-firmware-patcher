@@ -18,6 +18,14 @@ PROC_ROOT=${OPENPOLARIS_PROC_ROOT:-/proc}
 export CAMLIBS=$D/libgphoto2/@CAMLIBS_VERSION@
 export IOLIBS=$D/libgphoto2_port/@IOLIBS_VERSION@
 export LD_LIBRARY_PATH=$D:/app/lib
+# #363. An optional, persistent A/B selection for one MJPEG receiver.
+# Read bounded data before setting LD_PRELOAD. Never source SD card contents.
+STAGE2_K1II_422_PEER=
+peer_file=/app/sd/polaris-k1ii-422.txt
+if [ -f "$peer_file" ] && [ ! -L "$peer_file" ]; then
+    STAGE2_K1II_422_PEER=$(head -c 18 "$peer_file" 2>/dev/null) || STAGE2_K1II_422_PEER=
+fi
+export STAGE2_K1II_422_PEER
 export LD_PRELOAD=$D/libpolaris_stage2.so
 export STAGE2_USB_BINDING_DIR="$RUN_DIR"
 export STAGE2_STORAGE_SHIM=1

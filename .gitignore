@@ -116,6 +116,8 @@ unsloth_compiled_cache/
 # SUMMARY.md files and provenance rows here; do not re-add rotating logs or
 # firmware-derived snapshots to the public repository.
 docs/evidence/**/*.log
+# Apple diagnostic reports include persistent device and incident identifiers.
+docs/evidence/**/*.ips
 docs/evidence/**/*.bin
 docs/evidence/**/*.stock
 docs/evidence/**/*.tmp

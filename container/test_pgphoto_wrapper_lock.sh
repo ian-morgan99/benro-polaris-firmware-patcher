@@ -11,6 +11,7 @@ WRAPPER=$TMP/app/bin/pgphoto
 mkdir -p "$TMP/root" "$TMP/app/bin" "$TMP/app/lib/libgphoto2/2.5.27.1" \
     "$TMP/app/lib/libgphoto2_port/0.12.0"
 sed -e 's|@CAMLIBS_VERSION@|2.5.34|g' -e 's|@IOLIBS_VERSION@|0.12.2|g' \
+    -e "s|^peer_file=/app/sd/|peer_file=$TMP/|" \
     "$ROOT/container/ondisk/pgphoto.wrapper.in" > "$WRAPPER"
 touch "$TMP/app/lib/libgphoto2/2.5.27.1/ptp2.so" "$TMP/app/lib/libgphoto2_port/0.12.0/usb1.so"
 mkdir -p "$TMP/stage2/libgphoto2/2.5.34" "$TMP/stage2/libgphoto2_port/0.12.2"
@@ -23,6 +24,7 @@ fi
 echo launched
 echo "preview_backoff=$STAGE2_PENTAX_PREVIEW_BACKOFF"
 echo "preview_interval=$STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS"
+echo "preview_peer=$STAGE2_K1II_422_PEER"
 echo "capture_trace=$STAGE2_CAPTURE_TRACE"
 echo "keep_lv=${STAGE2_PENTAX_KEEP_LV-<unset>}"
 echo "injected_other=${OTHER_KEY-<unset>}"
@@ -68,11 +70,15 @@ printf '%s\n' "$OUT" | grep -q '^capture_trace=0$'
 # it stays unset so the Stage-2 loader applies its model-specific default
 # (8 s for the slow K-1 II live view, 2 s otherwise).
 printf '%s\n' "$OUT" | grep -q '^preview_interval=$'
+printf '%s\n' "$OUT" | grep -q '^preview_peer=$'
 test ! -e "$TMP/run/openpolaris-pgphoto.launch.lock"
 
 # An explicitly-set interval must be pinned through to the launched process.
 rm -f "$TMP/run/openpolaris-pgphoto.pid" "$TMP/run/openpolaris-pgphoto.backoff"
+printf '192.168.0.42\n' > "$TMP/polaris-k1ii-422.txt"
 OUT=$(cd "$TMP/app/bin" && STAGE2_PENTAX_PREVIEW_MIN_INTERVAL_SECS=5 run_wrapper 2>&1)
+printf '%s\n' "$OUT" | grep -Fxq 'preview_peer=192.168.0.42'
+rm -f "$TMP/polaris-k1ii-422.txt"
 printf '%s\n' "$OUT" | grep -qx 'stock_paths=present'
 printf '%s\n' "$OUT" | grep -q '^preview_interval=5$'
 
