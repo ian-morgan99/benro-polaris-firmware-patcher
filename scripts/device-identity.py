@@ -80,6 +80,14 @@ def var_names(text: str) -> list[str]:
     return sorted(out)
 
 
+def launcher_variables(host: str) -> list[str] | None:
+    # The v146 selector is STAGE2_K1II_422_PEER. An uppercase-only
+    # expression silently truncated it and every other K1II key to STAGE2_K.
+    code, out = ssh(host, f"grep -oE 'export STAGE2_[A-Za-z0-9_]+' {LAUNCHER} "
+                          "2>/dev/null", timeout=30)
+    return var_names(out) if code == 0 and out else None
+
+
 def lookup(reg: dict, component: str, md5: str | None):
     """Return (label, status, entry) for a hash, or (None, None, None) if unregistered."""
     if not md5:
@@ -160,9 +168,11 @@ def main() -> int:
 
         # Launcher drift: a diagnostic env var left in the launcher changes behaviour of
         # an otherwise-registered binary, so it is part of identity.
-        code, out = ssh(args.ssh, f"grep -oE 'export STAGE2_[A-Z_]+' {LAUNCHER} "
-                                  "2>/dev/null", timeout=30)
-        found = var_names(out)
+        found = launcher_variables(args.ssh)
+        if not found:
+            print("FATAL: cannot verify launcher variables -- identity UNKNOWN",
+                  file=sys.stderr)
+            return 4
         declared = var_names("\n".join(reg.get("launcher_env_declared", [])))
         undeclared = [v for v in found if v not in declared]
         results.append({"component": "launcher-env", "found": found,

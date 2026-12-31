@@ -6,8 +6,9 @@ with v145. The fault predates v144 and recurred after the v145 install.
 These six reports cannot establish a change in crash frequency.
 
 **Workaround status · logic-tested.** The experimental K-1 II stream option
-passed workstation replay. It is off by default. No firmware package or
-installation resulted from this test. The effect on Benro Connect is unknown.
+passed workstation replay. It is off by default. The subsequent
+[v146 package and verification](../v146-ipad-preview/SUMMARY.md) are recorded
+separately. The effect on Benro Connect is unknown.
 
 ## [Redacted findings published on #363](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/issues/363#issuecomment-8259811221)
 

@@ -121,6 +121,14 @@
           "note": "Identical in v142 and v143 builds, checked against both install manifests.",
           "source_commit": "a16dc4013087fddd843db58c9a1a57802a562cec",
           "status": "PACKAGE_VERIFIED"
+        },
+        {
+          "build": "astro-v146-ipad-preview-20261231",
+          "label": "candidate-astro-v146",
+          "md5": "61cbdcba31b6eed36a9c45acf5f2768f",
+          "note": "K-1 II per-receiver 4:2:2 preview trial, verified against the v146 install manifest.",
+          "source_commit": "6b2c76031775f845829586e7e75d6d37b0222d6b",
+          "status": "PACKAGE_VERIFIED"
         }
       ]
     },
@@ -337,7 +345,8 @@
     "export STAGE2_STORAGE_SHIM",
     "export STAGE2_TETHER_CAPTURE",
     "export STAGE2_USB_BINDING_DIR",
-    "export STAGE2_SET_TRACE"
+    "export STAGE2_SET_TRACE",
+    "export STAGE2_K1II_422_PEER"
   ],
   "deploy_ledger": "docs/component-deploys.jsonl",
   "releases": {
@@ -669,6 +678,28 @@
       "patcher_commit": "d982d6eca728b22e62771c05bd2bd294c7c4f7c9",
       "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
       "provenance_basis": "All eight component bytes verified against the v145 install manifest and registered v144 hashes."
+    },
+    "6.0.0.54.146": {
+      "expected": {
+        "libpolaris_stage2.so": "61cbdcba31b6eed36a9c45acf5f2768f",
+        "pgphoto.stage2ondisk": "e9cfdbe3293bf7a468c8c2b71e6aa61f",
+        "libgphoto2/2.5.34/ptp2.so": "8aa26fea48889e4337c95a350df5b9fe",
+        "libgphoto2/2.5.34/pentax.so": "23e790611978e152a1c7788d4cfa34b0",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "fcc549c01184f3eeaa9e603cf537b86f"
+      },
+      "release_record": "out/astro-v146-ipad-preview-20261231/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v146-ipad-preview-20261231",
+      "fwver_content": "FwVer:6.0.0.54.146;date:2026.12.31;",
+      "zip_sha256": "07132b1d2542310a6116c419d19c954df26870d663f9885b963d74e46acc8eab",
+      "zip_size": 68455060,
+      "patcher_commit": "6b2c76031775f845829586e7e75d6d37b0222d6b",
+      "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
+      "provenance_basis": "All eight component bytes verified against the v146 install manifest. Only the Stage-2 loader changed among the eight components."
     }
   }
 }

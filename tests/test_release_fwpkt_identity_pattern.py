@@ -24,8 +24,11 @@ nothing but this test stops one from drifting back.
 
 from pathlib import Path
 import subprocess
+import runpy
+import shlex
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -116,6 +119,24 @@ class IdentityPattern(unittest.TestCase):
     def test_naive_widening_would_have_been_wrong(self):
         """Documents the trap: *6.0.0.54* matches 6.0.0.541."""
         self.assertEqual(run_pattern("*6.0.0.54*", "FwVer:6.0.0.541"), "ACCEPT")
+
+
+class LauncherIdentity(unittest.TestCase):
+    def test_numeric_names_stay_distinct_and_read_failure_is_unknown(self):
+        read = runpy.run_path(str(ROOT / "scripts/device-identity.py"))["launcher_variables"]
+
+        def local_grep(host, cmd, timeout):
+            args = shlex.split(cmd)
+            self.assertEqual(args[-2:], ["/app/bin/pgphoto", "2>/dev/null"])
+            lines = "export STAGE2_K1II_422_PEER\nexport STAGE2_K1II_420_OTHER=1\n"
+            proc = subprocess.run(args[:-2], input=lines, text=True,
+                                  capture_output=True, timeout=timeout)
+            return proc.returncode, proc.stdout
+
+        with patch.dict(read.__globals__, ssh=local_grep):
+            self.assertEqual(read("fixture"), ["STAGE2_K1II_420_OTHER", "STAGE2_K1II_422_PEER"])
+        with patch.dict(read.__globals__, ssh=lambda *a, **kw: (255, "")):
+            self.assertIsNone(read("fixture"))
 
 
 if __name__ == "__main__":
