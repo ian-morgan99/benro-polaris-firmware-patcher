@@ -511,16 +511,36 @@ static int solve_job_alive(void) {
     return 0;
 }
 
-static int start_solve(int apply, int mode) {
+/* Both Web UI jobs pass the same validated options to polaris-align.
+ * Only constants and re-formatted finite numbers reach a command string. */
+struct solve_options {
+    char env[512], focal[48], hint[160];
+    int native;
+};
+static unsigned long solve_sequence;
+static int job_apply;
+/* polaris-guide.sh --from-solve reads JOB_RESULT directly. Never publish
+ * experimental coordinates there. The preview file also marks the job type. */
+#define JOB_PREVIEW "/tmp/polaris-job.preview-only"
+
+static int start_solve(int apply, int mode, const struct solve_options *opt) {
     pid_t pid;
     char status[32];
     read_file(JOB_STATUS, status, sizeof status);
     if (!strcmp(status, "running") && solve_job_alive()) return 0;
 
+    if (unlink(JOB_RESULT) && errno != ENOENT) return -1;
+    if (opt && opt->native) {
+        int marker = open(JOB_PREVIEW, O_CREAT|O_TRUNC|O_WRONLY, 0600);
+        if (marker < 0) return -1;
+        close(marker);
+    } else if (unlink(JOB_PREVIEW) && errno != ENOENT) return -1;
+    solve_sequence++;
+    job_apply = apply;
     set_status("running");
     unlink(JOB_ALPACA_ID);
     unlink(JOB_PID);
-    unlink(JOB_RESULT);
+    unlink(JOB_LOG);
     { FILE *f = fopen(JOB_START, "w"); if (f) { fprintf(f, "%ld\n", (long)time(NULL)); fclose(f); } }
 
     pid = fork();
@@ -528,7 +548,9 @@ static int start_solve(int apply, int mode) {
     if (pid > 0) { int st; waitpid(pid, &st, 0); return 1; } /* reap the middle child */
 
     /* ---- middle child: fork again so the job is orphaned to init ---- */
-    if (fork() > 0) _exit(0);
+    pid = fork();
+    if (pid < 0) { set_status("failed"); _exit(1); }
+    if (pid > 0) _exit(0);
 
     /* ---- grandchild: the actual job ---- */
     setsid();
@@ -554,14 +576,13 @@ static int start_solve(int apply, int mode) {
          * single shot with opcode 264 and waits for the frame. It never uses
          * the 272 lapse sequence, which wedges the camera in astro mode. */
         const char *mflag = (mode == 1) ? "--latest" : (mode == 2 ? "--wait" : "");
-        /* --focal auto: let polaris-align.sh resolve it (manual override file,
-         * then EXIF, then the cached focal, then a range search). Forcing
-         * g_focal here would reintroduce the bug that cost a whole night --
-         * a stale command-line focal overriding what the frame itself says. */
         snprintf(cmd, sizeof cmd,
-                 "LAT=%.6f LON=%.6f WAIT_FOR_FRAME=300 sh %s/solve-now.sh --focal auto %s %s > %s 2>>%s",
-                 g_lat, g_lon, g_astro, mflag,
-                 apply ? "--apply" : "", JOB_RESULT, JOB_LOG);
+                 "LAT=%.6f LON=%.6f WAIT_FOR_FRAME=300 %s "
+                 "sh %s/solve-now.sh --focal %s %s %s %s%s > %s 2>>%s",
+                 g_lat, g_lon, opt ? opt->env : "", g_astro,
+                 opt ? opt->focal : "auto", mflag, apply ? "--apply" : "",
+                 opt && opt->hint[0] ? "--hint" : "", opt ? opt->hint : "",
+                 opt && opt->native ? JOB_PREVIEW : JOB_RESULT, JOB_LOG);
         int rc = system(cmd);
         set_status(rc == 0 ? "done" : "failed");
         unlink(JOB_PID);
@@ -779,6 +800,45 @@ static int param_body(const char *b, const char *name, char *out, size_t cap) {
     return param_ci(b, name, out, cap, 1);
 }
 
+static int solve_number(const char *str, double lo, double hi, double *out) {
+    return parse_double_strict(str, out) && isfinite(*out) && *out >= lo && *out <= hi;
+}
+
+static int solve_options_read(const char *qs, const char *body, struct solve_options *opt) {
+    char solver[24], focal[64], sensor[64], ra[64], dec[64], radius[64];
+    char sensor_env[80] = "";
+    double f, w, x, y, r = 60;
+#define SOLVE_FIELD(v) do { if (!param(qs, #v, v, sizeof v)) param(body, #v, v, sizeof v); } while (0)
+    SOLVE_FIELD(solver); SOLVE_FIELD(focal); SOLVE_FIELD(sensor);
+    SOLVE_FIELD(ra); SOLVE_FIELD(dec); SOLVE_FIELD(radius);
+#undef SOLVE_FIELD
+    opt->native = !strcmp(solver, "native");
+    if (*solver && !opt->native && strcmp(solver, "reference")) return 0;
+    strcpy(opt->focal, "auto");
+    if (*focal && strcmp(focal, "auto")) {
+        if (!solve_number(focal, 1, 100000, &f)) return 0;
+        snprintf(opt->focal, sizeof opt->focal, "%.9g", f);
+    }
+    if (*sensor && strcmp(sensor, "auto")) {
+        if (!solve_number(sensor, 1, 100, &w)) return 0;
+        snprintf(sensor_env, sizeof sensor_env, "SENSOR_MM=%.9g", w);
+    }
+    opt->hint[0] = 0;
+    if (*ra || *dec) {
+        if (!solve_number(ra, 0, 360, &x) || x >= 360 ||
+            !solve_number(dec, -90, 90, &y) ||
+            (*radius && (!solve_number(radius, 0, 180, &r) || r <= 0))) return 0;
+        snprintf(opt->hint, sizeof opt->hint, " %.12g %.12g %.12g", x, y, r);
+    }
+    snprintf(opt->env, sizeof opt->env,
+             "MOUNT_HINT=0 SOLVER_BIN=%s %s SOLVE_TIMEOUT=45 RANGE_TIMEOUT=90 "
+             "INDEPENDENT_SEARCH_TIMEOUT=45 INDEPENDENT_SOLVER_TIMEOUT=10 "
+             "INDEPENDENT_BLIND_FALLBACK=0 %s",
+             opt->native ? "polaris-solve-independent-search" : "polaris-solve",
+             sensor_env, opt->native ? "SOLVE_PREVIEW_ONLY=1 EXIF_WRITEBACK=0 EMBED_SOLVE_EXIF=0" : "");
+    return 1;
+}
+
 /* ---------------------------------------------------------------- test jobs */
 static int media_resolve(const char *rel, char *abs, size_t abscap);
 
@@ -803,34 +863,11 @@ static int test_running(pid_t *pid_out) {
     return 0;
 }
 
-static int start_test_solve(const char *rel, const char *solver, const char *focal,
-                            const char *sensor, const char *ra_s, const char *dec_s,
-                            const char *radius_s) {
-    char abs[PATH_MAX], focal_arg[48] = "auto", sensor_env[80] = "";
-    char hint[192] = "", cmd[2048], formatted[64];
-    double focal_d, sensor_d, ra, dec, radius = 60;
+static int start_test_solve(const char *rel, const struct solve_options *opt) {
+    char abs[PATH_MAX], cmd[2048];
     pid_t pid;
-    int have_ra = ra_s && ra_s[0], have_dec = dec_s && dec_s[0];
     if (test_running(NULL)) return 0;
     if (!media_resolve(rel, abs, sizeof abs)) return -2;
-    if (!solver || (strcmp(solver, "reference") && strcmp(solver, "native"))) return -2;
-    if (focal && focal[0] && strcmp(focal, "auto")) {
-        if (!parse_double_strict(focal, &focal_d) || focal_d < 1 || focal_d > 100000) return -2;
-        snprintf(focal_arg, sizeof focal_arg, "%.9g", focal_d);
-    }
-    if (sensor && sensor[0] && strcmp(sensor, "auto")) {
-        if (!parse_double_strict(sensor, &sensor_d) || sensor_d < 1 || sensor_d > 100) return -2;
-        snprintf(sensor_env, sizeof sensor_env, "SENSOR_MM=%.9g ", sensor_d);
-    }
-    if (have_ra != have_dec) return -2;
-    if (have_ra) {
-        if (!parse_double_strict(ra_s, &ra) || !parse_double_strict(dec_s, &dec) ||
-            ra < 0 || ra >= 360 || dec < -90 || dec > 90) return -2;
-        if (radius_s && radius_s[0] &&
-            (!parse_double_strict(radius_s, &radius) || radius <= 0 || radius > 180)) return -2;
-        snprintf(hint, sizeof hint, " %.9g %.9g %.9g", ra, dec, radius);
-    }
-    snprintf(formatted, sizeof formatted, "%s", solver[0] == 'n' ? "polaris-solve-independent-search" : "polaris-solve");
     { FILE *f = fopen(TEST_FRAME, "w"); if (!f) return -1; fprintf(f, "%s", rel); fclose(f); }
     unlink(TEST_RESULT); unlink(TEST_LOG);
     { FILE *f = fopen(TEST_START, "w"); if (f) { fprintf(f, "%ld\n", (long)time(NULL)); fclose(f); } }
@@ -847,11 +884,9 @@ static int start_test_solve(const char *rel, const char *solver, const char *foc
       if (logfd >= 0) { dup2(logfd, 1); dup2(logfd, 2); if (logfd > 2) close(logfd); }
       if (setenv("POLARIS_TEST_IMAGE", abs, 1) != 0) { test_set_status("failed"); _exit(1); }
       snprintf(cmd, sizeof cmd,
-          "LAT=%.6f LON=%.6f MOUNT_HINT=0 EXIF_WRITEBACK=0 EMBED_SOLVE_EXIF=0 "
-          "SOLVER_BIN=%s %sSOLVE_TIMEOUT=45 RANGE_TIMEOUT=90 "
-          "INDEPENDENT_SEARCH_TIMEOUT=45 INDEPENDENT_SOLVER_TIMEOUT=10 "
-          "INDEPENDENT_BLIND_FALLBACK=0 sh %s/polaris-align.sh \"$POLARIS_TEST_IMAGE\" %s%s > %s 2>> %s",
-          g_lat, g_lon, formatted, sensor_env, g_astro, focal_arg, hint,
+          "LAT=%.6f LON=%.6f %s EXIF_WRITEBACK=0 EMBED_SOLVE_EXIF=0 "
+          "sh %s/polaris-align.sh \"$POLARIS_TEST_IMAGE\" %s%s > %s 2>> %s",
+          g_lat, g_lon, opt->env, g_astro, opt->focal, opt->hint,
           TEST_RESULT, TEST_LOG);
       { int rc = system(cmd); test_set_status(rc == 0 ? "done" : "failed"); }
       unlink(TEST_PID); _exit(0);
@@ -1004,6 +1039,7 @@ static void alpaca_error(int fd, const char *qs, int num, const char *msg) {
 static int last_solution(double *ra_deg, double *dec_deg) {
     char buf[4096];
     const char *p;
+    if (access(JOB_PREVIEW, F_OK) == 0 || solve_job_alive()) return 0;
     read_file(JOB_RESULT, buf, sizeof buf);
     if (!strstr(buf, "\"solved\":true")) return 0;
     p = strstr(buf, "\"ra_deg\":");  if (!p) return 0; *ra_deg  = atof(p + 9);
@@ -2833,7 +2869,7 @@ static int handle_alpaca(int fd, const char *method, const char *path, const cha
             if (parameters[0] && strcmp(parameters, "latest")) {
                 alpaca_error(fd, qs, 1025, "only latest image supported"); return 1;
             }
-            if (start_solve(0, 1) != 1) {
+            if (start_solve(0, 1, NULL) != 1) {
                 alpaca_error(fd, qs, 1025, "solve busy or unavailable"); return 1;
             }
             {
@@ -4146,6 +4182,8 @@ static const char PAGE[] =
 "<h1><img src='/icon.svg' alt=''>Benro Polaris &mdash; Plate Solver</h1>"
 "<div class=wrap>"
 "<div class=card><h2>Solve</h2>"
+"<div data-solver-options></div>"
+"<button id=b6 class=alt onclick=go(0,'capture')>Capture &amp; Solve</button>"
 "<button id=b0 onclick=go(1,'capture')>Capture, Solve &amp; Apply</button>"
 "<button id=b1 class=alt onclick=go(0,'latest')>Solve Latest Frame</button>"
 "<button id=b2 class=alt onclick=go(0,'wait')>Wait for Next Shot</button>"
@@ -4224,22 +4262,23 @@ static const char PAGE[] =
 "rate adjustments: the mount exposes no axis-rate primitive.</div></div>"
 "<div class=card><h2>Log</h2><pre id=log>&hellip;</pre></div>"
 "</div>"
+"<script src='/solver-options.js'></script>"
 "<script>\n"
 "function f(n,d){return (n===undefined||n===null||isNaN(n))?'--':Number(n).toFixed(d)}\n"
-"function hms(deg){if(deg==null||isNaN(deg))return '--';var h=deg/15,H=Math.floor(h),"
-"m=(h-H)*60,M=Math.floor(m),S=(m-M)*60;return H+'h '+M+'m '+S.toFixed(1)+'s'}\n"
+"function hms(deg){if(deg==null||isNaN(deg))return '--';var t=Math.round(deg*2400)%864000,H=Math.floor(t/36000),"
+"M=Math.floor(t/600)%60,S=t%600/10;return H+'h '+M+'m '+S.toFixed(1)+'s'}\n"
 "function dms(deg){if(deg==null||isNaN(deg))return '--';var s=deg<0?'-':'+';deg=Math.abs(deg);"
-"var D=Math.floor(deg),m=(deg-D)*60,M=Math.floor(m),S=(m-M)*60;"
+"var t=Math.round(deg*36000),D=Math.floor(t/36000),M=Math.floor(t/600)%60,S=t%600/10;"
 "return s+D+'\\u00b0 '+M+'\\u2032 '+S.toFixed(1)+'\\u2033'}\n"
 "function row(k,v){return '<div class=row><span>'+k+'</span><span>'+v+'</span></div>'}\n"
-"var BTNS=['b0','b1','b2','b3','b5'];\n"
-"function go(a,m){BTNS.forEach(i=>document.getElementById(i).disabled=true);\n"
-"  fetch('/api/solve?mode='+m+(a?'&apply=1':''),{method:'POST'})\n"
-"   .then(r=>r.json()).then(d=>{\n"
-"     if(d.started===false)document.getElementById('msg').textContent=\n"
-"       (d.reason||'did not start')+' ('+(d.elapsed_sec||0)+'s so far) \u2014 press Cancel to stop it';\n"
-"     else document.getElementById('msg').textContent='';\n"
-"     tick()})}\n"
+"var BTNS=['b0','b1','b2','b3','b5','b6'],pending=false,nativeMode=false,current={},pollId=0,paintedId=0;\n"
+"function buttons(){var busy=pending||current.status==='running';\n"
+"  BTNS.forEach(i=>document.getElementById(i).disabled=busy||(nativeMode&&(i==='b0'||i==='b3')));\n"
+"  document.getElementById('b5').disabled=busy||current.solver==='native'||!current.solution||!current.solution.solved;}\n"
+"PolarisSolver.init(function(n){nativeMode=n;buttons()});\n"
+"function go(a,m){pending=true;buttons();var msg=document.getElementById('msg');msg.textContent='Starting solve…';\n"
+"  PolarisSolver.start(m,a).then(function(){msg.textContent=''}).catch(function(e){msg.textContent=e.message})\n"
+"  .then(function(){pending=false;paintedId=pollId;buttons();tick()})}\n"
 "function applylast(){var m=document.getElementById('msg');m.textContent='applying\u2026';\n"
 "  fetch('/api/apply',{method:'POST'}).then(r=>r.json()).then(function(d){\n"
 "    m.textContent=d.ok?('applied the last solution ('+(d.age_sec||0)+'s old)'):(d.error||'failed');\n"
@@ -4247,21 +4286,17 @@ static const char PAGE[] =
 "function cancel(){fetch('/api/cancel',{method:'POST'}).then(r=>r.json()).then(d=>{\n"
 "  document.getElementById('msg').textContent=d.cancelled?'cancelled':(d.reason||'nothing to cancel');\n"
 "  tick()})}\n"
-"function tick(){fetch('/api/state').then(r=>r.json()).then(s=>{\n"
-"  var st=document.getElementById('st');\n"
-"  st.textContent=s.status+((s.status==='running'&&s.elapsed_sec)?' '+s.elapsed_sec+'s':'');\n"
-"  st.className='s '+s.status;\n"
-"  if(s.status==='running'&&s.elapsed_sec>20)document.getElementById('msg').textContent=\n"
-"    'searching a range of focal lengths \u2014 this takes up to ~4 min; set a focal length below to make it fast';\n"
-"  var busy=s.status==='running';rate(busy);\n"
-"  BTNS.forEach(i=>document.getElementById(i).disabled=busy);\n"
+"function tick(){var id=++pollId;fetch('/api/state',{cache:'no-store'}).then(r=>r.json()).then(s=>{\n"
+"  if(id<=paintedId||pending)return;paintedId=id;current=s;var st=document.getElementById('st');\n"
+"  st.textContent=PolarisSolver.status(s);st.className='s '+s.status;\n"
+"  var busy=s.status==='running';rate(busy);buttons();\n"
 "  document.getElementById('b4').disabled=!busy;\n"
 "  var o=s.solution;\n"
 "  document.getElementById('sol').innerHTML = (o&&o.solved)\n"
-"    ? row('RA',hms(o.ra_deg))+row('Dec',dms(o.dec_deg))+row('roll',f(o.roll_deg,2)+'\\u00b0')\n"
+"    ? row('RA',hms(o.ra_deg))+row('Dec',dms(o.dec_deg))+(s.solver==='native'?row('catalogue',PolarisSolver.catalogueDetails(o)):row('roll',f(o.roll_deg,2)+'\\u00b0')\n"
 "      +row('pixel scale',f(o.pixscale_arcsec,3)+'\\u2033/px')\n"
 "      +row('field',f(o.field_w_deg,2)+'\\u00b0 \\u00d7 '+f(o.field_h_deg,2)+'\\u00b0')\n"
-"      +row('matches',o.nmatch+' of '+o.nfield)+row('solve time',f(o.solve_seconds,2)+' s')\n"
+"      +row('matches',o.nmatch+' of '+o.nfield)+row('solve time',f(o.solve_seconds,2)+' s'))\n"
 "    : '<div class=row><span>no solution yet</span><span></span></div>';\n"
 "  document.getElementById('mnt').innerHTML=row('aligned',s.aligned?'yes':'no')\n"
 "    +row('tracking',s.tracking?'yes':'no')+(s.mount_read?'':'');\n"
@@ -4269,7 +4304,7 @@ static const char PAGE[] =
 "    row('alt',f(s.alt,3)+'\\u00b0')+row('az',f(s.az,3)+'\\u00b0')\n"
 "    +row('aligned',s.aligned?'yes':'no')+row('tracking',s.tracking?'yes':'no')}\n"
 "  document.getElementById('log').textContent=s.log||'(empty)';\n"
-"})}\n"
+"}).catch(function(){if(id>paintedId&&!pending)document.getElementById('st').textContent='Connection interrupted. Retrying…'})}\n"
 "function fshow(d){var t;\n"
 "  if(d.override) t='<b>'+d.override+' mm</b> &mdash; manual override';\n"
 "  else if(d.exif_cache) t='auto &mdash; last frame reported <b>'+d.exif_cache+' mm</b>';\n"
@@ -5128,18 +5163,16 @@ static void handle(int fd) {
         handle_test_cancel(fd); return;
     }
     if (!strcmp(path, "/api/test/solve")) {
-        char rel[600] = "", solver[24] = "reference", focal[64] = "auto", sensor[64] = "";
-        char ra[64] = "", dec[64] = "", radius[64] = "";
+        char rel[600];
+        struct solve_options opt;
         int rc;
         if (strcmp(method, "POST") && strcmp(method, "PUT")) {
             respond(fd, 405, "text/plain", "POST only\n", 10); return;
         }
-#define TEST_PARAM(dst, key) do { if (!param(qs, key, dst, sizeof dst) && body) param(body, key, dst, sizeof dst); } while (0)
-        TEST_PARAM(rel, "path"); TEST_PARAM(solver, "solver"); TEST_PARAM(focal, "focal");
-        TEST_PARAM(sensor, "sensor"); TEST_PARAM(ra, "ra"); TEST_PARAM(dec, "dec"); TEST_PARAM(radius, "radius");
-#undef TEST_PARAM
+        if (!param(qs, "path", rel, sizeof rel)) param(body, "path", rel, sizeof rel);
         if (!rel[0]) { respond_400(fd, "path required"); return; }
-        rc = start_test_solve(rel, solver, focal, sensor, ra, dec, radius);
+        if (!solve_options_read(qs, body, &opt)) { respond_400(fd, "invalid solver options"); return; }
+        rc = start_test_solve(rel, &opt);
         if (rc == 0) { respond(fd, 409, "text/plain", "test solve already running\n", 27); return; }
         if (rc == -2) { respond_400(fd, "invalid test path, solver, or numeric input"); return; }
         if (rc < 0) { respond(fd, 500, "text/plain", "cannot start test solve\n", 24); return; }
@@ -6085,15 +6118,18 @@ static void handle(int fd) {
         double alt = 0, az = 0;
         int aligned = 0, tracking = 0, want_mount = 0, mount_blocked = 0;
         long elapsed = 0;
+        solve_job_alive();
         read_file(JOB_STATUS, status, sizeof status);
         if (!status[0]) snprintf(status, sizeof status, "idle");
         { char *e = status + strlen(status);
           while (e > status && (e[-1]=='\n'||e[-1]==' ')) *--e = 0; }
         read_tail(JOB_LOG, log, sizeof log);
         json_escape(log, logesc, sizeof logesc);
-        read_file(JOB_RESULT, result, sizeof result);
+        int preview = access(JOB_PREVIEW, F_OK) == 0;
+        read_file(preview ? JOB_PREVIEW : JOB_RESULT, result, sizeof result);
         { char *e = strchr(result, '\n'); if (e) *e = 0; }
-        if (!strstr(result, "\"solved\"")) snprintf(result, sizeof result, "null");
+        if (!strcmp(status, "running") || !strstr(result, "\"solved\""))
+            snprintf(result, sizeof result, "null");
 
         /* DO NOT poll the mount on a timer.
          *
@@ -6136,10 +6172,12 @@ static void handle(int fd) {
         { char sb[32]; long st0; read_file(JOB_START, sb, sizeof sb); st0 = atol(sb);
           elapsed = (st0 > 0 && !strcmp(status, "running")) ? (long)time(NULL) - st0 : 0; }
         snprintf(out, sizeof out,
-            "{\"status\":\"%s\",\"elapsed_sec\":%ld,\"mount_read\":%s,\"mount_blocked\":%s,"
+            "{\"job\":%lu,\"solver\":\"%s\",\"apply_requested\":%s,"
+            "\"status\":\"%s\",\"elapsed_sec\":%ld,\"mount_read\":%s,\"mount_blocked\":%s,"
             "\"alt\":%.4f,\"az\":%.4f,"
             "\"aligned\":%s,\"tracking\":%s,\"solution\":%s,\"log\":\"%s\"}",
-            status, elapsed, want_mount?"true":"false", mount_blocked?"true":"false", alt, az,
+            solve_sequence, preview ? "native" : "reference",
+            job_apply ? "true" : "false", status, elapsed, want_mount?"true":"false", mount_blocked?"true":"false", alt, az,
             aligned?"true":"false", tracking?"true":"false", result, logesc);
         respond_json(fd, out);
         return;
@@ -6634,14 +6672,21 @@ static void handle(int fd) {
 
     if (!strcmp(path, "/api/solve")) {
         char a[16], m[16];
-        int apply = param(qs, "apply", a, sizeof a) && a[0] == '1';
+        int apply = (param(qs, "apply", a, sizeof a) || param(body, "apply", a, sizeof a))
+                    && !strcmp(a, "1");
         int mode = 0;
-        if (param(qs, "mode", m, sizeof m)) {
+        if (param(qs, "mode", m, sizeof m) || param(body, "mode", m, sizeof m)) {
             if (!strcmp(m, "latest")) mode = 1;
             else if (!strcmp(m, "wait")) mode = 2;
             else if (!strcmp(m, "capture")) mode = 3;   /* fire the shutter ourselves */
+            else { respond_400(fd, "invalid solve mode"); return; }
         }
-        if (start_solve(apply, mode) == 0) {
+        struct solve_options opt;
+        if (!solve_options_read(qs, body, &opt)) { respond_400(fd, "invalid solver options"); return; }
+        if (opt.native && apply) { respond_400(fd, "experimental solver is solve-only"); return; }
+        int started = start_solve(apply, mode, &opt);
+        if (started < 0) { respond_json(fd, "{\"started\":false,\"reason\":\"could not launch solver\"}"); return; }
+        if (started == 0) {
             /* Do not lie by omission. This used to answer started:true whether
              * or not anything started, so a solve requested while a long one
              * was still running looked like a solve that failed. A range
@@ -6656,7 +6701,9 @@ static void handle(int fd) {
             respond_json(fd, busy);
             return;
         }
-        respond_json(fd, "{\"started\":true}");
+        char reply[128];
+        snprintf(reply, sizeof reply, "{\"started\":true,\"job\":%lu}", solve_sequence);
+        respond_json(fd, reply);
         return;
     }
 

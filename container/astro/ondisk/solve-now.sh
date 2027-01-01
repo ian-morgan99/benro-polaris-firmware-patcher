@@ -19,10 +19,12 @@ ASTRO=${ASTRO:-/app/astro}
 SESSION_FILE=${SESSION_FILE:-/app/sd/polaris-astro/session-id}
 # "auto" (the default) means: let polaris-align.sh work the focal out from the
 # frame's EXIF, the cached focal, or the range search. A number forces it.
+RA_HINT=""; DEC_HINT=""; RADIUS_HINT=""
 FOCAL=auto; APPLY=0; FRAME=""; WAIT=${CAPTURE_WAIT:-25}
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --hint) RA_HINT="$2"; DEC_HINT="$3"; RADIUS_HINT="$4"; shift 4;;
     --apply) APPLY=1; shift;;
     --latest) FRAME="LATEST"; shift;;
     --wait) FRAME="WAIT"; shift;;
@@ -112,17 +114,19 @@ elif [ -z "$FRAME" ]; then
     echo "[solve-now] frame: $FRAME" >&2
 fi
 
-echo "[solve-now] solving (hint comes from the mount)..." >&2
+echo "[solve-now] solving with ${SOLVER_BIN:-polaris-solve}..." >&2
 [ "$FOCAL" = "auto" ] && FOCAL=""
 date -r "$FRAME" +%s > /tmp/polaris-job.frame-epoch 2>/dev/null || \
     date +%s > /tmp/polaris-job.frame-epoch
 printf '%s\n' "$FRAME" > /tmp/polaris-job.frame 2>/dev/null
-SOL=$(FOCAL_MM="$FOCAL" sh "$ASTRO/polaris-align.sh" "$FRAME" "$FOCAL") || {
+SOL=$(FOCAL_MM="$FOCAL" sh "$ASTRO/polaris-align.sh" "$FRAME" "$FOCAL" "$RA_HINT" "$DEC_HINT" "$RADIUS_HINT") || {
     echo "[solve-now] solver failed" >&2; exit 1; }
 echo "$SOL"
 
 echo "$SOL" | grep -q '"solved":true' || { echo "[solve-now] NOT SOLVED" >&2; exit 1; }
 
+# Experimental catalogue results are for inspection only.
+[ "${SOLVE_PREVIEW_ONLY:-0}" = 1 ] && exit 0
 RA=$(echo "$SOL"  | sed -n 's/.*"ra_deg":\([-0-9.]*\).*/\1/p')
 DEC=$(echo "$SOL" | sed -n 's/.*"dec_deg":\([-0-9.]*\).*/\1/p')
 SESSION_ID=$(sed -n '1p' "$SESSION_FILE" 2>/dev/null | tr -cd 'A-Za-z0-9._-')

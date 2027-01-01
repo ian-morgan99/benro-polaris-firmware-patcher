@@ -1931,28 +1931,16 @@ function wireAstro() {
     send(540, 'state:' + (this.checked ? 1 : 0) + ';', false);
   });
 
-  /* Plate solve — the compass-free path. Kicks the solver with apply=1 and
-     watches /api/state, which the legacy dashboard already drives. */
-  $('#astro-solve').addEventListener('click', function () {
-    var msg = $('#astro-solve-msg');
-    msg.hidden = false; msg.textContent = 'solving the sky…';
-    post('/api/solve?mode=0&apply=1', {}).then(function () {
-      var tries = 0;
-      var iv = setInterval(function () {
-        fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
-          if (st.status === 'done') {
-            clearInterval(iv);
-            msg.textContent = st.result && st.result.solved
-              ? 'solved and aligned — the head now knows where it is pointing'
-              : 'solve finished; alignment written';
-          } else if (st.status === 'failed') {
-            clearInterval(iv); msg.textContent = 'solve failed — check framing and focal length on the solver dashboard';
-          } else if (++tries > 60) { clearInterval(iv); msg.textContent = 'still solving — watch the solver dashboard'; }
-          else msg.textContent = 'solving… (' + (st.status || 'working') + ')';
-        }).catch(function () { clearInterval(iv); msg.textContent = 'lost contact with the solver'; });
-      }, 1000);
-    });
+  // Use the dashboard's existing state poll for both sets of Astro controls.
+  PolarisSolver.init(function (native) {
+    $('#astro-solve').textContent = native ? 'Capture & solve only' : 'Capture, solve & align';
+    $('#solve-align').disabled = native;
+    if (native) $('#solve-align').checked = false;
   });
+  $('#astro-solve').addEventListener('click', function () {
+    startWebSolve('capture', PolarisSolver.options().solver === 'reference');
+  });
+  $('#astro-latest').addEventListener('click', function () { startWebSolve('latest', false); });
 
   $('#astro-compass').addEventListener('click', readPhoneCompass);
   $('#astro-compass-align').addEventListener('click', function () {
@@ -2336,25 +2324,65 @@ function fmtRaDec(sol) {
   if (!sol || sol.solved !== true) return '—';
   var ra = sol.ra_deg, dec = sol.dec_deg;
   if (typeof ra !== 'number' || typeof dec !== 'number') return 'solved';
-  var h = ra / 15, hh = Math.floor(h), mm = Math.floor((h - hh) * 60), ss = Math.round((((h - hh) * 60) - mm) * 60);
-  var sign = dec < 0 ? '-' : '+', da = Math.abs(dec), dd = Math.floor(da), dm = Math.round((da - dd) * 60);
+  var t = Math.round(ra * 240) % 86400, hh = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60;
+  var sign = dec < 0 ? '-' : '+', da = Math.round(Math.abs(dec) * 60), dd = Math.floor(da / 60), dm = da % 60;
   return 'RA ' + hh + 'h' + mm + 'm' + ss + 's · Dec ' + sign + dd + '°' + dm + "'";
 }
 
+var solvePending = false, solveRequest = 0, solvePainted = 0, watchedSolve = null;
+function solveButtons(busy) {
+  ['astro-solve','astro-latest','solve-latest','solve-now'].forEach(function (id) {
+    $('#' + id).disabled = busy;
+  });
+}
+function startWebSolve(mode, apply) {
+  if (solvePending) return;
+  var msg = $('#astro-solve-msg');
+  msg.hidden = false;
+  msg.textContent = 'Starting solve…';
+  solvePending = true;
+  watchedSolve = null;
+  $('#solve-apply').disabled = true;
+  $('#solve-status').textContent = msg.textContent;
+  solveButtons(true);
+  PolarisSolver.start(mode, apply).then(function (job) {
+    solvePending = false;
+    solvePainted = solveRequest; // Discard polls issued before the start acknowledgement.
+    watchedSolve = job;
+    solveGet();
+  }).catch(function (err) {
+    solvePending = false;
+    watchedSolve = null;
+    solveButtons(false);
+    msg.textContent = err.message;
+    $('#solve-status').textContent = err.message;
+  });
+}
+
 function paintSolveState(st) {
-  if (!st) return;
-  $('#solve-status').textContent = st.status +
-    (st.status === 'running' && st.elapsed_sec ? ' (' + st.elapsed_sec + 's)' : '');
-  $('#solve-cancel').hidden = st.status !== 'running';
-  var sol = (st.solution && st.solution !== null && typeof st.solution === 'object') ? st.solution : null;
+  if (!st || solvePending) return;
+  var running = st.status === 'running';
+  solveButtons(running);
+  $('#solve-status').textContent = PolarisSolver.status(st);
+  if (watchedSolve !== null) {
+    var same = watchedSolve === st.job;
+    $('#astro-solve-msg').textContent = same ? PolarisSolver.status(st) : 'A newer solve replaced this job.';
+    if (same && !running && st.solution && st.solution.solved)
+      $('#astro-solve-msg').textContent += ' · ' + fmtRaDec(st.solution);
+    if (!same || !running) watchedSolve = null;
+  }
+  $('#solve-cancel').hidden = !running;
+  var sol = st.solution && st.solution.solved === true ? st.solution : null;
+  $('#solve-apply').disabled = running || !sol || st.solver === 'native';
   /* Retained for #solve-apply: the button must say what it is about to write.
    * /api/state carries the whole solver JSON, so no extra request is needed. */
   S.solveState = st;
   /* solve-apply.js gives roll/scale/star count; if that asset ever fails to load
    * the page still shows RA/Dec rather than throwing on an undefined global. */
   $('#solve-solution').textContent =
+    sol && st.solver === 'native' ? fmtRaDec(sol) + ' · ' + PolarisSolver.catalogueDetails(sol) :
     (typeof SOLVE_APPLY !== 'undefined' && sol) ? SOLVE_APPLY.describeSolution(sol) || fmtRaDec(sol) || 'solved'
-      : (sol ? fmtRaDec(sol) : (st.solution ? 'solved' : '—'));
+      : (sol ? fmtRaDec(sol) : '—');
   if (st.log != null) { var lp = $('#solve-log'); lp.textContent = st.log || '—'; lp.scrollTop = lp.scrollHeight; }
   /* Status card rides the same reply. */
   var m = S.ops['284'] ? kv(S.ops['284'].args) : {};
@@ -2369,8 +2397,17 @@ function paintSolveState(st) {
 }
 
 function solveGet(mount) {
+  var request = ++solveRequest;
   return fetch('/api/state' + (mount ? '?mount=1' : ''), { cache: 'no-store' })
-    .then(function (r) { return r.json(); }).then(paintSolveState).catch(function () {});
+    .then(function (r) { return r.json(); }).then(function (st) {
+      if (request <= solvePainted || solvePending) return;
+      solvePainted = request;
+      paintSolveState(st);
+    }).catch(function () {
+      if (request <= solvePainted || solvePending) return;
+      $('#solve-status').textContent = 'Connection interrupted. Retrying…';
+      if (watchedSolve !== null) $('#astro-solve-msg').textContent = $('#solve-status').textContent;
+    });
 }
 
 function drawSpark(pts) {
@@ -2427,11 +2464,7 @@ function focalGet() {
 
 function wireObservatoryTools() {
   var solve = function (mode) {
-    var apply = $('#solve-align').checked ? 1 : 0;
-    post('/api/solve?mode=' + mode + '&apply=' + apply, {}).then(function (r) {
-      if (r && r.started === false) setHint('<b>Solve:</b> ' + (r.reason || 'already running'));
-      solveGet();
-    });
+    startWebSolve(mode, $('#solve-align').checked);
   };
   $('#solve-now').addEventListener('click', function () { solve('capture'); });
   $('#solve-latest').addEventListener('click', function () { solve('latest'); });
@@ -3017,12 +3050,8 @@ function galTestUpload() {
 function galTestStart() {
   var path = $('#gal-test-image').value;
   if (!path) { galTestMessage('Select or upload an image first.', true); return; }
-  var p = {
-    path: path, solver: $('#gal-test-solver').value,
-    focal: $('#gal-test-focal').value || 'auto', sensor: $('#gal-test-sensor').value || ''
-  };
-  var ra = $('#gal-test-ra').value, dec = $('#gal-test-dec').value;
-  if (ra || dec) { p.ra = ra; p.dec = dec; p.radius = $('#gal-test-radius').value || '60'; }
+  var p = PolarisSolver.options();
+  p.path = path;
   galTestMessage('Starting non-motor test…');
   post('/api/test/solve', p).then(function (d) {
     if (!d || d.started !== true) { galTestMessage((d && d.error) || 'Could not start test.', true); return; }

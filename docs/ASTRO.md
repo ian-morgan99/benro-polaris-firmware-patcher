@@ -510,10 +510,9 @@ a setting that tolerates tilt, versus an action that removes it.
 before it can point at a star; the app sends its handset magnetometer heading
 (`SP_SET_YAW`, 527). The browser offers three routes, best first:
 
-1. **Solve the sky** — take a frame and let this repository's own solver work
-   out exactly where the head is pointing, then write that as the alignment
-   (`/api/solve?apply=1`). No compass, no phone sensors, and strictly more
-   accurate than a magnetometer. This is the path to prefer.
+1. **Solve the sky** — select Astrometry.net and **Capture, solve & align**
+   to use the captured frame for alignment (`/api/solve?apply=1`). The
+   experimental built-in catalogue can solve a frame for inspection only.
 2. **Phone compass** — when the browser is on a phone held against the head, read
    its `DeviceOrientation`/`webkitCompassHeading` and send that as 527 (iOS asks
    permission on the first tap).
@@ -769,6 +768,25 @@ own number, from the `step:3` progress poll.
 `http://<polaris ip>:8090/` — solve status, last solution (RA/Dec, roll, pixel
 scale, field size, match count, solve time), a live log tail, and buttons to
 solve the latest frame or wait for the next one.
+
+### Use the same solver in Gallery, Astro and Legacy
+
+Select **Built-in catalogue (experimental)** or **Astrometry.net** in any
+solver selector. The default is Astrometry.net. When browser storage is
+available the choice follows you between `/` and `/legacy` on the same
+host and port. Gallery and Astro also share the image scale and sky hint
+on the current page. Re-enter those values after navigation or reload.
+
+For a comparison without taking a photo, select the newest camera frame in
+Gallery and solve it. In Astro choose **Solve latest frame** under **Solve
+the sky**. In Legacy use **Solve Latest Frame**. Check the filename in the
+log. A Gallery upload or an older selection may differ from the newest
+camera frame. Capture and wait modes include the time to acquire a new frame.
+
+The built-in catalogue reports rotation, scale and matches. Its rotation
+uses a different convention from Astrometry.net roll. Its results cannot be
+applied to the mount or saved as a guiding target. For alignment, make a
+fresh Astrometry.net solve and check the result before using **Apply Last**.
 
 **The page never polls the mount.** Every connection to the control port is seen
 by the device as an app connecting, and polling made the Benro app re-prompt for
@@ -1062,7 +1080,7 @@ in their own sections above.
 
 | Route | Method | What it does |
 |---|---|---|
-| `/api/solve` | POST | Run the plate solver (`mode=capture\|latest\|wait`, `apply=1` to align). |
+| `/api/solve` | POST | Run the plate solver (`mode=capture\|latest\|wait`, `solver=reference\|native`, `apply=1` for reference only). Optional form fields are `focal`, `sensor` (mm), paired `ra` and `dec`, and `radius` (degrees). |
 | `/api/apply` | POST | Apply the last solution as the alignment (age-guarded). |
 | `/api/cancel` | POST | Cancel a running solve. |
 | `/api/focal` | GET/POST | Read / override the solver focal length. |

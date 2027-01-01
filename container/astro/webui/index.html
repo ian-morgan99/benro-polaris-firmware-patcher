@@ -691,11 +691,12 @@
         <div class="alignmethod">
           <div class="alignhead"><b>Solve the sky</b> <span class="dim">— most accurate, no compass</span></div>
           <p class="tiny dim">
-            Take a frame of the night sky and let the solver work out exactly
-            where the head is pointing, then write that as the alignment. This is
-            the dream path — it needs no compass and no phone sensors.
+            Solver and image hints are shared with Gallery on this page.
+            The experimental catalogue is solve-only. Use the latest frame to skip capture.
           </p>
-          <button id="astro-solve" class="startbtn" type="button">Solve &amp; align</button>
+          <div class="tiny" data-solver-options></div>
+          <button id="astro-solve" class="startbtn" type="button">Capture, solve &amp; align</button>
+          <button id="astro-latest" class="ghost" type="button">Solve latest frame</button>
           <p id="astro-solve-msg" class="tiny dim" hidden></p>
         </div>
 
@@ -834,6 +835,7 @@
       <!-- Plate solving — the /legacy solver, folded in natively. -->
       <div class="card">
         <h3>Plate solving</h3>
+        <div class="tiny" data-solver-options></div>
         <p class="tiny dim">
           Solve a frame against the star catalogue and optionally write the
           result as the alignment — no compass, more accurate than one.
@@ -1109,6 +1111,7 @@
 <script src="/shutter.js"></script>
 <!-- solve-apply.js likewise: DOM-free, defines the apply-last contract (#329). -->
 <script src="/solve-apply.js"></script>
+<script src="/solver-options.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

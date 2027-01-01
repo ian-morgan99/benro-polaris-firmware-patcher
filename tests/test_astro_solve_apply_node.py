@@ -68,3 +68,54 @@ def test_astro_solve_apply_under_node():
     assert "FAIL" not in proc.stdout, f"a group failed:\n{proc.stdout}"
     assert "assertion group(s) passed" in proc.stdout, (
         f"unexpected output: {proc.stdout!r}")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node unavailable")
+def test_shared_solver_choice_and_poll_status():
+    web = APPLY_MODULE.parent
+    html = (web / "index.html").read_text()
+    legacy = (web.parent / "polaris-httpd.c").read_text()
+    assert html.index("/solver-options.js") < html.index("/app.js")
+    assert "data-solver-options" in html and "data-solver-options" in legacy
+    assert "/solver-options.js" in legacy
+    subprocess.run(["node", "-e", (web / "solver-options.js").read_text() + r"""
+const assert = require('assert').strict;
+const storage = new Map();
+global.localStorage = {getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v)};
+global.window = {addEventListener() {}};
+const gallery = {}, astro = {};
+function field(obj, k) {
+  return obj[k] = {value:'', addEventListener(type, fn) {this[type] = fn;}};
+}
+global.document = {
+  querySelectorAll: () => [{querySelector: s => field(astro, s.split('"')[1])}],
+  getElementById: id => field(gallery, id.slice(9))
+};
+PolarisSolver.init(() => {});
+assert.equal(astro.solver.value, 'reference');
+gallery.solver.value = 'native';
+gallery.solver.change();
+astro.focal.value = '250';
+astro.focal.input();
+assert.equal(gallery.focal.value, '250');
+assert.equal(astro.solver.value, 'native');
+let calls = 0;
+global.fetch = async (url, req) => {
+  calls++;
+  assert.equal(url, '/api/solve?mode=latest&apply=0');
+  assert.equal(new URLSearchParams(req.body).get('solver'), 'native');
+  return {ok:true, json:async () => ({started:false, reason:'busy'})};
+};
+(async () => {
+  await assert.rejects(PolarisSolver.start('latest', true), /solve-only/);
+  assert.equal(calls, 0);
+  await assert.rejects(PolarisSolver.start('latest', false), /busy/);
+  assert.equal(calls, 1);
+  assert.match(PolarisSolver.status({status:'running', elapsed_sec:185}), /185s/);
+  const done = {status:'done', solver:'native', solution:{solved:true}};
+  assert.match(PolarisSolver.status(done), /solved .*solve only/);
+  assert.match(PolarisSolver.status({...done, solution:null}), /no solution/);
+  assert.match(PolarisSolver.status({...done, solver:'reference', status:'failed',
+                                     apply_requested:true}), /alignment unconfirmed/);
+})().catch(e => { console.error(e); process.exitCode = 1; });
+"""], check=True, timeout=10)

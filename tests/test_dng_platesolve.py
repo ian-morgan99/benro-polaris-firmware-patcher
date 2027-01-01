@@ -94,3 +94,143 @@ def test_reference_solves_same_field(extractor, tmp_path):
         solutions.append([result[k] for k in ("ra_deg", "dec_deg", "roll_deg", "pixscale_arcsec",
                                               "parity", "cd", "nmatch")])
     assert solutions[0] == solutions[1]
+
+
+@pytest.fixture
+def solve_server(tmp_path):
+    """Compile the real server. Keep its jobs, target and media inside the fixture."""
+    import json
+    import os
+    import sys
+    import time
+    import urllib.parse
+    import urllib.request
+    from test_upload_name_acceptance import ASTRO, EMBED, WEBUI, SOURCES, _free_port
+
+    if not shutil.which("gcc"):
+        pytest.skip("gcc unavailable")
+    subprocess.run([sys.executable, EMBED, WEBUI, tmp_path / "webui.h"], check=True)
+    sd = tmp_path / "sd"
+    (sd / "normal").mkdir(parents=True)
+    (sd / "polaris-astro").mkdir()
+    for source in [SOURCES[0], ASTRO / "ondisk/solve-now.sh"]:
+        text = source.read_text().replace("/tmp/polaris-", str(tmp_path / "polaris-"))
+        (tmp_path / source.name).write_text(text.replace("/app/sd", str(sd)))
+    binary = tmp_path / "httpd"
+    subprocess.run(["gcc", "-I", tmp_path, "-I", ASTRO, "-o", binary,
+                    tmp_path / SOURCES[0].name, *SOURCES[1:], "-lm"], check=True)
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    work = ROOT / "out/v145-work"
+    env = dict(os.environ, ASTRO=str(tmp_path), DOWNSAMPLE="1",
+               INDEXES=str(ROOT / "out/.astro-src-cache/astrometry.net-0.98/bench"),
+               INDEPENDENT_CATALOG_DIR=str(work / "paired-tiles"),
+               INDEPENDENT_CATALOG_MANIFEST=str(work / "paired-tiles.json"),
+               INDEPENDENT_TRIANGLE_INDEX=str(work / "paired.ptri"),
+               EXIF_WRITEBACK="0", FOCAL_CACHE=str(tmp_path / "last-focal"),
+               FOCAL_OVERRIDE_FILE=str(tmp_path / "override"))
+    proc = subprocess.Popen([binary, "--port", str(port), "--astro", tmp_path,
+                             "--media-root", sd], env=env, cwd=tmp_path,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def request(path, data=None):
+        if isinstance(data, dict):
+            data = urllib.parse.urlencode(data).encode()
+        with urllib.request.urlopen(base + path, data=data, timeout=10) as r:
+            return json.load(r)
+
+    def finish(path):
+        deadline = time.monotonic() + 55
+        while time.monotonic() < deadline:
+            state = request(path)
+            if state["status"] != "running":
+                assert state["status"] == "done", state
+                return state
+            time.sleep(.05)
+        pytest.fail("solve did not finish")
+
+    try:
+        for _ in range(100):
+            try:
+                request("/api/state")
+                break
+            except OSError:
+                assert proc.poll() is None
+                time.sleep(.05)
+        yield request, finish, sd / "normal", base
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)
+
+
+def test_gallery_live_options_and_native_isolation(solve_server, tmp_path):
+    import urllib.error
+    request, finish, normal, base = solve_server
+    (normal / "field.DNG").touch()
+    align = tmp_path / "polaris-align.sh"
+    align.write_text("""#!/bin/sh
+echo "$SOLVER_BIN $MOUNT_HINT $SOLVE_TIMEOUT $RANGE_TIMEOUT $SENSOR_MM $2 $3 $4 $5" >&2
+sleep 0.2
+echo '{"solved":true,"ra_deg":1,"dec_deg":2}'
+""")
+    opts = dict(solver="native", sensor=36, focal=250, ra=84, dec=-2, radius=15)
+    for bad in [dict(solver="unknown"), dict(focal="nan"), dict(ra="1"), opts]:
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            request("/api/solve?mode=latest&apply=1", bad)
+        assert exc.value.code == 400
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        request("/api/solve", dict(mode="typo"))
+    assert exc.value.code == 400
+    assert request("/api/state")["status"] == "idle"
+    job = request("/api/solve?mode=latest", opts)
+    assert job["started"]
+    assert not request("/api/solve?mode=latest", {})["started"]
+    st = finish("/api/state")
+    assert st["solver"] == "native" and st["job"] == job["job"]
+    assert "polaris-solve-independent-search 0 45 90 36 250 84 -2 15" in st["log"]
+    assert st["solution"]["solved"]
+    assert not (tmp_path / "polaris-job.result").exists()  # guide --from-solve
+    assert not request("/api/apply", {})["ok"]
+    assert not (normal.parent / "polaris-astro/target.json").exists()
+    assert request("/api/solve?mode=latest", {})["started"]
+    st = finish("/api/state")
+    assert st["solver"] == "reference" and st["job"] != job["job"]
+    assert (normal.parent / "polaris-astro/target.json").exists()
+
+
+def test_gallery_and_live_real_solvers(solve_server, tmp_path, extractor):
+    """Same pixels, backend and geometry must agree on both sides of #353."""
+    import json
+    request, finish, normal, base = solve_server
+    source = ROOT / "out/dual-solver-test-tuned2/scene.jpg"
+    native = ROOT / "out/mission-native-final6"
+    work = ROOT / "out/v145-work"
+    bins = ["polaris-solve-independent", "polaris-solve-independent-search"]
+    if not all(p.exists() for p in [source, work/"paired.ptri", work/"paired-tiles.json",
+                                     work/"paired-tiles", native/"polaris-solve",
+                                     ROOT/"out/.astro-src-cache/astrometry.net-0.98/bench/index-4215.fits"]):
+        pytest.skip("paired astrometry and catalogue fixtures unavailable")
+    (tmp_path / "polaris-solve").symlink_to(native / "polaris-solve")
+    for name in bins:
+        subprocess.run(["gcc", "-O2", ROOT / "container/astro" / (name + ".c"),
+                        "-lm", "-o", tmp_path / name], check=True)
+    (tmp_path / "polaris-extract").symlink_to(extractor)
+    (tmp_path / "polaris-align.sh").symlink_to(ROOT / "container/astro/ondisk/polaris-align.sh")
+    jpg = source.read_bytes()
+    for ext, data in [("jpg", jpg), ("DNG", wrap_preview(jpg))]:
+        frame = normal / ("field." + ext)
+        frame.write_bytes(data)
+        for solver in ("reference", "native"):
+            opts = dict(solver=solver, sensor=36, focal=250, ra=84.5, dec=-2.7, radius=15)
+            assert request("/api/test/solve", dict(opts, path="normal/" + frame.name))["started"]
+            gallery = json.loads(finish("/api/test/state")["result"])
+            assert request("/api/solve?mode=latest", opts)["started"]
+            live = finish("/api/state")
+            assert live["solver"] == solver
+            assert gallery["solved"] and abs(gallery["ra_deg"] - 84.5) < .02
+            assert abs(gallery["dec_deg"] + 2.7) < .02
+            keys = ("ra_deg", "dec_deg", "roll_deg", "pixscale_arcsec", "nmatch") if solver == "reference" else (
+                "ra_deg", "dec_deg", "rotation_deg", "scale_arcsec_per_px", "matched_count")
+            assert [live["solution"][k] for k in keys] == [gallery[k] for k in keys]
+            print(ext, solver, [gallery[k] for k in keys])
+        frame.unlink()
