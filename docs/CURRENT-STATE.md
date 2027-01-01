@@ -1,5 +1,7 @@
 # Current repository state
 
+**1 January 2027 · [v147 installed and verified](evidence/v147-solver/SUMMARY.md).** Firmware and kit both report astro-v147-sky-20270101. Gallery, Astro and Legacy share solver selection. Latest-frame solving prefers the paired JPEG on a DNG timestamp tie. Astrometry.net solved the real star field. The experimental catalogue did not. The five-second K-1 II Bulb canary timed out. No second shutter was sent by the test. See #353, #424 and #364.
+
 **31 December 2026 · [v146 privately published and verified](evidence/v146-ipad-preview/SUMMARY.md).** All 17 remote files matched. v145 was verified on the head before its Wi-Fi became unavailable. No v146 install or iPad test yet. Confirm the optional SD selector and the first 4:2:2 preview log before counting a converted stream.
 
 **31 December 2026 · [Benro Connect iPad crash review and K-1 II test](evidence/issue-363-ipad-crashes-20261231/SUMMARY.md).** Six reports show the same video-output fault across sessions reporting v141, v144 and v145. An opt-in 4:2:2 preview experiment passed workstation replay on 28 K-1 II frames, including ten from the physical camera on USB. It remains disabled by default in v146. The iPad and iPhone tests remain open on [#363](https://github.com/ian-morgan99/benro-polaris-firmware-patcher/issues/363#issuecomment-8259811221).

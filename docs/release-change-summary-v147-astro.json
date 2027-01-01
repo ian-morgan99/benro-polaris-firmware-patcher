@@ -1,0 +1,14 @@
+{
+  "baseline": {
+    "candidate_id": "astro-v146-ipad-preview-20261231",
+    "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
+    "patcher_commit": "6b2c76031775f845829586e7e75d6d37b0222d6b"
+  },
+  "purpose": "Share the Gallery solver with Astro and Legacy and report live results reliably.",
+  "changes": [
+    {"component":"patcher","summary":"Share solver selection, geometry, timeouts and sky hints. Prefer the same-exposure JPEG on a DNG timestamp tie. Track progress by job and isolate experimental results from mount alignment and guiding.","issues":["#353","#424"]},
+    {"component":"tests","summary":"Compare Gallery and live results for JPEG and DNG and exercise busy, validation and apply guards.","issues":["#353","#424"]}
+  ],
+  "known_limits":["Astrometry.net remains the default. The built-in catalogue is experimental and solve-only. Full sky performance remains unqualified.","Retains the optional v146 receiver-specific K-1 II preview experiment. The verified restore packet is v145."],
+  "validation_focus":["Check installed firmware and SD kit identity. Compare Gallery and latest using the same image and hints on both backends. Check progress and native alignment isolation."]
+}

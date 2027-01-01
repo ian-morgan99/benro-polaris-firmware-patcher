@@ -1,0 +1,26 @@
+CANDIDATE IDENTITY: PASS (deployable) /home/ian/Documents/VSCodeProjects/BenroPolarisPatcher/out/astro-v147-sky-20270101
+Staged tree: 89947824 bytes on device vs 89947824 bytes local
+  OK: config (1905e2d041be62b679f7dc6c64ab9d3a)
+  OK: uImage (5f6a0c1861a254371c4a956b57f26685)
+  OK: rootfs (778b27bcade9ddc6ea4a7cb45254c551)
+  OK: appfs (5fd713fc388dbc196434852d08633ced)
+  OK: polaris403 (4facafa7d29c1e6c2a125b8309c9b901)
+  OK: polaris413 (c0299d06a15f5c2fbecb9a6db76a29c5)
+All MD5s verified. Ready to trigger.
+Uptime before reboot: 57841s
+POLARIS_SD_UNMOUNTED
+Uptime after reboot: 128s (was 57841s)
+Reboot confirmed by uptime reset.
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v147-sky-20270101
+  display_fwver=6.0.0.54.147
+  715 staged files verified byte-for-byte.
+    [astro] verified every manifest entry against /app/astro (40 of 40)
+    [astro] boot hook installed and verified -> /app/network_telnetd.sh
+  httpd=1 hook=1 port8090=0
+POLARIS_SD_UNMOUNTED
+  httpd=1 hook=1 port8090=1
+INSTALLED BUILD IDENTITY: PASS
+  build_id=astro-v147-sky-20270101
+  display_fwver=6.0.0.54.147
+  kit_build_id=astro-v147-sky-20270101

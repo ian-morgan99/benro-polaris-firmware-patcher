@@ -1,0 +1,27 @@
+Loaded main page
+Gallery request ['normal/SP_0030.jpg', {'solver': 'reference', 'focal': 'auto', 'sensor': ''}]
+Gallery 3.5 done {"solved":true,"ra_deg":153.189716,"dec_deg":3.406128,"roll_deg":-8.7987,"image_pa_deg":350.928541,"image_pa_convention":"FITS+Y east-of-north","pixscale_arcsec":19.145785,"field_w_deg":10.2111,"field_h_deg":6.8074,"parity":"normal","cd":[-0.0052408902,-0.000841532341,-0.000785494762,0.00527067245],"index":"/ , 81 index.
+  RA,Dec = (153.2,3.39671), pixel scale 19.1462 arcsec/pix.
+  Hit/miss:   Hit/miss: +++++-+-++++++-++-c++++(best)-+++
+[polaris-align] 2027-01-01 10:56:07 solve SOLVED: 1.10s rc=0 stars=27 bin=polaris-solve --focal-mm 200.0000 --sensor-mm 36.000000
+
+Gallery request ['normal/SP_0034.jpg', {'solver': 'native', 'focal': 'auto', 'sensor': ''}]
+Gallery 1.4 failed {"solved":false,"error":"extract failed"}
+ [extract] 1920x1280 decoded at 1/1 (full 1920x1280), bg=170.0 noise=8.90 thresh=214.5 stars=0 focal=200.0mm(exif) model=PENTAX K-1 Mark II  0.830 s
+
+Astro 2.8 ['Built-in catalogue · no solution (failed)', True] 4 None [solve-now] newest frame: /app/sd/normal/SP_0034.jpg
+[solve-now] solving with polaris-solve-independent-search...
+[extract] 1920x1280 decoded at 1/1 (full 1920x1280), bg=170.0 noise=8.90 thresh=214.5 stars=0 focal=200.0mm(exif) model=PENTAX K-1 Mark II  0.947 s
+[solve-now] solver failed
+
+Legacy 2.1 ['Built-in catalogue · no solution (failed)', True] 5 None [solve-now] newest frame: /app/sd/normal/SP_0034.jpg
+[solve-now] solving with polaris-solve-independent-search...
+[extract] 1920x1280 decoded at 1/1 (full 1920x1280), bg=170.0 noise=8.90 thresh=214.5 stars=0 focal=200.0mm(exif) model=PENTAX K-1 Mark II  0.792 s
+[solve-now] solver failed
+
+Legacy reference failed [solve-now] newest frame: /app/sd/normal/SP_0034.jpg
+[solve-now] solving with polaris-solve...
+[extract] 1920x1280 decoded at 1/1 (full 1920x1280), bg=170.0 noise=8.90 thresh=214.5 stars=0 focal=200.0mm(exif) model=PENTAX K-1 Mark II  0.792 s
+[solve-now] solver failed
+
+WebKit routing PASS

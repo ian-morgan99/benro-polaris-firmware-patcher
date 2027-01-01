@@ -1,0 +1,10 @@
+index-4110.fits: OK
+index-4111.fits: OK
+index-4112.fits: OK
+index-4113.fits: OK
+index-4114.fits: OK
+index-4115.fits: OK
+index-4116.fits: OK
+index-4117.fits: OK
+index-4118.fits: OK
+index-4119.fits: OK

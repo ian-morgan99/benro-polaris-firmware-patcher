@@ -1,0 +1,6 @@
+out/v147-work/arm-real.log:/api/test/solve done 81 index.
+out/v147-work/arm-real.log:/api/solve?mode=latest&apply=0 done +-c++++(best)-+++
+out/v147-work/arm-real.log:PASS reference [153.189716, 3.406128, 'normal', 23, -8.7987, 19.145785]
+out/v147-work/arm-native.log:/api/test/solve done u: Unsupported syscall: 403
+out/v147-work/arm-native.log:/api/solve?mode=latest&apply=0 done u: Unsupported syscall: 403
+out/v147-work/arm-native.log:PASS native [84.5, -2.7, 1, 16, -0.0, 7.251497]

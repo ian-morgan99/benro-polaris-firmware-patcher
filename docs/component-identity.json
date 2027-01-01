@@ -700,6 +700,28 @@
       "patcher_commit": "6b2c76031775f845829586e7e75d6d37b0222d6b",
       "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
       "provenance_basis": "All eight component bytes verified against the v146 install manifest. Only the Stage-2 loader changed among the eight components."
+    },
+    "6.0.0.54.147": {
+      "expected": {
+        "libpolaris_stage2.so": "61cbdcba31b6eed36a9c45acf5f2768f",
+        "pgphoto.stage2ondisk": "e9cfdbe3293bf7a468c8c2b71e6aa61f",
+        "libgphoto2/2.5.34/ptp2.so": "8aa26fea48889e4337c95a350df5b9fe",
+        "libgphoto2/2.5.34/pentax.so": "23e790611978e152a1c7788d4cfa34b0",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "fcc549c01184f3eeaa9e603cf537b86f"
+      },
+      "release_record": "out/astro-v147-sky-20270101/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v147-sky-20270101",
+      "fwver_content": "FwVer:6.0.0.54.147;date:2027.01.01;",
+      "zip_sha256": "af4c6c993a02bfd68833dde76f24449500cbf32604124acab6c91ebe9d10cacd",
+      "zip_size": 68454890,
+      "patcher_commit": "dc9feb7ee0b97997af9e0453c3b0bc3e2014832c",
+      "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
+      "provenance_basis": "All eight component bytes verified against the v147 install manifest. All eight match v146."
     }
   }
 }

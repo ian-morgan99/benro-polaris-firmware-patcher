@@ -1,0 +1,17 @@
+build_id=astro-v147-sky-20270101
+target=root@192.168.0.1
+display_fwver=FwVer:6.0.0.54.147;date:2027.01.01;
+device_fwver=FwVer:6.0.0.54.147;date:2027.01.01;
+zip_sha256=af4c6c993a02bfd68833dde76f24449500cbf32604124acab6c91ebe9d10cacd
+uptime_before=57841
+uptime_after=128
+verified_at=2027-01-01T10:50:26Z
+install_status=installed-verified
+build_id=astro-v147-sky-20270101
+kit_target=root@192.168.0.1
+kit_dirs=polaris-astro polaris-wifi
+kit_firmware_expected=6.0.0.54.147
+head_firmware_actual=6.0.0.54.147
+no_boot=0
+kit_status=installed-verified
+verified_at=2027-01-01T10:51:30Z

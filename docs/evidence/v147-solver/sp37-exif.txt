@@ -1,0 +1,1 @@
+out/v147-work/SP_0037.dng: exposure_time=76/100 (0.760 s) iso=6400 model='PENTAX K-1 Mark II '

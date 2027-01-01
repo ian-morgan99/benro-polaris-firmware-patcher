@@ -1,0 +1,14 @@
+FwVer:6.0.0.54.147;date:2027.01.01;
+[11:01:43:887 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[32]:type:4;code:264;val:state:1;bulb:5;c:-1;
+[11:01:43:887 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:5000;path:/app/sd/normal/SP_0038.jpg;c:-1]
+[11:01:43:889 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0038.jpg]
+[11:01:43:889 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:1]
+[11:01:45:543 INFO-]:msg_rcv_from_app_process[69]:rcv msg from App[33]:type:2;code:264;val:state:1;bulb:0;c:-1
+[11:01:45:543 ERROR-]:SP_MakeNormalPhoto[143]:SP_PHOTO_STA_RECODING,need wait photo finish
+[11:01:45:543 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[264],val[state:-1005;]
+[11:03:45:941 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:-1;/app/sd/normal/SP_0038.jpg]
+[11:03:45:941 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:-1]
+[11:03:45:942 ERROR-]:SP_MsgFromCameraProc[1343]:PHOTO_RECORD Fail
+[11:03:45:930 INFO-]:capture_image_with_Bulb[3321]:----blub timeout
+[11:03:45:941 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:-1;/app/sd/normal/SP_0038.jpg]
+[11:03:45:941 INFO-]:captureBulbImage[1458]:----captureBulbImage ret -1  p:   ;
