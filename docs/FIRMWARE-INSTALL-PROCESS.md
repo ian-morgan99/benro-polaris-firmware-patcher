@@ -220,6 +220,9 @@ Two caveats on Route A that we should not paper over:
 
 ## The one command
 
+For remote installs, [switch the Polaris AP to 5 GHz before staging](#wi-fi-band-for-remote-flashes)
+and restore 2.4 GHz after the last reboot and verification.
+
 ```sh
 ./scripts/release/release-fwpkt.sh out/<candidate-id>
 ```
@@ -666,6 +669,33 @@ cost of losing it is physical access.
 Batch post-flash verification into one session rather than bursty one-shots, and do
 not reboot a second time until the checks that need the reboot are queued up.
 
+## Wi-Fi band for remote flashes
+
+Use 5 GHz for the transfer and return to 2.4 GHz for operating range.
+The installer does not switch bands automatically.
+
+1. With the workstation near the head, verify the Polaris identity and
+   keepalive. Check the actual association with `iw dev wlp8s0 link`.
+   If needed, select **5 GHz** in the Polaris Wi-Fi band control before
+   starting the installer. Expect a disconnect when the AP changes band.
+2. Rejoin the saved Polaris network. Confirm the expected BSSID, a
+   5 GHz frequency in MHz, and `ip route get 192.168.0.1` via `wlp8s0`.
+   Confirm keepalive and read `/app/FwVer` again. Record the frequency.
+   If 5 GHz is unavailable or unstable, record the reason and use a
+   verified stable 2.4 GHz connection.
+3. Leave the band alone throughout staging, checks, reboots and kit
+   installation. After a reboot look for the AP on either band.
+4. Once the installer has finished and the head is stable, select
+   **2.4 GHz** if needed, even if the session began on 5 GHz. Recheck
+   association, frequency, route, keepalive and firmware as above.
+   Confirm the Web UI still responds for Astro installs. Record the
+   final frequency or flag restoration as pending if unreachable.
+   After an aborted install, wait until any active transfer or update
+   has stopped before restoring the band.
+
+Use the measured frequency to verify each change. Historical reports
+disagree on the numeric band codes. Do not edit hostapd files on the head.
+
 ## Checklist for every install
 
 0. **Restore packet for the *currently installed* release is on hand and digest-verified.** `/app`
@@ -689,7 +719,8 @@ not reboot a second time until the checks that need the reboot are queued up.
 3. `install-manifest.json` present and zip digest matches (the installer checks
    this; it must never be bypassed).
 4. Camera idle, or `--allow-busy` only after confirming no exposure is in flight.
-5. Run the installer. Do not interrupt the 5–10 min dark period.
+5. [Verify the transfer band](#wi-fi-band-for-remote-flashes) before running
+   the installer. Do not interrupt the 5–10 min dark period.
 6. Confirm phase 6 passed and uptime reset was reported.
 7. Confirm the installer wrote `install_status=installed-verified` and
    `install-receipt.txt`; add the dated install record to `docs/CURRENT-STATE.md`,
@@ -702,6 +733,7 @@ not reboot a second time until the checks that need the reboot are queued up.
    is both proof of a real flash and the signal that space has been reclaimed.
 9. Open `http://<polaris ip>:8090`. The web UI is the only proof the kit survived
    the flash; `installed-verified` on its own does not cover it.
+10. Restore and verify 2.4 GHz for range before handing back the head.
 
 ## Related
 

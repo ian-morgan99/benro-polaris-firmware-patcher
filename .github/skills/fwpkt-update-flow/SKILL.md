@@ -7,6 +7,9 @@ description: Stage verified firmware for the Polaris boot watcher, or recover an
 
 Start with [the maintained install runbook](../../../docs/FIRMWARE-INSTALL-PROCESS.md). Use its installer for supported remote staging and reboot. The transport and recovery examples below explain how to diagnose that path.
 
+For remote flashes, [verify 5 GHz before staging and restore 2.4 GHz for range](../../../docs/FIRMWARE-INSTALL-PROCESS.md#wi-fi-band-for-remote-flashes)
+after the last reboot and kit verification. Record both measured frequencies.
+
 > **HARD RULE.** The Polaris gimbal accepts firmware only via the **pre-extracted
 > `FwPkt/` directory tree at the root of the SD card**. There is no sanctioned
 > alternative. If a recovery, fix, or test requires changing what's in NAND, it
@@ -144,7 +147,7 @@ process/listener ownership, and physical camera behavior.
 
 After the reboot:
 
-- The `polaris_d13e86` AP reappears at signal 40+ on the 2.4 GHz radio.
+- Look for `polaris_d13e86` on either band during reboot recovery.
 - SSH to `root@192.168.0.1` succeeds.
 - `/app/FwVer` shows the new version.
 - `/app/bin/polestar_app` and `/app/bin/pgphoto` exist and have the expected
@@ -296,7 +299,7 @@ Recovery is possible, but only via the sanctioned flow:
 | | |
 |---|---|
 | Gimbal BT MAC | `48:E7:DA:D4:B5:72` (combo chip; Wi-Fi MAC is `48:E7:DA:D4:B5:73`) |
-| Gimbal AP SSID | `polaris_d13e86` (2.4 GHz, open) |
+| Gimbal AP SSID | `polaris_d13e86` (normally 2.4 GHz, 5 GHz for staging) |
 | Gimbal SSH | `root@192.168.0.1` |
 | Gimbal control port | TCP `9090` |
 | Gimbal lighttpd | TCP `80` |
@@ -327,7 +330,7 @@ EOF
 The `connect` itself is the wake. The connection settles in ~2s. After the
 connect:
 
-1. The `polaris_d13e86` AP appears on the 2.4 GHz radio (poll
+1. The `polaris_d13e86` AP appears on either band (poll
    `nmcli -t -f BSSID,SSID device wifi list` for `48:E7:DA:*`).
 2. SSH on `22`, lighttpd on `80`, and `polestar_app` on `9090` come up
    within a few seconds of the AP being visible.
