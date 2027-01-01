@@ -621,12 +621,10 @@ path**. Three documented behaviours combine into that:
 |---|---|---|
 | Wi-Fi auto-off | 60 s after the *last registered* client leaves, the firmware powers the radio down and unloads `bcmdhd_wlan`. The SSID disappears; ssh, :8090, Alpaca and LX200 all go with it. | `docs/ASTRO.md`, "The Wi-Fi turns itself off 60 seconds after the app disconnects" |
 | AP idle timer | ~5 min with no traffic on TCP 9090. Polling 284/822 does **not** reset it. | `scripts/polaris-bt-keepalive.sh` header, `KEEPALIVE-WAKE-INVESTIGATION-2026-09-07` |
-| BLE wake is unavailable | The rig never advertises LE — `SP_BlueSetAdvertiseState: advertise on` / `Failed to register advertising object` on every boot. There is nothing for `bluetoothctl connect` to reach. | `docs/evidence/rig-le-advertising-absent-20261027/SUMMARY.md` |
+| Bluetooth visibility varies | Earlier LE scans failed. On 1 January 2027, scanning and connecting in one BlueZ session was followed by successful Wi-Fi association even after a profile error. | [Exact recovery commands](../.github/skills/polaris-debugging/SKILL.md#5-starting-the-device-with-bluetooth-connecting-wirelessly-incl-sandbox) · [Earlier negative evidence](evidence/rig-le-advertising-absent-20261027/SUMMARY.md) |
 
-So once the radio is down, neither SSH nor a wake pulse can get back in; it needs a
-physical power cycle. Bursty one-shot SSH is therefore actively harmful: every
-short-lived session ends with a client leaving, and the tools that would rescue us
-cannot.
+Keep the session alive. Each short-lived SSH session ends with a client
+leaving and Bluetooth recovery is not guaranteed.
 
 Two distinct mechanisms, both worth having — they guard different timers:
 
@@ -639,8 +637,8 @@ Two distinct mechanisms, both worth having — they guard different timers:
   reset the AP idle timer, and retains a GATT link for the whole session to reset the
   ~90 s AP watchdog. Read its terminal `phase=` line, not a vague success:
   `ssh-up`, `joined-ssh-down`, `not-advertising`, `connect-aborted`,
-  `ap-not-visible`, `control-up`. `not-advertising` means below the wakeable state
-  and needs a physical wake.
+  `ap-not-visible`, `control-up`. For `not-advertising`, try the single-session
+  scan and connect above before requesting a physical wake.
 
 ### What this cost on 2026-11-12 (v107)
 

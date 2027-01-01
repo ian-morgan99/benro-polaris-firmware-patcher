@@ -522,6 +522,58 @@ wedged boot was doing.
 
 ## 5. Starting the device with Bluetooth, connecting wirelessly (incl. sandbox)
 
+### Recovery when BlueZ reports “Device not available” (1 January 2027)
+
+On the lab PC a separate 15 s scan saw the head, but a later connect lost
+the device again. **Keep scanning and connect in the same bluetoothctl
+process. Leave time for connection before quitting.** Run on the workstation
+with Bluetooth on. These addresses and the saved profile belong to the lab rig.
+
+```bash
+{
+  echo 'scan on'
+  sleep 12
+  echo 'connect 48:E7:DA:D4:B5:72'
+  sleep 14
+  echo 'quit'
+} | timeout 32 bluetoothctl
+nmcli -t -f ACTIVE,BSSID,SSID device wifi list --rescan yes | grep -i polaris
+```
+
+We saw `Connected: yes`, then `ServicesResolved: yes`, then
+`br-connection-profile-unavailable` and a disconnect. **Check Wi-Fi even
+after that error.** The previously absent AP appeared. This observation
+does not establish which Bluetooth transport or event woke the radio.
+No pairing or characteristic write was issued.
+
+**Limit observed on this run.** NetworkManager joined at 01:44 UTC and the
+keepalive reported `phase=control-up` at 01:45:25. By 01:46 the route had
+fallen back to Ethernet. A second join timed out and the AP disappeared.
+The identity guard stopped SSH. This proves temporary recovery only.
+The earlier v145 to v146 upload timed out in phase 2 before MD5 checks or
+reboot. Last verified firmware was v145.
+
+Only continue if the AP is `polaris_d13e86` at `48:E7:DA:D4:B5:73`
+(Wi-Fi ends in 73, Bluetooth in 72). Join promptly.
+
+```bash
+nmcli --wait 18 connection up 'polaris_d13e86 1' ifname wlp8s0
+nmcli -t -f ACTIVE,BSSID,SSID device wifi list --rescan no | grep '^yes:'
+ip route get 192.168.0.1
+```
+
+Require that exact active BSSID and a route via `wlp8s0`. Ethernet may
+reach the home router. Arm the [standard keepalive](../../../docs/FIRMWARE-INSTALL-PROCESS.md)
+before SSH and read `cat /app/FwVer` to confirm identity. If the head
+remains invisible, arrange physical wake. Bluetooth cannot power on a
+switched-off head.
+
+After an interrupted transfer, assume a partial SD tree. Never trigger a
+reboot to finish it. Repeat preflight and use the supported installer from
+the beginning after verifying the current release and restore ZIP.
+
+### Normal wake pulse
+
 The SoC, Wi-Fi AP, and BLE radio sleep together. A **bare GATT connect is the
 wake pulse**. The normal connection handoff starts Wi-Fi association after the
 GATT connection succeeds, then immediately closes/disconnects GATT. It does not
