@@ -147,6 +147,7 @@ const documentStub = {
   visibilityState: 'visible',
   createElement: t => makeEl(t),
   querySelector: find,
+  getElementById: id => find("#" + id),
   querySelectorAll: sel => {
     if (sel === '.exposlot[data-get]') return slots.slice();
     return [];
@@ -218,6 +219,8 @@ const pendingTimers = [];
 const ctx = vm.createContext(run());
 let loadError = null;
 try {
+  const solver = path.join(path.dirname(APP), "solver-options.js");
+  vm.runInContext(fs.readFileSync(solver, "utf8"), ctx, { filename: solver });
   vm.runInContext(src, ctx, { filename: 'app.js' });
 } catch (e) { loadError = e; }
 

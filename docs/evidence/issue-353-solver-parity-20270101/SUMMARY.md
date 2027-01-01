@@ -61,3 +61,19 @@ Follow the same-frame procedure in docs/ASTRO.md with a real K-1 II and
 K-3 III frame. Check actual duration, full catalogue coverage, browser
 reconnect, capture and wait, cancellation, and reference alignment with
 mount readback. No speedup on the head or physical iOS result is claimed.
+
+## Offline gate
+
+Ran `./tests/run_prerelease_gate.sh --libgphoto2-src "$PWD/out/.libgphoto2-v144"`
+in the shared checkout. The first run caught a missing script in the exposure
+test DOM stub. Updated `container/test_webui_exposure_reconcile.js` to load
+the shared solver before app.js. A subsequent run reported a snapshot HTTP
+502 in the autofocus fresh-frame test. It passed individually and on the
+final complete run without any autofocus changes. Cause unconfirmed.
+
+Final run at 02:26 UTC passed 29 checks with zero failures. Stage-2 ARM
+emulation skipped without a candidate. Python reported 1,525 passed, 13
+skipped and 19 subtests passed. The container suite passed 41 checks and
+skipped test_polaris_pentax_build_package.sh and test_source_input.sh
+for missing prerequisites. The shared checkout included concurrent rate
+control work outside these commits. No package or device gates ran.
