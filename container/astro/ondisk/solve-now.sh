@@ -43,8 +43,21 @@ newest_frame() {
     for d in /app/sd/normal /app/sd/starskyStack /app/sd/HDR /app/sd/panorama \
              /app/sd/focusStack /app/sd/sun /app/sd/Lapse/class_*; do
         [ -d "$d" ] && ls -t "$d"/*.jpg "$d"/*.JPG "$d"/*.jpeg "$d"/*.JPEG "$d"/*.[dD][nN][gG] "$d"/*.[pP][eE][fF] "$d"/*.[nN][eE][fF] "$d"/*.[aA][rR][wW] "$d"/*.[cC][rR]2 2>/dev/null | head -1
-    done | while read -r f; do
-        [ -n "$f" ] && printf "%s %s\n" "$(date -r "$f" +%s 2>/dev/null || echo 0)" "$f"
+    done | while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        epoch=$(date -r "$f" +%s 2>/dev/null || echo 0)
+        # FAT timestamps can tie for both outputs of one exposure. BusyBox
+        # then lists the DNG first. Prefer only its same-time JPEG sibling.
+        case "$f" in
+            *.[dD][nN][gG])
+                for jpg in "${f%.*}".jpg "${f%.*}".JPG "${f%.*}".jpeg "${f%.*}".JPEG; do
+                    if [ "$epoch" != 0 ] && [ -s "$jpg" ] && [ "$(date -r "$jpg" +%s 2>/dev/null)" = "$epoch" ]; then
+                        f=$jpg
+                        break
+                    fi
+                done ;;
+        esac
+        printf "%s %s\n" "$epoch" "$f"
     done | sort -rn | head -1 | cut -d" " -f2-
 }
 

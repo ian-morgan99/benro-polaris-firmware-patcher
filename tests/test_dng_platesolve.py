@@ -234,3 +234,32 @@ def test_gallery_and_live_real_solvers(solve_server, tmp_path, extractor):
             assert [live["solution"][k] for k in keys] == [gallery[k] for k in keys]
             print(ext, solver, [gallery[k] for k in keys])
         frame.unlink()
+
+
+def test_live_dng_tie_prefers_only_its_same_time_jpeg(tmp_path):
+    """SP_0030 on the K-1 II had equal FAT timestamps and distinct previews."""
+    import os
+    normal = tmp_path / "normal"
+    normal.mkdir()
+    dng, jpg = normal / "SP_0030.dng", normal / "SP_0030.jpg"
+    script = ROOT / "container/astro/ondisk/solve-now.sh"
+    select = script.read_text().split("newest_frame() {", 1)[1].split("\n}", 1)[0]
+    select = select.replace("/app/sd", str(tmp_path))
+
+    def latest():
+        return subprocess.check_output(["sh", "-c", select], text=True).strip()
+
+    dng.write_bytes(b"raw")
+    os.utime(dng, (100, 100))
+    assert latest() == str(dng)
+    jpg.write_bytes(b"jpeg")
+    os.utime(jpg, (90, 90))
+    assert latest() == str(dng)
+    os.utime(jpg, (100, 100))
+    assert latest() == str(jpg)
+    jpg.write_bytes(b"")
+    os.utime(jpg, (100, 100))
+    assert latest() == str(dng)
+    jpg.write_bytes(b"newer")
+    os.utime(jpg, (110, 110))
+    assert latest() == str(jpg)
