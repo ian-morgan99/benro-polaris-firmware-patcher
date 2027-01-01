@@ -572,6 +572,75 @@ After an interrupted transfer, assume a partial SD tree. Never trigger a
 reboot to finish it. Repeat preflight and use the supported installer from
 the beginning after verifying the current release and restore ZIP.
 
+### Hold Wi-Fi after a successful wake
+
+Act promptly. On this unaligned v145 head the radio shut down about a
+minute **from Wi-Fi power on**, including the time spent scanning and joining.
+Keep the workstation keepalive running. A successful 9090 ping proves
+reachability only. To diagnose the head's own keepalive, use the verified
+Wi-Fi route above, check `/app/FwVer` and then read the Web UI setting.
+
+```bash
+curl --noproxy '*' --max-time 6 -fsS http://192.168.0.1:8090/api/keepwifi
+```
+
+With `enabled=true`, `running=true`, `aligned=false` and `forced=false`,
+the helper can be waiting for alignment. Check `/tmp/wifi-keepalive.log`
+for `mount not aligned -- holding off`. Do not align the mount just to keep
+the network up.
+
+**With operator approval for an unaligned session**, select **Force Awake**
+on `/legacy` or use its exact POST below. This setting persists on the SD
+card, costs battery and can trigger a compass prompt in Benro Connect.
+Recheck the BSSID, route and identity immediately before the POST. This
+example targets the lab rig on v145.
+
+```bash
+(
+  set -e
+  nmcli -t -f ACTIVE,BSSID,SSID device wifi list --rescan no |
+    tr -d '\\' | grep -Fix 'yes:48:E7:DA:D4:B5:73:polaris_d13e86'
+  ip route get 192.168.0.1 | grep 'dev wlp8s0'
+  kill -0 "$(cat /tmp/polaris-bt-keepalive.pid)"
+  test "$(ssh -o BatchMode=yes -o ConnectTimeout=6 root@192.168.0.1 'cat /app/FwVer' | tr -d '\r')" = 'FwVer:6.0.0.54.145;date:2026.12.30;'
+  api=http://192.168.0.1:8090/api/keepwifi
+  curl --noproxy '*' --max-time 7 -fsS -X POST "$api?on=force"
+  curl --noproxy '*' --max-time 6 -fsS "$api"
+)
+```
+
+Verify `enabled`, `running` and `forced` are true. Allow up to 20 seconds
+for the waiting helper. Look for opcode 808 with `type:0`, a
+`SP_ClientCtxAdd` with a positive `WifiCount` and the matching `ret:0` in
+Mlog. Recheck the Wi-Fi route, SSH and Web UI after at least 90 seconds.
+If the API reports success but the AP disappears, check
+`/app/sd/wifi-watch.log` for `wifi auto off`.
+
+To return to alignment-gated operation choose **Keep Awake**. To end
+the active hold immediately choose **Allow Sleep**, which can drop Wi-Fi.
+Do this only when no transfer or verification is in progress. Never edit
+the SD flags over SSH.
+
+**1 January 2027 repeat test, v145.** The head's Wi-Fi log showed power-on
+at 01:47:55, 01:49:46 and 01:52:41, followed by automatic shutdown at
+01:48:58, 01:50:48 and 01:53:42 respectively. With operator approval we
+selected Force Awake at 01:54:46. Mlog showed client 97 registered at
+01:54:47 with `WifiCount[1]` and opcode 808 acknowledged. Client 99 took
+the count to two at 01:54:55. At 01:56:19, 93 seconds after the POST,
+the same AP, SSH, 9090 and the API still answered. We checked both SD
+flags without rebooting.
+
+Two local sockets were expected here. Matching `/proc/net/tcp` inodes
+for destination `0100007F:2382` against `/proc/<pid>/fd` identified
+`polaris-httpd` and the single Wi-Fi helper's `nc` child. The
+[HTTP link](../../../container/astro/polaris-httpd.c#L4506-L4524)
+and the helper both honour the force flag. The helper logged
+`mount is aligned -- connecting` when the flag ended its wait.
+**That log line does not prove alignment.** Track remained 3 and the API
+reported `aligned=false`. See the [API handler](../../../container/astro/polaris-httpd.c#L6348-L6417),
+[boot hook](../../../container/astro/ondisk/polaris-astro-boot.sh#L300-L308)
+and [registration and alignment check](../../../container/astro/ondisk/wifi-keepalive.sh#L83-L112).
+
 ### Normal wake pulse
 
 The SoC, Wi-Fi AP, and BLE radio sleep together. A **bare GATT connect is the

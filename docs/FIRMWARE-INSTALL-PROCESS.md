@@ -628,14 +628,15 @@ leaving and Bluetooth recovery is not guaranteed.
 
 Two distinct mechanisms, both worth having — they guard different timers:
 
-- **Device-side Keep Awake** sends `1&808&2&type:0;#`, which is what actually
-  registers a client (`SP_ClientCtxAdd: type[wifi]; WifiCount[n]`). A plain held TCP
-  socket does *not* register and changes nothing. Off by default: it costs battery,
-  and registering while the mount is unaligned makes the Benro app demand a compass
-  calibration.
-- **Host-side `polaris-bt-keepalive.sh`** pings `1&266&0&#` on 9090 every 30 s to
-  reset the AP idle timer, and retains a GATT link for the whole session to reset the
-  ~90 s AP watchdog. Read its terminal `phase=` line, not a vague success:
+- **Device-side Keep Awake** waits for alignment before registering a Wi-Fi
+  client with `1&808&2&type:0;#`. On an unaligned head, even a running helper
+  can leave the radio subject to auto-off after about 60 seconds. For an
+  approved bench session see [Force Awake and verification](../.github/skills/polaris-debugging/SKILL.md#hold-wi-fi-after-a-successful-wake).
+  The override persists, uses battery and can cause a compass prompt.
+- **Host-side `polaris-bt-keepalive.sh`** sends `1&266&0&#` on 9090 and
+  attempts to retain a GATT link. A successful ping does not register a
+  Wi-Fi client. Read the terminal `phase=` line and check for later drops.
+  Possible phases include
   `ssh-up`, `joined-ssh-down`, `not-advertising`, `connect-aborted`,
   `ap-not-visible`, `control-up`. For `not-advertising`, try the single-session
   scan and connect above before requesting a physical wake.
