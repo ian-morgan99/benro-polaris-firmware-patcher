@@ -722,6 +722,28 @@
       "patcher_commit": "dc9feb7ee0b97997af9e0453c3b0bc3e2014832c",
       "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
       "provenance_basis": "All eight component bytes verified against the v147 install manifest. All eight match v146."
+    },
+    "6.0.0.54.148": {
+      "expected": {
+        "libpolaris_stage2.so": "61cbdcba31b6eed36a9c45acf5f2768f",
+        "pgphoto.stage2ondisk": "e9cfdbe3293bf7a468c8c2b71e6aa61f",
+        "libgphoto2/2.5.34/ptp2.so": "8aa26fea48889e4337c95a350df5b9fe",
+        "libgphoto2/2.5.34/pentax.so": "23e790611978e152a1c7788d4cfa34b0",
+        "libgphoto2.so.6": "7fe0c8eea5da4008c6c5f9a298921378",
+        "libgphoto2_port.so.12": "230b6fbc8cfe9190022c49d93febac45",
+        "libgphoto2_port/0.12.2/usb1.so": "18848f0a09841f83fabf296cb52f7173",
+        "libgphoto2_port/0.12.2/usbscsi.so": "fcc549c01184f3eeaa9e603cf537b86f"
+      },
+      "release_record": "out/astro-v148-preview-20270102/install-manifest.json",
+      "release_record_has_hashes": true,
+      "status": "PACKAGE_VERIFIED",
+      "candidate_id": "astro-v148-preview-20270102",
+      "fwver_content": "FwVer:6.0.0.54.148;date:2027.01.02;",
+      "zip_sha256": "56e136198e0d43a7537d9360a0997c9caeaf590cc4039a170bde56eb9722d23e",
+      "zip_size": 68454954,
+      "patcher_commit": "5a9b203a5a0632bbcfd77e9bb3a1432168af35f1",
+      "libgphoto2_commit": "bb692aaf1c8be280c4ed03e41a76f3c3f6664c22",
+      "provenance_basis": "All eight component bytes verified against the v148 install manifest. All eight match v147."
     }
   }
 }
