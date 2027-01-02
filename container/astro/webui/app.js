@@ -91,6 +91,7 @@ function poll() {
     .then(render)
     .catch(function () {
       S.link = 'down';
+      if (finePanel) closeFinePanel();
       paintLink({ status: 'down', error: 'the server is not answering' });
     })
     .then(function () { setTimeout(poll, S.link === 'up' ? 500 : 1500); });
@@ -104,6 +105,7 @@ function render(d) {
   paintStatus();
   paintMount();
   paintLinkStats(d);
+  if (finePanel) forwardFineSample(d);
   if (S.link === 'up' && !S.expoLoaded && Date.now() - S.lastExpoFetch > 3000) fetchExposure();
   if (S.link !== 'up') { S.expoLoaded = false; }
   /* Unsettled camera writes are driven off this poll rather than a fixed timer:
@@ -267,9 +269,31 @@ function speedForGear(g) {
 /* Every jog — buttons, keys, sticks — funnels through moveAxis so the 400 ms
    lease is renewed one way. `affirm` is the sole sender; the per-axis timer is a
    keepalive that fires only when a live speed change hasn't already sent. */
+function jogContextReady() {
+  return S.link === 'up' && !document.hidden && !$('#tab-control').hidden;
+}
+
+function keyboardJogReady() {
+  var el = document.activeElement;
+  return jogContextReady() && document.hasFocus() &&
+    (el === document.body || el === $('#tabs button[data-tab="control"]') ||
+     ($('#tab-control').contains(el) && el.matches('.jog,.stick')));
+}
+
+function releaseKeyboardHolds() {
+  Object.keys(holds).forEach(function (axis) {
+    if (holds[axis].key) endHold(axis);
+  });
+}
+
 function affirm(axis) {
   var h = holds[axis];
   if (!h) return;
+  if (!jogContextReady() || (h.key && (!keyboardJogReady() ||
+      performance.now() >= h.keyDeadline))) {
+    endHold(axis);
+    return;
+  }
   h.last = Date.now();
   post('/api/move', { axis: axis, speed: h.speed });
 }
@@ -279,9 +303,8 @@ function affirm(axis) {
    the AP. `dir` (±1) is stored for button/key holds so a gear change can
    recompute; a stick passes no dir and re-derives speed on its next move. */
 function moveAxis(axis, speed, btn, dir) {
-  if (S.link !== 'up') return;
   speed = Math.round(speed) || 0;
-  if (!speed) { endHold(axis); return; }
+  if (!speed || !jogContextReady()) { endHold(axis); return; }
   var h = holds[axis], fresh = false;
   if (!h) {
     fresh = true;
@@ -455,16 +478,35 @@ function wireJog() {
     ',':        ['rot', -1], '.':        ['rot', 1]
   };
   document.addEventListener('keydown', function (e) {
-    if (e.repeat || e.target.matches('input,select,textarea')) return;
-    if (e.key === 'Escape') { stopEverything(); return; }
-    var m = keymap[e.key];
-    if (!m) return;
+    if (e.key === 'Escape') { if (!e.repeat) stopEverything(); return; }
+    if (!e.isTrusted || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey ||
+        !Object.prototype.hasOwnProperty.call(keymap, e.key) || !keyboardJogReady()) return;
+    var m = keymap[e.key], h = holds[m[0]];
     e.preventDefault();
+    // A missing keyup must not allow an interval to renew motion forever.
+    // Only new physical repeat events may extend this keyboard hold.
+    if (e.repeat) {
+      if (h && h.key === e.key && performance.now() < h.keyDeadline)
+        h.keyDeadline = performance.now() + 350;
+      return;
+    }
+    if (h) return;  // Never take over a pointer or opposite-key hold.
     startHold(m[0], m[1], null);
+    h = holds[m[0]];
+    if (h) {
+      h.key = e.key;
+      h.keyDeadline = performance.now() + 800;
+    }
   });
   document.addEventListener('keyup', function (e) {
-    var m = keymap[e.key];
-    if (m) endHold(m[0]);
+    Object.keys(holds).forEach(function (axis) {
+      var key = holds[axis].key;
+      if (key && (key === e.key || (key === '.' && e.code === 'Period') ||
+          (key === ',' && e.code === 'Comma'))) endHold(axis);
+    });
+  });
+  document.addEventListener('focusin', function () {
+    if (!keyboardJogReady()) releaseKeyboardHolds();
   });
 
   /* THE GUARANTEED RELEASE. The server's lease already covers a client that
@@ -1846,6 +1888,7 @@ function paintAstro(a) {
   var on = !!(a && a.active);
   $('#astro-enter').checked = on;
   $('#astro-controls').hidden = !on;
+  if (!on && finePanel) closeFinePanel();
   /* The tracking button reflects what the mount actually reports (284), not
      just what we asked for -- read from the shared telemetry. */
   var mode = S.ops['284'] ? kv(S.ops['284'].args) : {};
@@ -1891,9 +1934,147 @@ function readPhoneCompass() {
   } else start();
 }
 
+/* Fine speed is an opt-in, read-only preview. Only the gate lives here.
+ * No URL, storage, API or restored browser state may grant consent.
+ * The isolated worker receives only cached samples and preview inputs. */
+var finePanel = null;
+
+function closeFinePanel(reason) {
+  if (finePanel) {
+    clearTimeout(finePanel.timer);
+    clearTimeout(finePanel.sampleTimer);
+    clearTimeout(finePanel.modeTimer);
+    finePanel.worker.terminate();
+    $('#fine-panel').textContent = '';
+    finePanel = null;
+  }
+  $('#astro-fine-preview').setAttribute('aria-checked', 'false');
+  $('#fine-panel').hidden = true;
+  $('#fine-hint').textContent = reason || 'Off. Tracking stays under the head’s control.';
+}
+
+function fineContextReady() {
+  return !document.hidden &&
+    !$('#tab-astro').hidden && !$('#astro-controls').hidden && S.link === 'up';
+}
+
+function fineGateOpen() {
+  return finePanel !== null && fineContextReady() &&
+    $('#astro-fine-preview').getAttribute('aria-checked') === 'true';
+}
+
+function wireFineGate() {
+  var box = $('#astro-fine-preview');
+  box.setAttribute('aria-checked', 'false');
+  box.addEventListener('click', function (event) {
+    if (!event.isTrusted || (navigator.userActivation && !navigator.userActivation.isActive) ||
+        !fineContextReady() || finePanel || box.getAttribute('aria-checked') !== 'false') {
+      closeFinePanel();
+      return;
+    }
+    box.setAttribute('aria-checked', 'true');
+    var worker;
+    try {
+      worker = new Worker('/fine-preview.js?preview=1');
+    } catch (_) {
+      closeFinePanel('Off. Preview unavailable.');
+      return;
+    }
+    var panel = finePanel = { worker: worker, connects: null, profile: null,
+      timer: setTimeout(function () { closeFinePanel('Off. No fresh telemetry.'); }, 8000) };
+    var host = $('#fine-panel');
+    host.appendChild($('#fine-template').content.cloneNode(true));
+    var rows = $$('tbody tr', host);
+    rows.forEach(function (row) {
+      $('input', row).addEventListener('input', function () {
+        if (panel !== finePanel || !fineGateOpen()) return;
+        worker.postMessage({trims: rows.map(function (r) {
+          var input = $('input', r);
+          return input.validity.valid ? input.valueAsNumber : NaN;
+        })});
+      });
+    });
+    worker.onmessage = function (event) {
+      if (panel !== finePanel || !fineGateOpen()) return;
+      var data = event.data;
+      $('#fine-sample').textContent = data.message;
+      rows.forEach(function (row, i) {
+        var input = $('input', row);
+        input.disabled = !Number.isFinite(data.rates[i]);
+        if (input.disabled) input.value = '0';
+        row.cells[1].textContent = input.disabled ? '—' : data.rates[i].toFixed(5);
+        row.cells[3].textContent = Number.isFinite(data.amended[i]) ? data.amended[i].toFixed(5) : '—';
+      });
+    };
+    worker.onerror = function () {
+      if (panel === finePanel) closeFinePanel('Off. Preview unavailable.');
+    };
+    $('#fine-hint').textContent = 'Preview only. No corrections are sent. Leaving Astro resets the preview.';
+    host.hidden = false;
+  });
+  window.addEventListener('pagehide', function () { if (finePanel) closeFinePanel(); });
+  window.addEventListener('pageshow', function () { if (!finePanel) box.setAttribute('aria-checked', 'false'); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && finePanel) closeFinePanel();
+  });
+}
+
+function watchFineSource(panel, name, sample, uptime, maxAge) {
+  var now = performance.now();
+  var last = panel[name];
+  function expire() {
+    if (panel === finePanel) closeFinePanel('Off. Tracking telemetry stopped advancing.');
+  }
+  if (last && now >= last.deadline) { expire(); return false; }
+  if (!sample || !Number.isFinite(uptime) || !Number.isSafeInteger(sample.count) ||
+      sample.count < 1 || !Number.isFinite(sample.age_ms) || sample.age_ms < 0 ||
+      sample.age_ms > uptime || sample.age_ms >= maxAge) return true; // worker clears invalid data
+  var stamp = uptime - sample.age_ms;
+  if (last && (stamp <= last.stamp || sample.count <= last.count)) return true;
+  panel[name] = { stamp: stamp, count: sample.count, deadline: now + maxAge - sample.age_ms };
+  clearTimeout(panel[name + 'Timer']);
+  panel[name + 'Timer'] = setTimeout(expire, maxAge - sample.age_ms);
+  return true;
+}
+
+function forwardFineSample(d) {
+  var panel = finePanel;
+  if (!fineGateOpen() ||
+      d.status !== 'up' || !Number.isSafeInteger(d.connects) ||
+      (panel.connects !== null && panel.connects !== d.connects)) {
+    closeFinePanel();
+    return;
+  }
+  panel.connects = d.connects;
+  var mode = S.ops['284'], pose = S.ops['517'];
+  var m = mode && typeof mode.args === 'string' ? kv(mode.args) : {};
+  var profile = m.mode === '8' && m.track === '1' && Number.isSafeInteger(mode.count) &&
+    mode.count > 0 && Number.isFinite(mode.age_ms) &&
+    mode.age_ms >= 0 && mode.age_ms <= 12000 && mode.age_ms <= d.up_ms ?
+    [m.speed, m.half].join('/') : null;
+  if (panel.profile !== null && panel.profile !== profile) {
+    closeFinePanel('Off. Tracking changed or its status expired.');
+    return;
+  }
+  panel.profile = profile;
+  clearTimeout(panel.timer);
+  panel.timer = setTimeout(function () { closeFinePanel('Off. Telemetry interrupted.'); }, 3000);
+  // Receiving the same cached JSON is not evidence that the head advanced.
+  // Base this deadline on the browser's monotonic clock and source age.
+  if (!watchFineSource(panel, 'sample', pose, d.up_ms, 7500) ||
+      !watchFineSource(panel, 'mode', mode, d.up_ms, 12000)) return;
+  var angles = pose && typeof pose.args === 'string' ? kv(pose.args) : {};
+  panel.worker.postMessage({
+    tracking: profile !== null, up: d.up_ms, age: pose && pose.age_ms,
+    count: pose && pose.count, values: [angles.yaw, angles.pitch, angles.roll]
+  });
+}
+
 function wireAstro() {
+  wireFineGate();
   $('#astro-enter').addEventListener('change', function () {
     var entering = this.checked;
+    if (!entering && finePanel) closeFinePanel();
     post(entering ? '/api/astro/enter' : '/api/astro/leave', {}).then(function (r) {
       if (r && r.ok === false) setHint('<b>Astro:</b> ' + (r.error || ''));
       if (entering) {
@@ -1957,6 +2138,7 @@ function wireAstro() {
   });
 
   $('#astro-track').addEventListener('click', function () {
+    if (finePanel) closeFinePanel();
     var mode = S.ops['284'] ? kv(S.ops['284'].args) : {};
     var tracking = mode.track === '1';
     post('/api/astro/track', {
@@ -2930,6 +3112,7 @@ function wireTabs() {
       $$('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
       $$('.tab').forEach(function (t) { t.hidden = t.id !== 'tab-' + b.dataset.tab; });
       /* Leaving the control tab must not leave an axis running. */
+      if (finePanel && b.dataset.tab !== 'astro') closeFinePanel();
       if (b.dataset.tab !== 'control') stopEverything();
       if (b.dataset.tab === 'programs') progPoll(); else clearTimeout(progTimer);
       if (b.dataset.tab === 'astro') { astroPollStart(); siteLoad(); } else clearInterval(astroPoll);

@@ -746,6 +746,23 @@
           not track.
         </p>
         <button id="astro-track" class="startbtn" type="button">Start tracking</button>
+        <button type="button" class="ghost" role="switch" aria-checked="false"
+                aria-controls="fine-panel" id="astro-fine-preview">Fine speed adjustment · preview</button>
+        <p id="fine-hint" class="tiny dim" role="status">Off. Tracking stays under the head’s control.</p>
+        <div id="fine-panel" hidden></div>
+        <template id="fine-template">
+          <strong>Tracking speed · °/s</strong>
+          <table aria-label="Estimated rates in degrees per second">
+          <thead><tr><th>Axis</th><th>Original</th><th>Trim ±</th><th>Amended</th></tr></thead>
+          <tbody>
+          <tr><th>M1<small>Yaw</small></th><td>—</td><td><input aria-label="M1 trim" type="number" step="0.00001" value="0" autocomplete="off" disabled></td><td>—</td></tr>
+          <tr><th>M2<small>Pitch</small></th><td>—</td><td><input aria-label="M2 trim" type="number" step="0.00001" value="0" autocomplete="off" disabled></td><td>—</td></tr>
+          <tr><th>M3<small>Roll</small></th><td>—</td><td><input aria-label="M3 trim" type="number" step="0.00001" value="0" autocomplete="off" disabled></td><td>—</td></tr>
+          </tbody>
+          </table>
+          <p id="fine-sample" role="status">Waiting for fresh tracking data…</p>
+          <p>Original estimates use reported angles and signs. Amended shows the estimate plus trim. Motor speeds and M3 presence are unconfirmed.</p>
+        </template>
       </div>
 
       <!-- Astro autofocus: sweep the focuser, settle on the sharpest stars. -->

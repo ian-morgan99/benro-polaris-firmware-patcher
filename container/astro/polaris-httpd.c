@@ -4688,7 +4688,7 @@ static int serve_asset(int fd, const char *path, int accept_gzip) {
                  * strand a browser on the previous build after an upgrade --
                  * exactly the bug that is impossible to diagnose remotely.
                  * no-cache still allows a 304 revalidation, which is cheap. */
-                "Cache-Control: no-cache\r\n"
+                "%s"
                 /* Vary is not decoration. The response now differs on
                  * Accept-Encoding, so a shared cache that ignores this header
                  * can hand a gzipped body to a client that cannot decode it --
@@ -4697,7 +4697,11 @@ static int serve_asset(int fd, const char *path, int accept_gzip) {
                 "Vary: Accept-Encoding\r\n"
                 "Connection: close\r\n\r\n",
                 a->ctype, len,
-                enc ? "Content-Encoding: gzip\r\n" : "");
+                enc ? "Content-Encoding: gzip\r\n" : "",
+                !strcmp(want, "/fine-preview.js") ?
+                    "Cache-Control: no-store\r\n"
+                    "Content-Security-Policy: default-src 'none'; connect-src 'none'\r\n"
+                    : "Cache-Control: no-cache\r\n");
             send_all(fd, hdr, (size_t)hl);
             send_all(fd, (const char *)body, len);
         }
@@ -4913,6 +4917,24 @@ static void handle(int fd) {
      * has been used in the field. */
     if (!strcmp(path, "/legacy") || !strcmp(path, "/legacy.html")) {
         respond(fd, 200, "text/html; charset=utf-8", PAGE, sizeof PAGE - 1);
+        return;
+    }
+    /* #240: explicit per-request opt-in only. No shared enable bit, no
+     * persistent grant and no motor dispatch, even for a direct API caller.
+     * Reject missing, repeated and ambiguous fields before asset lookup. */
+    if (!strcmp(path, "/fine-preview.js")) {
+        if (strcmp(method, "GET") || strcmp(target, "/fine-preview.js?preview=1") ||
+            content_length != 0 || body_have != 0 || !astro_active() ||
+            plink_status() != PLINK_UP) {
+            respond_err_json(fd, 403, "preview disabled");
+            return;
+        }
+    }
+    if (!strcmp(path, "/api/astro/fine-speed")) {
+        if (!strcmp(method, "GET") && !*qs)
+            respond_json(fd, "{\"preview_only\":true,\"motion_enabled\":false}");
+        else
+            respond_err_json(fd, 403, "fine-speed motion unavailable");
         return;
     }
     if (serve_asset(fd, path, header_wants_gzip(req))) return;

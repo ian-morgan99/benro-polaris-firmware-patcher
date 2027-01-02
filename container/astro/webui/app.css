@@ -744,3 +744,23 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font: inherit; }
 .linkbtn { background: none; border: 0; color: var(--acc); font: inherit;
   font-size: 12px; cursor: pointer; padding: 0 0 0 6px; }
+
+/* Fine speed preview in the Astro tracking card. */
+#astro-fine-preview { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; margin-top:12px }
+#astro-fine-preview::after { content:"Off"; color:var(--dim) }
+#astro-fine-preview[aria-checked="true"]::after { content:"On"; color:var(--acc) }
+#fine-panel { margin:0; background:#101721; color:#dbe7f5; font:13px/1.4 system-ui,sans-serif; padding:10px; border-radius:10px; color-scheme:dark }
+#fine-panel table { width:100%; border-collapse:collapse; table-layout:fixed; text-align:right }
+#fine-panel th, #fine-panel td { padding:6px 1px; border-bottom:1px solid #293544 }
+#fine-panel th { font-size:12px; font-weight:600 }
+#fine-panel th:first-child { text-align:left; width:15% }
+#fine-panel th:nth-child(3) { width:31% }
+#fine-panel td { font:clamp(10px,2.95vw,14px) monospace; overflow-wrap:anywhere }
+#fine-panel td:last-child { color:#85ccff }
+#fine-panel input { width:100%; font:inherit; border:1px solid #496481; border-radius:6px; color:inherit; background:#1a2635; min-height:35px; text-align:center }
+#fine-panel input:invalid { border-color:#ef986c }
+#fine-panel small { display:block; color:#a7b7cc; font-size:11px; font-weight:400 }
+#fine-panel p { margin:6px 0 0; font-size:12px }
+#fine-panel #fine-sample { color:#b4c9df }
+#fine-panel td:nth-child(2) { padding-right:7px }
+#fine-panel th:nth-child(3) { text-align:center }

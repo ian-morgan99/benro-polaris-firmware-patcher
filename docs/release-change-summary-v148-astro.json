@@ -1,0 +1,10 @@
+{
+  "baseline":{"candidate_id":"astro-v147-sky-20270101","libgphoto2_commit":"bb692aaf1c8be280c4ed03e41a76f3c3f6664c22","patcher_commit":"dc9feb7ee0b97997af9e0453c3b0bc3e2014832c"},
+  "purpose":"Preview fine speed changes in the Astro WebUI without controlling motors.",
+  "changes":[
+    {"component":"patcher","summary":"Require explicit opt-in to load the preview. Show per-axis telemetry estimates and projected speeds. Keep motion disabled.","issues":["#240"]},
+    {"component":"tests","summary":"Check HTTP isolation, keyboard guards and stale telemetry handling.","issues":["#240"]}
+  ],
+  "known_limits":["Preview only. No motor speed changes. Measured rates are estimates. K-1 II timed Bulb failed the v147 canary and remains unqualified."],
+  "validation_focus":["Verify installed firmware and kit identity, default off, no motion API, and camera canary when available."]
+}
