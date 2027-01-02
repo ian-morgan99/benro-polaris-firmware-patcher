@@ -1,0 +1,2 @@
+PASS both registry rows, receipt, extracted appfs manifest, launcher, loader and codec
+rollback out/astro-v147-sky-20270101 af4c6c993a02bfd68833dde76f24449500cbf32604124acab6c91ebe9d10cacd 637daae266c57e4504be67ae7d4fe810 5fd713fc388dbc196434852d08633ced

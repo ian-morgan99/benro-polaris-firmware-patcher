@@ -1,0 +1,2 @@
+f980fe5245a1f85b58d0c2db523402d1af72ddfff782acba99a4eadfdca54d2f  firmware/FwPkt.zip
+af4c6c993a02bfd68833dde76f24449500cbf32604124acab6c91ebe9d10cacd  out/astro-v147-sky-20270101/FwPkt.zip

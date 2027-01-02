@@ -1,0 +1,5 @@
+comparing astro-v147-sky-20270101 (6.0.0.54.147) -> astro-v148-preview-20270102 (6.0.0.54.148)
+2 of 12 shipped files changed:
+  /app/FwVer
+  /app/openpolaris-libgphoto2-provenance.txt
+PASS: shipped artifacts differ and the change set is reported

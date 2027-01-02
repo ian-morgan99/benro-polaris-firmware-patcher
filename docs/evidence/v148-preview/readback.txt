@@ -1,0 +1,7 @@
+Remote commit 69902159398d12f9e31945c8649cb310350b9d06, path firmware-packets/6.0.0.54.148--astro-v148-preview-20270102
+69902159398d12f9e31945c8649cb310350b9d06	refs/heads/main
+Candidate downloads, manifests and guides match local originals.
+[ok  ] astro-bundle.tar.gz: licence-reachability -- 3 licence text(s) plus LICENCE-astro.txt ship inside COPY-TO-SD-CARD-ROOT/polaris-astro, so a user copying the SD tree receives them with the GPL binaries (5 archive-only copies remain outside, covered by the written offer)
+
+VERDICT: ARTIFACTS_INTERNALLY_CONSISTENT  (21 checks, 0 fail, 0 unknown)
+OK: 6 entries verified, firmwareInfo matches shipped files
