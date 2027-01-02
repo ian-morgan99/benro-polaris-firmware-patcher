@@ -1,0 +1,166 @@
+=== Polaris pre-release gate (2027-01-02T10:03:11Z) ===
+PASS: container deterministic harness (43 passed)
+PASS: python regression suite (1473 passed)
+PASS: python test-list drift guard (133 suites, all listed)
+PASS: agent host check: scripts/check-agent-sandbox.py (VERDICT=SANDBOX_OK sandbox=enabled prerequisites=present)
+PASS: agent host check: scripts/check-agent-host-config.py (VERDICT=CONFIG_OK pins=present settings=/home/ian/.config/Code - Insiders/User/settings.json,/home/ian/.config/VSCodium/User/settings.json,.vscode/settings.json)
+PASS: code-780 version patch (exact copy, memset length preserved)
+PASS: pgphoto machine-code patch: test_polaris_bulb_dispatch_patch
+PASS: pgphoto machine-code patch: test_polaris_bulb_poll_budget_patch
+PASS: pgphoto machine-code patch: test_polaris_cancel_writer_patch
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_launch_lock
+PASS: pgphoto restart helper lock handling: test_restart_gphoto_restart_lock
+PASS: camera USB supervisor behaviour (restart/absence/quarantine)
+PASS: stage2 init-trace one-shot logic (#297)
+PASS: stage2 exposure-mode cache publish (#420)
+PASS: pentax capture wedge reproduced offline (#175 dead end)
+PASS: test_stage2_preview_gate (preview/LV state machine, #147/#124)
+PASS: test_stage2_init_nullcall (preview/LV state machine, #147/#124)
+PASS: no stray bare command lines in tracked shell scripts
+PASS: FwPkt structural validation (out/astro-v148-preview-20270102/FwPkt)
+PASS: firmwareInfo manifest gate (stock manifest vs out/astro-v148-preview-20270102/FwPkt)
+PASS: install manifest present and current (zip sha256 matches out/astro-v148-preview-20270102)
+PASS: shipped-artifact differential (2 shipped files changed vs previous candidate)
+PASS: polestar_app original Bulb branch intact in repacked appfs
+PASS: pgphoto timed Bulb dispatch present in repacked appfs
+INFO: no --device-libs given; using the built-in allowlist derived from a captured loader trace. Capture `ls -1 /app/lib` on the target for an authoritative reading.
+PASS: shipped .so dependencies and version pins
+PASS: shipped camlib serves K-1 II and K-3 III
+Live gate transcripts: /tmp/prerelease-live.kTCG86
+PASS: canary probe (device reachable, camera state=1)
+PASS: installed build identity
+PASS: code-780 firmware version (6.0.0.54.148)
+FAIL: canary shot (log: /tmp/prerelease-live.kTCG86/canary-shot.log)
+----- begin /tmp/prerelease-live.kTCG86/canary-shot.log (last 120 lines) -----
+2027-01-02T10:12:41Z TX 1&284&2&-100#
+2027-01-02T10:12:41Z RX 284@mode:1;state:0;#
+2027-01-02T10:12:41Z TX 1&820&2&-100#
+2027-01-02T10:12:41Z RX 820@ret:-1;#
+2027-01-02T10:12:41Z TX 1&823&2&app:openpolaris-canary-probe;ver:1;#
+2027-01-02T10:12:41Z TX 1&286&2&-100#
+2027-01-02T10:12:41Z RX 286@manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;#
+2027-01-02T10:12:41Z CAMERA manufacturer:ricoh imaging company, ltd.;model:pentax k-1 mark ii;state:1;storage:2;photoFormat:2;
+2027-01-02T10:12:41Z SUMMARY model=pentax k-1 mark ii state=1 photoFormat=2
+2027-01-02T10:12:41Z EXPOSURE_MODE raw=9 age_ms=1557 (loader cache via HTTP; no USB claim, #420)
+2027-01-02T10:12:41Z TX 1&292&2&-100#
+2027-01-02T10:12:41Z RX 292@state:1;#
+2027-01-02T10:12:41Z PREVIEW initial_state=1
+2027-01-02T10:12:41Z TX 1&291&2&state:0;#
+2027-01-02T10:12:41Z RX 291@state:0;ret:0;#
+2027-01-02T10:12:41Z PREVIEW stop_ack=state:0;ret:0;
+2027-01-02T10:12:41Z TX 1&292&2&-100#
+2027-01-02T10:12:41Z RX 292@state:0;#
+2027-01-02T10:12:41Z PREVIEW confirmed=state:0;
+2027-01-02T10:12:41Z TX 1&268&2&-100#
+2027-01-02T10:12:41Z RX 268@RD:0;V:0;R:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,150,180,210,240,270,300,330,360,390,420,450,480,510,540,570,600,;#
+2027-01-02T10:12:41Z SHUTTER_OPTIONS current=0 options=['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '35', '40', '45', '50', '55', '60', '65', '70', '75', '80', '85', '90', '95', '100', '105', '110', '115', '120', '150', '180', '210', '240', '270', '300', '330', '360', '390', '420', '450', '480', '510', '540', '570', '600']
+2027-01-02T10:12:41Z EXPOSURE_MODE raw=9 age_ms=10 (loader cache via HTTP; no USB claim, #420)
+2027-01-02T10:12:41Z EXPOSURE_MODE raw=9 bulb_mode=True (direct query; list shape not consulted for this decision)
+2027-01-02T10:12:41Z NOTE: camera reports exposure mode 9 (B-capable) while command 268 lists 64 timed entries; leaving the dial on B and using the current index instead of writing a timed shutter (#206).
+2027-01-02T10:12:41Z BULB shutter_index=0 shutter_label='<bulb slot, index 0>' shutter_seconds=None requested_seconds=5.0 prior_index=0 (already selected, no write)
+2027-01-02T10:12:41Z BULB requested_seconds=5.0 resolved_shutter_seconds=None shot_timeout=180.0s
+2027-01-02T10:12:41Z TX 1&264&4&state:1;bulb:5;c:-1;#
+2027-01-02T10:12:41Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:12:41Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:12:41Z RX 517@yaw:-1.348453;pitch:0.482968;roll:3.957370;#
+2027-01-02T10:12:41Z RX 264@state:1#
+2027-01-02T10:12:41Z CAPTURE state=1 lifecycle=[1]
+2027-01-02T10:12:46Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:12:46Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:12:46Z RX 517@yaw:-1.348451;pitch:0.482964;roll:3.957366;#
+2027-01-02T10:12:52Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:12:52Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:12:52Z RX 517@yaw:-1.348458;pitch:0.482964;roll:3.957366;#
+2027-01-02T10:12:57Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:12:57Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:12:57Z RX 517@yaw:-1.348452;pitch:0.482966;roll:3.957369;#
+2027-01-02T10:13:02Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:02Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:02Z RX 517@yaw:-1.348451;pitch:0.482966;roll:3.957367;#
+2027-01-02T10:13:05Z RX 525@Tempa509ca361400001d5a ;#
+2027-01-02T10:13:07Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:07Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:07Z RX 517@yaw:-1.348455;pitch:0.482964;roll:3.957370;#
+2027-01-02T10:13:12Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:12Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:12Z RX 517@yaw:-1.348456;pitch:0.482961;roll:3.957367;#
+2027-01-02T10:13:17Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:17Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:17Z RX 517@yaw:-1.348455;pitch:0.482968;roll:3.957369;#
+2027-01-02T10:13:19Z RX 808@ret:0;#
+2027-01-02T10:13:22Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:22Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:22Z RX 517@yaw:-1.348452;pitch:0.482964;roll:3.957366;#
+2027-01-02T10:13:27Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:27Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:27Z RX 517@yaw:-1.348455;pitch:0.482967;roll:3.957366;#
+2027-01-02T10:13:32Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:32Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:32Z RX 517@yaw:-1.348453;pitch:0.482967;roll:3.957365;#
+2027-01-02T10:13:35Z RX 525@Tempa509ca361400001d5a ;#
+2027-01-02T10:13:37Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:37Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:37Z RX 517@yaw:-1.348454;pitch:0.482961;roll:3.957366;#
+2027-01-02T10:13:42Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:42Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:42Z RX 517@yaw:-1.348451;pitch:0.482964;roll:3.957369;#
+2027-01-02T10:13:47Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:47Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:47Z RX 517@yaw:-1.348455;pitch:0.482967;roll:3.957367;#
+2027-01-02T10:13:52Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:52Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:52Z RX 517@yaw:-1.348454;pitch:0.482966;roll:3.957366;#
+2027-01-02T10:13:57Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:13:57Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:13:57Z RX 517@yaw:-1.348450;pitch:0.482962;roll:3.957367;#
+2027-01-02T10:14:02Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:02Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:02Z RX 517@yaw:-1.348457;pitch:0.482965;roll:3.957366;#
+2027-01-02T10:14:05Z RX 525@Tempa509ca361400001d5a ;#
+2027-01-02T10:14:07Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:07Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:07Z RX 517@yaw:-1.348454;pitch:0.482967;roll:3.957367;#
+2027-01-02T10:14:12Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:12Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:12Z RX 517@yaw:-1.348457;pitch:0.482963;roll:3.957370;#
+2027-01-02T10:14:17Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:17Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:17Z RX 517@yaw:-1.348458;pitch:0.482963;roll:3.957366;#
+2027-01-02T10:14:19Z RX 808@ret:0;#
+2027-01-02T10:14:22Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:22Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:22Z RX 517@yaw:-1.348456;pitch:0.482963;roll:3.957365;#
+2027-01-02T10:14:27Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:27Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:27Z RX 517@yaw:-1.348456;pitch:0.482968;roll:3.957366;#
+2027-01-02T10:14:32Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:32Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:32Z RX 517@yaw:-1.348456;pitch:0.482960;roll:3.957367;#
+2027-01-02T10:14:35Z RX 525@Tempa509ca361400001d5a ;#
+2027-01-02T10:14:37Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:37Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:37Z RX 517@yaw:-1.348450;pitch:0.482964;roll:3.957368;#
+2027-01-02T10:14:42Z RX 778@capacity:15;charge:1;#
+2027-01-02T10:14:42Z RX 775@status:1;totalspace:243992;freespace:241257;usespace:2735;#
+2027-01-02T10:14:42Z RX 517@yaw:-1.348454;pitch:0.482964;roll:3.957366;#
+2027-01-02T10:14:43Z RX 264@state:-1#
+2027-01-02T10:14:43Z CAPTURE state=-1 lifecycle=[1, -1]
+2027-01-02T10:14:43Z TERMINAL-FAILURE state=-1
+2027-01-02T10:14:43Z DONE states=[1, -1] files=[]
+2027-01-02T10:14:43Z EXPOSURE_MODE raw=9 age_ms=121720 (loader cache via HTTP; no USB claim, #420)
+----- end /tmp/prerelease-live.kTCG86/canary-shot.log -----
+PASS: provenance registry hash check (2 artifact(s) verified against the registry)
+PASS: rig tooling self-test (wait-for-rig.py argv well-formed)
+PASS: rig tooling self-test (capture-shutter-list.py argv well-formed)
+PASS: credential guard (CREDENTIAL GUARD: PASS (1912 tracked files clean))
+PASS: libgphoto2 capture contract (timed Bulb fallback reaches the capture)
+PASS: libgphoto2 AF fix #359 (autofocusdrive exposed on old-focus bodies)
+PASS: libgphoto2 config-name fix #369/#389 (config-name fix #369/#389 present and correct (11/11 truth-table rows pass, 11 wired call sites))
+PASS: libgphoto2 StoreFull reporting #405 (pentax_report_storage_info present and wired on both AF and capture paths)
+PASS: libgphoto2 compile + unit tests (Ok:36 Fail:0, capture path present)
+PASS: device-install verifier present and read-only (self-test ok: 5 ssh_run call sites, all read-only (cat, sha256sum, sed))
+PASS: Bulb cancellation-return diagnostic (cancellation survives cleanup and publication; a failed stop still outranks it)
+PASS: ARM emulation of Stage-2 (loads, relocates and executes the candidate binary; see /tmp/prerelease-arm-emulation.json)
+=== Pre-release gate summary: 41 passed, 1 failed, 0 skipped ===
+Failed: canary shot (log: /tmp/prerelease-live.kTCG86/canary-shot.log)
+GATE: RED — do not stage/install the FwPkt until the failed checks pass.

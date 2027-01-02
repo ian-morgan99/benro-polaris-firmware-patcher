@@ -1,5 +1,7 @@
 # Current repository state
 
+**2 January 2027 · [v148 installed and verified](evidence/v148-preview/SUMMARY.md).** All 38 package checks passed. The firmware and Astro kit match. Fine speed is a preview only. The K-1 II timed Bulb canary failed again with no files. Hardware qualification remains open.
+
 **1 January 2027 · [v147 installed and verified](evidence/v147-solver/SUMMARY.md).** Firmware and kit both report astro-v147-sky-20270101. Gallery, Astro and Legacy share solver selection. Latest-frame solving prefers the paired JPEG on a DNG timestamp tie. Astrometry.net solved the real star field. The experimental catalogue did not. The five-second K-1 II Bulb canary timed out. No second shutter was sent by the test. See #353, #424 and #364.
 
 **31 December 2026 · [v146 privately published and verified](evidence/v146-ipad-preview/SUMMARY.md).** All 17 remote files matched. v145 was verified on the head before its Wi-Fi became unavailable. No v146 install or iPad test yet. Confirm the optional SD selector and the first 4:2:2 preview log before counting a converted stream.

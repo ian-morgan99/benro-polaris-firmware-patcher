@@ -1,0 +1,8 @@
+{"preview_only":true,"motion_enabled":false}
+{'active': False}
+index.html matches source
+app.js matches source
+app.css matches source
+fine-preview.js 403
+fine-preview.js?preview=1 403
+api/astro/fine-speed?test=1 403

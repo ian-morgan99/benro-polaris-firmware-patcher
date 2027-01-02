@@ -1,0 +1,13 @@
+[pentax] capture=1 boundary=preconditions-enter
+[pentax] capture=1 boundary=preconditions-return ptp=0x2001 size=576
+[pentax] capture=1 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=1 boundary=initiate-return ptp=0x2001
+[10:12:44:558 INFO-]:capture_image_with_Bulb[3222]:----CAPTURE bulb start  0
+[10:12:44:558 INFO-]:capture_image_with_Bulb[3230]:----bulb time start
+[10:12:49:560 INFO-]:capture_image_with_Bulb[3267]:----bulb time end
+[pentax] capture=2 boundary=camlib-enter transfer=1 recovery=0 output_pending=1
+[pentax] capture=2 boundary=initiate-enter focus=2 companions=1
+[pentax] capture=2 boundary=initiate-return ptp=0x2001
+[10:12:55:189 INFO-]:capture_image_with_Bulb[3283]:------capture bulb get photo
+[10:12:44:481 INFO-sp_msgComm]:SP_sendMsg[77]:SP_sendMsg success; key[1003],type[4],code[264],val[state:1;focus:-1000;leve:1;b:5000;path:/app/sd/normal/SP_0046.jpg;c:-1]
+[10:12:44:482 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:1;/app/sd/normal/SP_0046.jpg]

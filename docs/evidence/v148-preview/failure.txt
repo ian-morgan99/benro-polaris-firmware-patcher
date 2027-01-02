@@ -1,0 +1,10 @@
+FwVer:6.0.0.54.148;date:2027.01.02;
+total 1864752
+-rwxr-xr-x    1 root     root      42798839 Jan  2 01:23 SP_0045.dng
+-rwxr-xr-x    1 root     root        371194 Jan  2 01:23 SP_0045.jpg
+[10:14:46:241 INFO-]:capture_image_with_Bulb[3321]:----blub timeout
+[10:14:46:253 INFO-]:send_ipc_msg_retry[80]:------SP_sendMsg success; id[98307] type[1],code[264],val[state:-1;/app/sd/normal/SP_0046.jpg]
+[10:14:46:253 INFO-]:captureBulbImage[1458]:----captureBulbImage ret -1  p:   ;
+[10:14:46:253 INFO-]:SP_MsgFromCameraProc[1154]:MsgFromCamera-->type[1],code[264],val[state:-1;/app/sd/normal/SP_0046.jpg]
+[10:14:46:253 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[1],code[264],val[state:-1]
+[10:15:10:231 INFO-]:SP_SendMsgToApp[181]:SP_SendMsgToApp success;type[2],code[778],val[capacity:15;charge:1;]

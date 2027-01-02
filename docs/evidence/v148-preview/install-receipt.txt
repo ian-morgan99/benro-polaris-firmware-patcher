@@ -1,0 +1,17 @@
+build_id=astro-v148-preview-20270102
+target=root@192.168.0.1
+display_fwver=FwVer:6.0.0.54.148;date:2027.01.02;
+device_fwver=FwVer:6.0.0.54.148;date:2027.01.02;
+zip_sha256=56e136198e0d43a7537d9360a0997c9caeaf590cc4039a170bde56eb9722d23e
+uptime_before=56958
+uptime_after=22
+verified_at=2027-01-02T10:00:42Z
+install_status=installed-verified
+build_id=astro-v148-preview-20270102
+kit_target=root@192.168.0.1
+kit_dirs=polaris-astro polaris-wifi
+kit_firmware_expected=6.0.0.54.148
+head_firmware_actual=6.0.0.54.148
+no_boot=0
+kit_status=installed-verified
+verified_at=2027-01-02T10:01:35Z

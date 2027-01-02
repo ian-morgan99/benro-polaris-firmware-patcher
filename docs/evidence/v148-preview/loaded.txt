@@ -1,0 +1,10 @@
+b68d2000-b6901000 r-xp 00000000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b6901000-b6911000 ---p 0002f000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b6911000-b6912000 r-xp 0002f000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b6912000-b6913000 rwxp 00030000 00:0e 314        /app/lib/stage2/libgphoto2.so.6
+b6eb1000-b6ec1000 r-xp 00000000 00:0e 313        /app/lib/stage2/libpolaris_stage2.so
+[10:01:37:834 INFO-]:getCameraImageFormat[1770]:----getImageFormat  RAW+JPEG type 3
+FwVer:6.0.0.54.148;date:2027.01.02;
+stage-cleared
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/stage2/libgphoto2.so.6
+7fe0c8eea5da4008c6c5f9a298921378  /app/lib/libgphoto2.so.6

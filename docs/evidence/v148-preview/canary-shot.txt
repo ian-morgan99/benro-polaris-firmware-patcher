@@ -1,0 +1,13 @@
+2027-01-02T10:12:41Z EXPOSURE_MODE raw=9 age_ms=1557 (loader cache via HTTP; no USB claim, #420)
+2027-01-02T10:12:41Z EXPOSURE_MODE raw=9 age_ms=10 (loader cache via HTTP; no USB claim, #420)
+2027-01-02T10:12:41Z EXPOSURE_MODE raw=9 bulb_mode=True (direct query; list shape not consulted for this decision)
+2027-01-02T10:12:41Z BULB shutter_index=0 shutter_label='<bulb slot, index 0>' shutter_seconds=None requested_seconds=5.0 prior_index=0 (already selected, no write)
+2027-01-02T10:12:41Z BULB requested_seconds=5.0 resolved_shutter_seconds=None shot_timeout=180.0s
+2027-01-02T10:12:41Z TX 1&264&4&state:1;bulb:5;c:-1;#
+2027-01-02T10:12:41Z RX 264@state:1#
+2027-01-02T10:12:41Z CAPTURE state=1 lifecycle=[1]
+2027-01-02T10:14:43Z RX 264@state:-1#
+2027-01-02T10:14:43Z CAPTURE state=-1 lifecycle=[1, -1]
+2027-01-02T10:14:43Z TERMINAL-FAILURE state=-1
+2027-01-02T10:14:43Z DONE states=[1, -1] files=[]
+2027-01-02T10:14:43Z EXPOSURE_MODE raw=9 age_ms=121720 (loader cache via HTTP; no USB claim, #420)
